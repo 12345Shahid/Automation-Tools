@@ -1,0 +1,12 @@
+livekit-agents==1.6.4
+livekit-plugins-cartesia==1.6.4
+livekit-plugins-gladia==1.6.4
+livekit-plugins-openai==1.6.4
+livekit-plugins-deepgram==1.6.4
+livekit-plugins-google==1.6.4
+livekit-plugins-azure==1.6.4
+livekit-plugins-silero==1.6.4
+python-dotenv
+requests
+aiohttp
+numpy>=1.24.0,<2.3.0

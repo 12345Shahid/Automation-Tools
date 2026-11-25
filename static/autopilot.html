@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OmniReach AI — Autonomous Outreach Copilot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .glass { background: rgba(15, 23, 42, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(51, 65, 85, 0.6); }
+    .glass-card { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(8px); border: 1px solid rgba(51, 65, 85, 0.8); }
+    .pulse-glow { box-shadow: 0 0 25px rgba(59, 130, 246, 0.35); }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #0f172a; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col custom-scroll">
+
+  <!-- Header -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-50 px-6 py-4">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-cyan-400 flex items-center justify-center text-white shadow-lg shadow-blue-500/25">
+          <i class="fa-solid fa-wand-magic-sparkles text-xl"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl font-extrabold tracking-tight text-white">OmniReach AI</h1>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-400 border border-blue-500/30 uppercase tracking-wider">Autonomous Agent</span>
+          </div>
+          <p class="text-xs text-slate-400">Natural Language Lead Finder, Funding Qualifier &amp; Personalized Outreach Dispatcher</p>
+        </div>
+      </div>
+
+      <!-- System Status Badges -->
+      <div class="flex items-center gap-2 text-xs">
+        <div id="smtpStatusBadge" class="px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center gap-2" title="Multi-Account Rotation Pool">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-slate-300">SMTP: <b id="smtpBadgeText" class="text-emerald-400 font-medium">4 Inboxes Pooled (140/day)</b></span>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+          <span class="text-slate-300">AI: <b id="aiBadgeText" class="text-blue-400 font-medium">Dahl (DeepSeek V4)</b></span>
+        </div>
+        <a href="/email-agent" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition flex items-center gap-1.5 border border-slate-700">
+          <i class="fa-solid fa-layer-group text-slate-400"></i> Classic Tools
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-6xl w-full mx-auto px-6 py-8 flex-1 flex flex-col gap-8">
+
+    <!-- Hero Input Box -->
+    <section class="glass rounded-3xl p-6 md:p-8 shadow-2xl relative overflow-hidden border border-slate-800/80">
+      <div class="absolute -top-24 -right-24 w-80 h-80 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-80 h-80 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10">
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <div>
+            <h2 class="text-lg md:text-xl font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-comment-dots text-blue-400"></i>
+              What would you like the agent to do?
+            </h2>
+            <p class="text-xs md:text-sm text-slate-400 mt-1">
+              Simply describe your target leads, qualification criteria, and pitch in plain language (English, Bengali, etc.). The agent does the rest.
+            </p>
+          </div>
+          <span class="hidden md:inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400 bg-slate-800/70 px-3 py-1 rounded-full border border-slate-700/50">
+            <i class="fa-solid fa-language text-blue-400"></i> Multilingual NLU
+          </span>
+        </div>
+
+        <!-- Textarea -->
+        <div class="relative">
+          <textarea
+            id="promptInput"
+            rows="4"
+            class="w-full bg-slate-900/90 text-slate-100 placeholder-slate-500 border border-slate-700/80 rounded-2xl p-4 md:p-5 text-sm md:text-base focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition resize-y leading-relaxed shadow-inner"
+            placeholder="e.g. Collect leads about 10 mosque from Japan who have enough funding. Collect their emails and send each of them an email introducing our custom mobile app & web donation platform with a 5-minute demo offer."
+          ></textarea>
+        </div>
+
+        <!-- Quick Prompt Chips -->
+        <div class="mt-4 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-400 mr-1"><i class="fa-solid fa-lightbulb text-amber-400"></i> Suggestions:</span>
+          <button onclick="setPrompt(1)" class="text-xs bg-slate-800/70 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-1.5 rounded-xl border border-slate-700/60 transition flex items-center gap-1.5">
+            🕌 10 Japan Mosques (Funded) + Donation App
+          </button>
+          <button onclick="setPrompt(2)" class="text-xs bg-slate-800/70 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-1.5 rounded-xl border border-slate-700/60 transition flex items-center gap-1.5">
+            🏢 10 IT Consultancies in Singapore + Subcontractor Pitch
+          </button>
+          <button onclick="setPrompt(3)" class="text-xs bg-slate-800/70 hover:bg-slate-700 text-slate-300 hover:text-white px-3 py-1.5 rounded-xl border border-slate-700/60 transition flex items-center gap-1.5">
+            🔨 10 Dallas Roofers without website + Free Demo
+          </button>
+        </div>
+
+        <!-- Controls Row -->
+        <div class="mt-6 pt-5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-4 text-xs md:text-sm">
+            <!-- Mode Toggle -->
+            <div class="flex items-center gap-2 bg-slate-900 p-1 rounded-xl border border-slate-800">
+              <button id="modePreviewBtn" onclick="selectMode('preview')" class="px-3.5 py-1.5 rounded-lg font-semibold transition bg-blue-600 text-white shadow-sm flex items-center gap-1.5">
+                <i class="fa-solid fa-eye"></i> Review &amp; Preview
+              </button>
+              <button id="modeSendBtn" onclick="selectMode('send')" class="px-3.5 py-1.5 rounded-lg font-semibold transition text-slate-400 hover:text-white flex items-center gap-1.5">
+                <i class="fa-solid fa-paper-plane"></i> Auto-Send Instantly
+              </button>
+            </div>
+
+            <!-- Test Recipient Option -->
+            <label class="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white select-none">
+              <input type="checkbox" id="testEmailCheckbox" class="rounded bg-slate-800 border-slate-700 text-blue-500 focus:ring-0 w-4 h-4 cursor-pointer" onchange="toggleTestEmailInput()">
+              <span>Send test copy to my email</span>
+            </label>
+            <input
+              type="email"
+              id="testEmailInput"
+              value="shahidhasanpollob@gmail.com"
+              class="hidden bg-slate-900 border border-slate-700 text-xs px-3 py-1.5 rounded-lg text-slate-200 focus:outline-none focus:border-blue-500 w-60"
+              placeholder="your-email@gmail.com"
+            />
+          </div>
+
+          <!-- Launch Button -->
+          <button
+            id="launchBtn"
+            onclick="startCampaign()"
+            class="w-full md:w-auto px-8 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-500 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-sm md:text-base shadow-lg shadow-blue-600/30 transition transform active:scale-95 flex items-center justify-center gap-2.5 pulse-glow"
+          >
+            <i class="fa-solid fa-bolt"></i>
+            <span>Run Autonomous Campaign</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Execution Stepper (Hidden by default) -->
+    <section id="stepperSection" class="hidden glass rounded-3xl p-6 md:p-8 border border-slate-800/80 shadow-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h3 class="text-base md:text-lg font-bold text-white flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full bg-blue-500 animate-ping"></span>
+            Agent Execution in Progress
+          </h3>
+          <p class="text-xs text-slate-400 mt-0.5" id="stepperStatusMsg">Initializing autonomous pipeline...</p>
+        </div>
+        <div id="spinnerBadge" class="flex items-center gap-2 text-xs text-blue-400 font-semibold px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20">
+          <i class="fa-solid fa-circle-notch fa-spin"></i> Processing
+        </div>
+      </div>
+
+      <!-- 5-Step Pipeline Grid -->
+      <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+        <!-- Step 1 -->
+        <div id="stepCard1" class="glass-card p-4 rounded-2xl border-slate-800 transition">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
+            <span>STEP 1</span>
+            <span id="stepIcon1"><i class="fa-solid fa-brain"></i></span>
+          </div>
+          <div class="text-sm font-bold text-white mb-1">Prompt NLU</div>
+          <p class="text-[11px] text-slate-400 leading-tight" id="stepDesc1">Parsing goals, criteria &amp; pitch.</p>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="stepCard2" class="glass-card p-4 rounded-2xl border-slate-800 transition opacity-40">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
+            <span>STEP 2</span>
+            <span id="stepIcon2"><i class="fa-solid fa-magnifying-glass"></i></span>
+          </div>
+          <div class="text-sm font-bold text-white mb-1">Search &amp; Qualify</div>
+          <p class="text-[11px] text-slate-400 leading-tight" id="stepDesc2">Scanning Places &amp; funding indicators.</p>
+        </div>
+
+        <!-- Step 3 -->
+        <div id="stepCard3" class="glass-card p-4 rounded-2xl border-slate-800 transition opacity-40">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
+            <span>STEP 3</span>
+            <span id="stepIcon3"><i class="fa-solid fa-envelope-open-text"></i></span>
+          </div>
+          <div class="text-sm font-bold text-white mb-1">Email Discovery</div>
+          <p class="text-[11px] text-slate-400 leading-tight" id="stepDesc3">Crawling official websites &amp; search.</p>
+        </div>
+
+        <!-- Step 4 -->
+        <div id="stepCard4" class="glass-card p-4 rounded-2xl border-slate-800 transition opacity-40">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
+            <span>STEP 4</span>
+            <span id="stepIcon4"><i class="fa-solid fa-feather-pointed"></i></span>
+          </div>
+          <div class="text-sm font-bold text-white mb-1">Tailored Copy</div>
+          <p class="text-[11px] text-slate-400 leading-tight" id="stepDesc4">DeepSeek writes 10 distinct emails.</p>
+        </div>
+
+        <!-- Step 5 -->
+        <div id="stepCard5" class="glass-card p-4 rounded-2xl border-slate-800 transition opacity-40">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-2">
+            <span>STEP 5</span>
+            <span id="stepIcon5"><i class="fa-solid fa-paper-plane"></i></span>
+          </div>
+          <div class="text-sm font-bold text-white mb-1">Dispatch / Preview</div>
+          <p class="text-[11px] text-slate-400 leading-tight" id="stepDesc5">Delivering via Gmail SMTP.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results Section (Hidden until ready) -->
+    <section id="resultsSection" class="hidden flex flex-col gap-6">
+
+      <!-- Summary Toolbar -->
+      <div class="glass rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 border border-slate-800">
+        <div class="flex flex-wrap items-center gap-6">
+          <div>
+            <span class="text-xs text-slate-400 block">Target Location</span>
+            <span class="text-sm font-bold text-white" id="resLocation">-</span>
+          </div>
+          <div class="h-8 w-px bg-slate-800 hidden sm:block"></div>
+          <div>
+            <span class="text-xs text-slate-400 block">Qualified Leads</span>
+            <span class="text-sm font-bold text-emerald-400" id="resLeadCount">0</span>
+          </div>
+          <div class="h-8 w-px bg-slate-800 hidden sm:block"></div>
+          <div>
+            <span class="text-xs text-slate-400 block">Verified Emails</span>
+            <span class="text-sm font-bold text-cyan-400" id="resEmailCount">0</span>
+          </div>
+          <div class="h-8 w-px bg-slate-800 hidden sm:block"></div>
+          <div>
+            <span class="text-xs text-slate-400 block">Status</span>
+            <span class="text-sm font-bold text-blue-400" id="resStatusBadge">COMPLETED</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button id="sendAllBatchBtn" onclick="sendApprovedBatch()" class="hidden px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
+            <i class="fa-solid fa-paper-plane"></i> Send All 10 Emails Now
+          </button>
+          <button onclick="exportToCSV()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700">
+            <i class="fa-solid fa-download"></i> Export CSV
+          </button>
+          <button onclick="resetCampaign()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700">
+            <i class="fa-solid fa-rotate-right"></i> New
+          </button>
+        </div>
+      </div>
+
+      <!-- Leads & Emails List Cards -->
+      <div id="leadsContainer" class="flex flex-col gap-4">
+        <!-- Rendered dynamically via JavaScript -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal for Full Email Preview -->
+  <div id="emailModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card max-w-2xl w-full rounded-3xl p-6 md:p-8 border border-slate-700 shadow-2xl flex flex-col gap-4 max-h-[90vh]">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div>
+          <span class="text-xs text-slate-400 uppercase tracking-wider font-semibold">Email Preview</span>
+          <h3 class="text-base md:text-lg font-bold text-white mt-0.5" id="modalSubject">Subject Line</h3>
+        </div>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white p-2 text-lg">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="text-xs text-slate-300 space-y-1 bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
+        <div><b>To:</b> <span id="modalTo" class="font-mono text-cyan-400"></span></div>
+        <div><b>Recipient:</b> <span id="modalRecipient"></span></div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scroll text-sm text-slate-200 whitespace-pre-line leading-relaxed bg-slate-900/60 p-4 rounded-xl border border-slate-800 font-sans" id="modalBody">
+      </div>
+
+      <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+        <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700 transition">Close</button>
+        <button id="modalSendSingleBtn" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-blue-600/30">
+          <i class="fa-solid fa-paper-plane"></i> Send This Email
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentMode = 'preview';
+    let currentLeads = [];
+
+    const PROMPTS = {
+      1: "Collect leads about 10 mosque from Japan who have enough funding. Collect their emails and send each of them an email introducing our custom mobile app & web donation platform with a 5-minute demo offer.",
+      2: "Find 10 established IT and software consulting companies in Singapore. Collect verified contact emails and pitch our high-end engineering subcontracting & overflow developer partnership.",
+      3: "Find 10 roofing contractors in Dallas, Texas who do not have an active website. Extract their emails and offer them a free modern website prototype demo to increase their roofing leads."
+    };
+
+    function setPrompt(id) {
+      document.getElementById('promptInput').value = PROMPTS[id] || '';
+    }
+
+    function selectMode(mode) {
+      currentMode = mode;
+      const previewBtn = document.getElementById('modePreviewBtn');
+      const sendBtn = document.getElementById('modeSendBtn');
+      if (mode === 'preview') {
+        previewBtn.className = "px-3.5 py-1.5 rounded-lg font-semibold transition bg-blue-600 text-white shadow-sm flex items-center gap-1.5";
+        sendBtn.className = "px-3.5 py-1.5 rounded-lg font-semibold transition text-slate-400 hover:text-white flex items-center gap-1.5";
+      } else {
+        sendBtn.className = "px-3.5 py-1.5 rounded-lg font-semibold transition bg-emerald-600 text-white shadow-sm flex items-center gap-1.5";
+        previewBtn.className = "px-3.5 py-1.5 rounded-lg font-semibold transition text-slate-400 hover:text-white flex items-center gap-1.5";
+      }
+    }
+
+    function toggleTestEmailInput() {
+      const cb = document.getElementById('testEmailCheckbox');
+      const input = document.getElementById('testEmailInput');
+      if (cb.checked) {
+        input.classList.remove('hidden');
+      } else {
+        input.classList.add('hidden');
+      }
+    }
+
+    function updateStep(stepNum, status, descText) {
+      const card = document.getElementById(`stepCard${stepNum}`);
+      const icon = document.getElementById(`stepIcon${stepNum}`);
+      const desc = document.getElementById(`stepDesc${stepNum}`);
+      if (!card) return;
+
+      if (status === 'active') {
+        card.classList.remove('opacity-40');
+        card.classList.add('border-blue-500', 'bg-blue-950/20');
+        icon.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin text-blue-400"></i>';
+      } else if (status === 'done') {
+        card.classList.remove('opacity-40', 'border-blue-500');
+        card.classList.add('border-emerald-500/60', 'bg-emerald-950/10');
+        icon.innerHTML = '<i class="fa-solid fa-circle-check text-emerald-400"></i>';
+      }
+      if (descText && desc) desc.innerText = descText;
+    }
+
+    async function startCampaign() {
+      const prompt = document.getElementById('promptInput').value.trim();
+      if (!prompt) {
+        alert("Please enter a campaign prompt first.");
+        return;
+      }
+
+      const launchBtn = document.getElementById('launchBtn');
+      launchBtn.disabled = true;
+      launchBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Running Autonomous Pipeline...';
+
+      // Show stepper
+      document.getElementById('stepperSection').classList.remove('hidden');
+      document.getElementById('resultsSection').classList.add('hidden');
+
+      const isTestEmail = document.getElementById('testEmailCheckbox').checked;
+      const testRecipient = isTestEmail ? document.getElementById('testEmailInput').value.trim() : null;
+
+      // Visual Stepper Progression
+      updateStep(1, 'active', 'Analyzing instructions & target niche...');
+      
+      const stepTimer1 = setTimeout(() => {
+        updateStep(1, 'done', 'Intent & criteria parsed successfully.');
+        updateStep(2, 'active', 'Scanning Google Places & funding indicators...');
+      }, 2500);
+
+      const stepTimer2 = setTimeout(() => {
+        updateStep(2, 'done', 'Prominent candidates qualified.');
+        updateStep(3, 'active', 'Extracting official contact emails...');
+      }, 6000);
+
+      const stepTimer3 = setTimeout(() => {
+        updateStep(3, 'done', 'Verified emails discovered.');
+        updateStep(4, 'active', 'DeepSeek writing tailored personalized copy...');
+      }, 10000);
+
+      try {
+        const resp = await fetch('/api/autopilot/run', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: prompt,
+            mode: currentMode,
+            test_recipient: testRecipient
+          })
+        });
+
+        clearTimeout(stepTimer1);
+        clearTimeout(stepTimer2);
+        clearTimeout(stepTimer3);
+
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || "Campaign execution failed");
+
+        // Complete all steps
+        for (let i = 1; i <= 5; i++) {
+          updateStep(i, 'done');
+        }
+        document.getElementById('stepperStatusMsg').innerText = "Autonomous campaign completed successfully!";
+        document.getElementById('spinnerBadge').innerHTML = '<i class="fa-solid fa-check text-emerald-400"></i> Done';
+
+        currentLeads = data.leads || [];
+        renderResults(data);
+
+      } catch (err) {
+        alert("Campaign Error: " + err.message);
+        document.getElementById('stepperStatusMsg').innerText = "Execution failed: " + err.message;
+        document.getElementById('spinnerBadge').innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-400"></i> Error';
+      } finally {
+        launchBtn.disabled = false;
+        launchBtn.innerHTML = '<i class="fa-solid fa-bolt"></i> Run Autonomous Campaign';
+      }
+    }
+
+    function renderResults(data) {
+      document.getElementById('resultsSection').classList.remove('hidden');
+
+      const intent = data.intent || {};
+      document.getElementById('resLocation').innerText = intent.location || "Japan";
+      document.getElementById('resLeadCount').innerText = data.total || currentLeads.length;
+      
+      const emailCount = currentLeads.filter(l => l.email && !l.email_is_estimated).length;
+      document.getElementById('resEmailCount').innerText = `${emailCount} / ${currentLeads.length}`;
+
+      const isSendMode = data.mode === 'send';
+      document.getElementById('resStatusBadge').innerText = isSendMode ? `${data.sent} EMAILS SENT` : 'PREVIEW READY';
+      document.getElementById('resStatusBadge').className = isSendMode ? 'text-sm font-bold text-emerald-400' : 'text-sm font-bold text-blue-400';
+
+      const sendAllBtn = document.getElementById('sendAllBatchBtn');
+      if (!isSendMode) {
+        sendAllBtn.classList.remove('hidden');
+      } else {
+        sendAllBtn.classList.add('hidden');
+      }
+
+      const container = document.getElementById('leadsContainer');
+      container.innerHTML = '';
+
+      currentLeads.forEach((lead, index) => {
+        const isSent = lead.delivery_status === 'SENT';
+        const card = document.createElement('div');
+        card.className = "glass-card rounded-2xl p-5 border border-slate-800/90 hover:border-slate-700 transition flex flex-col md:flex-row md:items-center justify-between gap-4";
+
+        const reasonsHtml = (lead.funding_reasons || []).map(r => `<span class="inline-block bg-slate-800/80 text-slate-300 px-2 py-0.5 rounded text-[11px] mr-1.5 mb-1"><i class="fa-solid fa-check text-emerald-400 mr-1"></i>${r}</span>`).join('');
+
+        card.innerHTML = `
+          <div class="flex-1">
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span class="text-xs font-mono font-bold text-slate-400">#${index + 1}</span>
+              <h4 class="text-base font-bold text-white">${lead.title}</h4>
+              <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full ${lead.funding_score >= 70 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'}">
+                ${lead.funding_tier.split(':')[0]} (Score ${lead.funding_score})
+              </span>
+            </div>
+
+            <div class="text-xs text-slate-400 flex flex-wrap items-center gap-3 mb-2">
+              <span><i class="fa-solid fa-location-dot text-slate-500"></i> ${lead.address || 'Address unlisted'}</span>
+              ${lead.website ? `<a href="${lead.website}" target="_blank" class="text-blue-400 hover:underline flex items-center gap-1"><i class="fa-solid fa-globe"></i> Website</a>` : ''}
+              ${lead.phone ? `<span><i class="fa-solid fa-phone text-slate-500"></i> ${lead.phone}</span>` : ''}
+            </div>
+
+            <div class="mb-2">
+              ${reasonsHtml}
+            </div>
+
+            <div class="flex items-center gap-2 text-xs">
+              <span class="text-slate-400">Target Email:</span>
+              <span class="font-mono text-cyan-400 font-semibold bg-cyan-950/30 px-2 py-0.5 rounded border border-cyan-800/30">${lead.email || 'No email'}</span>
+              ${lead.email_is_estimated ? '<span class="text-[10px] text-amber-400">(Domain Generated)</span>' : '<span class="text-[10px] text-emerald-400"><i class="fa-solid fa-shield-check"></i> Verified</span>'}
+            </div>
+          </div>
+
+          <div class="flex flex-col md:items-end justify-between gap-3 border-t md:border-t-0 md:border-l border-slate-800 pt-3 md:pt-0 md:pl-5">
+            <div>
+              <span class="text-[11px] uppercase font-bold px-3 py-1 rounded-full ${isSent ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'}">
+                ${isSent ? '<i class="fa-solid fa-check mr-1"></i> DELIVERED (GMAIL)' : '<i class="fa-solid fa-envelope mr-1"></i> READY TO SEND'}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="openModal(${index})" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition flex items-center gap-1.5 border border-slate-700">
+                <i class="fa-solid fa-eye text-blue-400"></i> Read Pitch
+              </button>
+              ${!isSent ? `
+                <button onclick="sendSingleLead(${index})" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-paper-plane"></i> Send
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function openModal(index) {
+      const lead = currentLeads[index];
+      if (!lead) return;
+      document.getElementById('modalSubject').innerText = lead.subject || "No Subject";
+      document.getElementById('modalTo').innerText = lead.email || "No Email";
+      document.getElementById('modalRecipient').innerText = `${lead.title} (${lead.address})`;
+      document.getElementById('modalBody').innerText = lead.body || "";
+      
+      const sendSingleBtn = document.getElementById('modalSendSingleBtn');
+      if (lead.delivery_status === 'SENT') {
+        sendSingleBtn.disabled = true;
+        sendSingleBtn.innerHTML = '<i class="fa-solid fa-check"></i> Already Sent';
+        sendSingleBtn.className = "px-5 py-2 rounded-xl bg-slate-800 text-slate-500 text-xs font-bold cursor-not-allowed";
+      } else {
+        sendSingleBtn.disabled = false;
+        sendSingleBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send This Email';
+        sendSingleBtn.className = "px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-blue-600/30";
+        sendSingleBtn.onclick = () => { closeModal(); sendSingleLead(index); };
+      }
+
+      document.getElementById('emailModal').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('emailModal').classList.add('hidden');
+    }
+
+    async function sendSingleLead(index) {
+      const lead = currentLeads[index];
+      if (!lead) return;
+      if (!confirm(`Dispatch tailored email to ${lead.title} (${lead.email})?`)) return;
+
+      try {
+        const resp = await fetch('/api/autopilot/send-batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ leads: [lead] })
+        });
+        const res = await resp.json();
+        if (res.sent > 0) {
+          lead.delivery_status = 'SENT';
+          alert(`✅ Email delivered successfully to ${lead.email}!`);
+          renderResults({ leads: currentLeads, mode: 'preview', total: currentLeads.length });
+        } else {
+          alert(`Delivery failed: ${res.failed} errors`);
+        }
+      } catch (e) {
+        alert("Send error: " + e.message);
+      }
+    }
+
+    async function sendApprovedBatch() {
+      if (!currentLeads.length) return;
+      if (!confirm(`Are you ready to send all ${currentLeads.length} personalized emails via Gmail SMTP?`)) return;
+
+      const btn = document.getElementById('sendAllBatchBtn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Dispatching Batch...';
+
+      try {
+        const resp = await fetch('/api/autopilot/send-batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ leads: currentLeads })
+        });
+        const data = await resp.json();
+        alert(`🎉 Campaign Complete! ${data.sent} of ${data.total} emails successfully sent via Gmail.`);
+        currentLeads = data.leads || currentLeads;
+        renderResults({ leads: currentLeads, mode: 'send', sent: data.sent, total: data.total });
+      } catch (e) {
+        alert("Batch send error: " + e.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Send All 10 Emails Now';
+      }
+    }
+
+    function exportToCSV() {
+      if (!currentLeads.length) return;
+      const headers = ["Title", "Address", "Website", "Phone", "Funding_Tier", "Funding_Score", "Funding_Reasons", "Email", "Subject", "Delivery_Status"];
+      const rows = currentLeads.map(l => [
+        `"${(l.title || '').replace(/"/g, '""')}"`,
+        `"${(l.address || '').replace(/"/g, '""')}"`,
+        `"${(l.website || '').replace(/"/g, '""')}"`,
+        `"${(l.phone || '').replace(/"/g, '""')}"`,
+        `"${(l.funding_tier || '').replace(/"/g, '""')}"`,
+        l.funding_score || 0,
+        `"${(l.funding_reasons || []).join('; ').replace(/"/g, '""')}"`,
+        `"${(l.email || '').replace(/"/g, '""')}"`,
+        `"${(l.subject || '').replace(/"/g, '""')}"`,
+        `"${(l.delivery_status || '').replace(/"/g, '""')}"`
+      ]);
+
+      const csvContent = "data:text/csv;charset=utf-8," + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", `autonomous_outreach_leads_${Date.now()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function resetCampaign() {
+      document.getElementById('resultsSection').classList.add('hidden');
+      document.getElementById('stepperSection').classList.add('hidden');
+      document.getElementById('promptInput').value = '';
+    }
+
+    async function loadSystemStatus() {
+      try {
+        const resp = await fetch('/api/email/status');
+        const data = await resp.json();
+        const badgeText = document.getElementById('smtpBadgeText');
+        if (badgeText) {
+          if (data.senders_count && data.senders_count > 1) {
+            const totalLimit = (data.senders || []).reduce((acc, s) => acc + (s.daily_limit || 35), 0);
+            badgeText.innerText = `${data.senders_count} Inboxes Pooled (${totalLimit}/day)`;
+          } else if (data.smtp_ok) {
+            badgeText.innerText = `Connected (${data.sender_email})`;
+          } else {
+            badgeText.innerText = 'SMTP Error';
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load SMTP status:', e);
+      }
+
+      try {
+        const aiResp = await fetch('/api/ai/config');
+        const aiData = await aiResp.json();
+        const aiBadge = document.getElementById('aiBadgeText');
+        if (aiBadge) {
+          if (aiData.current_provider === 'dahl') {
+            aiBadge.innerText = 'Dahl (DeepSeek V4)';
+          } else if (aiData.current_provider) {
+            aiBadge.innerText = aiData.current_provider.toUpperCase();
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load AI status:', e);
+      }
+    }
+    window.addEventListener('DOMContentLoaded', loadSystemStatus);
+  </script>
+</body>
+</html>

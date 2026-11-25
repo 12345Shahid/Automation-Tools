@@ -1,0 +1,791 @@
+{
+  "idbs": [
+    {
+      "name": "/wa_voip_storage",
+      "version": 21
+    },
+    {
+      "name": "fts-storage",
+      "version": 90
+    },
+    {
+      "name": "jobs-storage",
+      "version": 20
+    },
+    {
+      "name": "lru-media-storage-idb",
+      "version": 30
+    },
+    {
+      "name": "model-storage",
+      "version": 2180
+    },
+    {
+      "name": "offd-storage",
+      "version": 50
+    },
+    {
+      "name": "pb_detect",
+      "version": 1
+    },
+    {
+      "name": "responsiveness-db",
+      "version": 4
+    },
+    {
+      "name": "signal-storage",
+      "version": 90
+    },
+    {
+      "name": "status-storage",
+      "version": 10
+    },
+    {
+      "name": "wawc",
+      "version": 140
+    },
+    {
+      "name": "wawc_db_enc",
+      "version": 30
+    },
+    {
+      "name": "worker-storage",
+      "version": 20
+    }
+  ],
+  "logMods": [
+    "FBLogger",
+    "WALogger",
+    "WAWebLogger",
+    "WATagsLogger",
+    "WAWebFBLogger",
+    "WAWebLoggerImpl",
+    "WAWebMainThreadLogger",
+    "FalcoLoggerInternal",
+    "FalcoLoggerTransportsDeferred",
+    "WAWebFBLoggerSetup",
+    "ResourceDownloadLogger",
+    "VisualCompletionLogger",
+    "WAWebWamFalcoBatch3LoggerResource",
+    "BootloaderUsageLoggerUtils",
+    "CometTailLoadLoggerConfig",
+    "CometTailLoadLogger",
+    "QuickPerformanceLogger",
+    "OneTraceQPLLogger",
+    "QuickPerformanceLoggerTypes",
+    "HeroLogger",
+    "InteractionTracingLogger",
+    "FalcoLoggerInternalState",
+    "INPLogger",
+    "ImagePerfLoggerV2",
+    "nullIntersectionObserverEntryLogger",
+    "WAServerRPCLogger",
+    "WAWebPollNameHashMismatchLogger",
+    "WAWebDefenseModeQuarantineLogger",
+    "WALoggerUtils",
+    "WAWebPathfinderLogger",
+    "WAWebGroupQueryBridgeOneAlreadyInFlightLogger",
+    "WAWebLoggerOptimizer",
+    "WAWebLoggerUtils",
+    "WAWebOrchestratorJobStatsLogger",
+    "WAWebCtwaLogger",
+    "WAWebFBLoggerWorker",
+    "WAWebWamFalcoLogger",
+    "WAWebQBMLoggerBuilder",
+    "WAWebWamChatPSALogger",
+    "WAWebContactSyncLogger",
+    "WAWebLogStorageSizeForCrash",
+    "WAWebThumbnailOutcomeLogger",
+    "WAWebCatalogEventLogger",
+    "WAWebRichOrderStatusLogger",
+    "WAWebPaymentReminderLoggerLazy",
+    "WAWebThreadJourneyLogger",
+    "WAWebRichTextFormatMessageSendLogger",
+    "WAWebVoipInCallMessageSendLogger",
+    "WAWebBusinessProfileSMBUserJourneyLogger",
+    "WAWebSMBUserJourneyLogger",
+    "WAWebUnknownUserDisplayedLogger",
+    "WAWebSpoilerRevealLogger",
+    "WAWebLoggerFormatMessage",
+    "WAWebGalaxyFlowQPLLoggerUtils",
+    "WAWebGalaxyFlowWamLoggerUtils",
+    "WAWebSignupFlowLoggerLazy",
+    "WAWebSignupQPLLogger",
+    "WAWebBotJourneyLogger",
+    "WAWebHandleNewsletterMsgLogger",
+    "WAWebInfraErrorLogger",
+    "WAWebLoggerOnError",
+    "WAWebDialogEventLogger",
+    "WAWebLoggerDebugInfo",
+    "WAWebCallUserJourneyLogger",
+    "WAWebWamFalcoBatch5LoggerResource",
+    "WAWebWamFalcoBatch6LoggerResource",
+    "WAWebWamFalcoBatch7LoggerResource",
+    "WAWebFalcoLoggerCache",
+    "WAWebWamFalcoBatchLoggerLoader",
+    "WAWebPaymentRequestWamLogger",
+    "WAWebBizAiPaymentRequestWamLogger",
+    "WAWebMultiStepFormWamLogger",
+    "WAWebOrderDetailsReceivedWamLogger",
+    "WAWebPaymentInfoReceivedWamLogger",
+    "WAWebPaymentLinkWamLogger",
+    "WAWebQbmIncomingMessageLogger",
+    "WAWebUprReceivedWamLogger",
+    "__requireWeak__FalcoLoggerTransports__23",
+    "__isRequired__FalcoLoggerTransports",
+    "WAWebStatusPosterActionsLogger",
+    "WAWebWamFalcoBatch3Loggers",
+    "WAWebCustomPaymentMethodsSyncLogger",
+    "__requireModule__FalcoLoggerTransports__213",
+    "FalcoLoggerTransports",
+    "__requireModule__WAWebWamFalcoBatch3Loggers__214",
+    "__requireModule__WAWebWamFalcoBatch5Loggers__215",
+    "WAWebWamFalcoBatch5Loggers",
+    "__requireModule__WAWebWamFalcoBatch6Loggers__216",
+    "WAWebWamFalcoBatch6Loggers",
+    "__requireModule__WAWebWamFalcoBatch7Loggers__217",
+    "WAWebWamFalcoBatch7Loggers",
+    "rd:WAWebWamFalcoBatch3Loggers",
+    "rd:WAWebWamFalcoBatch5Loggers",
+    "rd:WAWebWamFalcoBatch6Loggers",
+    "rd:WAWebWamFalcoBatch7Loggers",
+    "rd:FalcoLoggerTransports",
+    "WAWebWaffleLifecycleWamLogger",
+    "WAWebGroupHistorySenderUserJourneyLogger",
+    "WAWebGroupHistoryReceiverUserJourneyLogger",
+    "WAWebImagineActionLogger",
+    "WAWebCallScreeningJourneyLogger",
+    "WAWebNewsletterMembershipActionLogger",
+    "WAWebPQSessionUpgradeAttemptLogger",
+    "WAWebNewsletterFollowQPLLogger",
+    "WAWebAuthAgentConsumerJourneyLogger",
+    "WAWebCloudApiSignalLogger",
+    "WAWebMetaAiChatActionLogger",
+    "WAWebBusinessBroadcastUserJourneyLogger",
+    "WAWebGroupMemberTagUpdateLogger",
+    "WAWebChatMuteLogger",
+    "WAWebWamChatActionEventsLogger",
+    "WAWebWaPlusBenefitJourneyLogger",
+    "WAWebMMUserControlsLogger",
+    "WAWebBizNativeAdsWamLogger",
+    "WAWebPinnedMessagesUserJourneyLogger",
+    "WAWebPreCallUserJourneyLogger",
+    "WAWebChatThemeLogger",
+    "WAWebAttachmentMenuLogger",
+    "WAWebForwardActionUserJourneyLogger",
+    "WAWebMediaHubLogger",
+    "WAWebWamTimeSpentLogger",
+    "WAWebSmbQpCallHealthLogger",
+    "WAWebContactSearchExperienceLogger",
+    "WAWebSearchUserJourneyLogger",
+    "MLCHealthLoggerEvent",
+    "WAWebInteractiveBloksWidgetLogger",
+    "WAWebAuthAgentSmbJourneyLogger",
+    "useWAWebBizMessageVPVLogger",
+    "WAWebSmbPaidMessagesButtonLoggerWamEvent",
+    "WAWebBrPaymentInteractionLogger",
+    "WAWebReactionUserJourneyLogger",
+    "WAWebBrAddPixKeyOfferLoggerLoadable",
+    "WAWebScheduledMsgActionLogger",
+    "WAWebBuyerEventLogger",
+    "WAWebUprWamLogger",
+    "WAWebQuotedMessageUserJourneyLogger",
+    "useWAWebNewsletterMessageVisibilityLogger",
+    "WAWebReportToAdminEventsLogger",
+    "WAWebBizBroadcastCreationQPLLogger",
+    "WAWebShareContentUserJourneyLogger",
+    "WAWebPaidMessagingUserInteractionsLoggerWamEvent",
+    "WAWebWamMediaPickerStatsLogger",
+    "useWAWebWaPlusBenefitJourneyLogger",
+    "WAWebAboutWamLogger",
+    "WAWebCustomerManagerChatHeaderJourneyLogger",
+    "WAWebSearchTheWebEventLogger",
+    "WAWebMetaOneUpsellLogger",
+    "WAWebConsumerPaymentsHomeLogger",
+    "WAWebPixWamLogger",
+    "WAWebUprSenderWamLogger",
+    "WAWebPttMessageUserJourneyLogger",
+    "WAWebPttTsExternalLogger",
+    "WAWebTextMessageUserJourneyLogger",
+    "useWAWebTextMessageUserJourneyLogger",
+    "WAWebMusicPlaybackLogger",
+    "WAWebMessagingUserJourneyLogger",
+    "WAWebAdCreationLogger",
+    "WAWebBBLoggerTypes",
+    "WAWebBizNativeAdsEntryTapLogger",
+    "WAWebVoipTsLogger",
+    "BladeRunnerLogger",
+    "RequestStreamE2EClientLoggerEvent",
+    "RequestStreamE2EClientLoggerMessageType",
+    "getDataWithLoggerOptions",
+    "generateLiteTypedLogger",
+    "MqttWsClientTypedLoggerLite",
+    "MqttLogger",
+    "RequestStreamE2ELogger",
+    "ContextualConfigExposureLoggerFactory",
+    "ContextualConfigExposureLogger",
+    "DGWGlobalLogger",
+    "WAWebNewsletterOpenQPLLogger",
+    "WAWebNewsletterOpenQPLLoggerV2",
+    "CometFeedClickEventsLoggerContext",
+    "useStoryClickEventLogger",
+    "WAWebMetaOneEntryPointLogger",
+    "WAWebQuickPromotionDebugLogger",
+    "WAWebPttPlaybackLogger",
+    "WAWebVoipNativeStackTraceLogger",
+    "relay-runtime/store/defaultRelayFieldLogger"
+  ],
+  "loggerKeys": [
+    "SendLogsType",
+    "SadSendLogsTypes",
+    "COUNT",
+    "DEV",
+    "DEV_XMPP",
+    "ERROR",
+    "EXPECTED_ERROR",
+    "LOG",
+    "WARN"
+  ],
+  "logDump": [
+    {
+      "db": "model-storage",
+      "store": "chat-thread-logging-pending-events",
+      "count": 0,
+      "tail": []
+    },
+    {
+      "db": "model-storage",
+      "store": "syncd-logs",
+      "count": 206,
+      "tail": [
+        {
+          "ts": 1795543879138,
+          "collection": "critical_block",
+          "log": "qw14h apply states for critical_block vn/a: Unsupported",
+          "id": 167
+        },
+        {
+          "ts": 1795544298299,
+          "collection": "critical_block",
+          "log": "hu8gh apply states for critical_block vn/a: Unsupported",
+          "id": 168
+        },
+        {
+          "ts": 1795544314069,
+          "collection": "critical_block",
+          "log": "cb1pn apply states for critical_block vn/a: Unsupported",
+          "id": 169
+        },
+        {
+          "ts": 1795544334428,
+          "collection": "critical_block",
+          "log": "orxrw apply states for critical_block vn/a: Unsupported",
+          "id": 170
+        },
+        {
+          "ts": 1795544347904,
+          "collection": "critical_block",
+          "log": "14ash apply states for critical_block vn/a: Unsupported",
+          "id": 171
+        },
+        {
+          "ts": 1795544425692,
+          "collection": "critical_block",
+          "log": "6pikd apply states for critical_block vn/a: Unsupported",
+          "id": 172
+        },
+        {
+          "ts": 1795576587880,
+          "collection": "critical_block",
+          "log": "o9217 apply states for critical_block vn/a: Unsupported",
+          "id": 173
+        },
+        {
+          "ts": 1795576616318,
+          "collection": "critical_block",
+          "log": "40fux apply states for critical_block vn/a: Unsupported",
+          "id": 174
+        },
+        {
+          "ts": 1795576658139,
+          "collection": "critical_block",
+          "log": "fwkfy apply states for critical_block vn/a: Unsupported",
+          "id": 175
+        },
+        {
+          "ts": 1795576703376,
+          "collection": "critical_block",
+          "log": "0qyay apply states for critical_block vn/a: Unsupported",
+          "id": 176
+        },
+        {
+          "ts": 1795576746959,
+          "collection": "critical_block",
+          "log": "97vbc apply states for critical_block vn/a: Unsupported",
+          "id": 177
+        },
+        {
+          "ts": 1795576783424,
+          "collection": "critical_block",
+          "log": "raxze apply states for critical_block vn/a: Unsupported",
+          "id": 178
+        },
+        {
+          "ts": 1795576815605,
+          "collection": "critical_block",
+          "log": "jsqoj apply states for critical_block vn/a: Unsupported",
+          "id": 179
+        },
+        {
+          "ts": 1795576855677,
+          "collection": "critical_block",
+          "log": "1yxbe apply states for critical_block vn/a: Unsupported",
+          "id": 180
+        },
+        {
+          "ts": 1795576888098,
+          "collection": "critical_block",
+          "log": "9dryy apply states for critical_block vn/a: Unsupported",
+          "id": 181
+        },
+        {
+          "ts": 1795576898575,
+          "collection": "critical_block",
+          "log": "2savh apply states for critical_block vn/a: Unsupported",
+          "id": 182
+        },
+        {
+          "ts": 1795576958087,
+          "collection": "critical_block",
+          "log": "ph4zf apply states for critical_block vn/a: Unsupported",
+          "id": 183
+        },
+        {
+          "ts": 1795576991002,
+          "collection": "critical_block",
+          "log": "0xs8a apply states for critical_block vn/a: Unsupported",
+          "id": 184
+        },
+        {
+          "ts": 1795577042737,
+          "collection": "critical_block",
+          "log": "l1pfy apply states for critical_block vn/a: Unsupported",
+          "id": 185
+        },
+        {
+          "ts": 1795577086151,
+          "collection": "critical_block",
+          "log": "5p6ip apply states for critical_block vn/a: Unsupported",
+          "id": 186
+        },
+        {
+          "ts": 1795577134050,
+          "collection": "critical_block",
+          "log": "fbynz apply states for critical_block vn/a: Unsupported",
+          "id": 187
+        },
+        {
+          "ts": 1795577192047,
+          "collection": "critical_block",
+          "log": "ov8sk apply states for critical_block vn/a: Unsupported",
+          "id": 188
+        },
+        {
+          "ts": 1795577719050,
+          "collection": "critical_block",
+          "log": "elfta apply states for critical_block vn/a: Unsupported",
+          "id": 189
+        },
+        {
+          "ts": 1795577724463,
+          "collection": "critical_block",
+          "log": "8l30h apply states for critical_block vn/a: Unsupported",
+          "id": 190
+        },
+        {
+          "ts": 1795577757382,
+          "collection": "regular",
+          "log": "iyayn start serverSync",
+          "id": 191
+        },
+        {
+          "ts": 1795577757421,
+          "collection": "regular",
+          "log": "generate lthash details 1: [iyayn] syncd: computing ltHash for regular:\n  mutations length: 1\n  currentLtHash: 75962a3b53b84a49\n  subtractResult: 75962a3b53b84a49\n  currentMacs length: 0\n  macsToAdd:\n      95d60c41598e8cba:72becad7daec344a\n  macsToRemove:\n      \n  macsToOverwrite (also remove):\n      \n  newLtHash: 54e67745d99c2b7c\n  hasMissingRemove: false\n  didUseFallback: false",
+          "id": 192
+        },
+        {
+          "ts": 1795577757435,
+          "collection": "regular",
+          "log": "[iyayn] syncd: before sendIq for collections:\n    \n\t\n          regular v1  with local changes\n\n  in flight: regular\n  pending: \n  is worker? false\n  ",
+          "id": 193
+        },
+        {
+          "ts": 1795577757937,
+          "collection": "regular",
+          "log": "[iyayn] after sendIq success",
+          "id": 194
+        },
+        {
+          "ts": 1795577757939,
+          "collection": "regular",
+          "log": "iyayn start upload patch. version: 2. mutation count: 1,\n        numSet: 1, numRemove: 0, numUniqueIndex: 1",
+          "id": 195
+        },
+        {
+          "ts": 1795577757940,
+          "collection": "regular",
+          "log": "[iyayn] patch uploaded with mutations mac for regular:\n\n      SET: 95d60c41598e8cba:72becad7daec344a\n      REMOVE: \n\n      REMOVE fetch by index: \n      SET fetch by index: \n      SET fetch by mac: \n      isSameIndex: n/a\n      ",
+          "id": 196
+        },
+        {
+          "ts": 1795577757941,
+          "collection": "regular",
+          "log": "generate lthash details 1: [iyayn] syncd: computing ltHash for regular:\n  mutations length: 1\n  currentLtHash: 75962a3b53b84a49\n  subtractResult: 75962a3b53b84a49\n  currentMacs length: 0\n  macsToAdd:\n      95d60c41598e8cba:72becad7daec344a\n  macsToRemove:\n      \n  macsToOverwrite (also remove):\n      \n  newLtHash: 54e67745d99c2b7c\n  hasMissingRemove: false\n  didUseFallback: false",
+          "id": 197
+        },
+        {
+          "ts": 1795577757942,
+          "collection": "regular",
+          "log": "generate lthash details 2: \n      input mutations mac:\n      SET 95d60c41598e8cba:72becad7daec344a\n      currentMacs: \n    ",
+          "id": 198
+        },
+        {
+          "ts": 1795577757943,
+          "collection": "regular",
+          "log": "[iyayn] set mutation during upload: 95d60c41598e8cba:72becad7daec344a",
+          "id": 199
+        },
+        {
+          "ts": 1795577757943,
+          "collection": "regular",
+          "log": "[iyayn] count removed during upload: 0",
+          "id": 200
+        },
+        {
+          "ts": 1795577757947,
+          "collection": "regular",
+          "log": "lthash consistent. scratchLtHash: 75962a3b53b84a49, cachedLtHash: 75962a3b53b84a49, context: pre-processing outgoing patch 2.",
+          "id": 201
+        },
+        {
+          "ts": 1795577757949,
+          "collection": "regular",
+          "log": "iyayn end upload patches",
+          "id": 202
+        },
+        {
+          "ts": 1795577757949,
+          "collection": "regular",
+          "log": "iyayn done collection regular,\n            state: Success",
+          "id": 203
+        },
+        {
+          "ts": 1795578641705,
+          "collection": "critical_block",
+          "log": "opsfh apply states for critical_block vn/a: Unsupported",
+          "id": 204
+        },
+        {
+          "ts": 1795578727077,
+          "collection": "critical_block",
+          "log": "5fhjr apply states for critical_block vn/a: Unsupported",
+          "id": 205
+        },
+        {
+          "ts": 1795578848395,
+          "collection": "critical_block",
+          "log": "pq0q5 apply states for critical_block vn/a: Unsupported",
+          "id": 206
+        }
+      ]
+    },
+    {
+      "db": "wawc",
+      "store": "logs",
+      "count": 13139,
+      "tail": [
+        {
+          "line": 176361,
+          "log": "=<<* 2026-11-25 09:54:10.291:[log] baseCollection:initFromCache load: chat_preference",
+          "timestamp": 1795578850291,
+          "count": 26361,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176362,
+          "log": "=<<* 2026-11-25 09:54:10.291:[log] baseCollection:initFromCache complete: chat_preference items=0 readParse=0ms initialize=0ms total=0ms",
+          "timestamp": 1795578850291,
+          "count": 26362,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176363,
+          "log": "=<<* 2026-11-25 09:54:10.294:[log] baseCollection:initFromCache load: conversion_tuple",
+          "timestamp": 1795578850294,
+          "count": 26363,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176364,
+          "log": "=<<* 2026-11-25 09:54:10.294:[log] baseCollection:initFromCache complete: conversion_tuple items=0 readParse=0ms initialize=0ms total=0ms",
+          "timestamp": 1795578850294,
+          "count": 26364,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176365,
+          "log": "=<<* 2026-11-25 09:54:10.294:[log] baseCollection:initFromCache load: emoji_variant_collection",
+          "timestamp": 1795578850294,
+          "count": 26365,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176366,
+          "log": "=<<* 2026-11-25 09:54:10.294:[log] baseCollection:initFromCache complete: emoji_variant_collection items=0 readParse=0ms initialize=0ms total=0ms",
+          "timestamp": 1795578850294,
+          "count": 26366,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176367,
+          "log": "=<<* 2026-11-25 09:54:10.295:[log] baseCollection:initFromCache load: recent_emoji_collection",
+          "timestamp": 1795578850295,
+          "count": 26367,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176368,
+          "log": "=<<* 2026-11-25 09:54:10.295:[log] baseCollection:initFromCache complete: recent_emoji_collection items=0 readParse=0ms initialize=0ms total=0ms",
+          "timestamp": 1795578850295,
+          "count": 26368,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176369,
+          "log": "=<<* 2026-11-25 09:54:10.296:[log] baseCollection:initFromCache load: recent_reactions_collection",
+          "timestamp": 1795578850296,
+          "count": 26369,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176370,
+          "log": "=<<* 2026-11-25 09:54:10.296:[log] baseCollection:initFromCache complete: recent_reactions_collection items=0 readParse=0ms initialize=0ms total=0ms",
+          "timestamp": 1795578850296,
+          "count": 26370,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176371,
+          "log": "=<<* 2026-11-25 09:54:10.296:[log] baseCollection:initFromCache load: unattributed_message_collection",
+          "timestamp": 1795578850296,
+          "count": 26371,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176372,
+          "log": "=<<* 2026-11-25 09:54:10.296:[log] baseCollection:initFromCache complete: unattributed_message_collection items=0 readParse=0ms initialize=0ms total=0ms",
+          "timestamp": 1795578850296,
+          "count": 26372,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176373,
+          "log": "=<<* 2026-11-25 09:54:10.355:[log] voip: [DocPiP] enterpictureinpicture handler unregistered",
+          "timestamp": 1795578850355,
+          "count": 26373,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176374,
+          "log": "=<<* 2026-11-25 09:54:10.359:[log] WAWebChatlistPanelFunctional: useEffect[handleSearchRef] running, updating ref with latest handleSearch",
+          "timestamp": 1795578850359,
+          "count": 26374,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176375,
+          "log": "=<<* 2026-11-25 09:54:10.359:[log] WAWebChatlistPanelFunctional: useEffect[mount] running (component mount), mode: Chatlist, hasLabelFilter: false",
+          "timestamp": 1795578850359,
+          "count": 26375,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176376,
+          "log": "=<<* 2026-11-25 09:54:10.359:[log] [tsNavigation] navigation from background to chat-list with viewName undefined",
+          "timestamp": 1795578850359,
+          "count": 26376,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176377,
+          "log": "=<<* 2026-11-25 09:54:10.360:[log] [PiP] PiPManager registered",
+          "timestamp": 1795578850360,
+          "count": 26377,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176378,
+          "log": "=<<* 2026-11-25 09:54:10.363:[log] [pathfinder] ALERT_SHOWN",
+          "timestamp": 1795578850363,
+          "count": 26378,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176379,
+          "log": "=<<* 2026-11-25 09:54:10.363:[log] WAWebChatlistPanelFunctional: ModalManager open_modal/open_media event received",
+          "timestamp": 1795578850363,
+          "count": 26379,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176380,
+          "log": "=<<* 2026-11-25 09:54:10.363:[log] WAWebChatlistPanelFunctional: Calling handleChatlistDisplayUpdate(true) from open_modal/open_media event",
+          "timestamp": 1795578850363,
+          "count": 26380,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176381,
+          "log": "=<<* 2026-11-25 09:54:10.363:[log] WAWebChatlistPanelFunctional: handleChatlistDisplayUpdate called, open: true, chatlistHidden: false, filterKind: none",
+          "timestamp": 1795578850363,
+          "count": 26381,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176382,
+          "log": "=<<* 2026-11-25 09:54:10.363:[log] [drawer-diag] chatlist-actions chatListVisible=false skeletonVisible=false",
+          "timestamp": 1795578850363,
+          "count": 26382,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176383,
+          "log": "=<<* 2026-11-25 09:54:10.363:[log] WAWebChatlistDisplayUpdate: Early return - no filter selected",
+          "timestamp": 1795578850363,
+          "count": 26383,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176384,
+          "log": "=<<* 2026-11-25 09:54:10.398:[log] [tsNavigation] navigation from chat-list to unknown with viewName undefined",
+          "timestamp": 1795578850398,
+          "count": 26384,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176385,
+          "log": "=<<* 2026-11-25 09:54:10.399:[log] [favicon] updated: favicon",
+          "timestamp": 1795578850399,
+          "count": 26385,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176386,
+          "log": "=<<* 2026-11-25 09:54:10.417:[log] [logger] Log capacity increased to 25000 via AB prop (resize took 0ms)",
+          "timestamp": 1795578850417,
+          "count": 26386,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176387,
+          "log": "=<<* 2026-11-25 09:54:10.423:[log] WAWebChatlistPanelFunctional: useEffect[handleSearchRef] running, updating ref with latest handleSearch",
+          "timestamp": 1795578850423,
+          "count": 26387,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176388,
+          "log": "=<<* 2026-11-25 09:54:10.428:[log] [checkOngoingCalls] polling",
+          "timestamp": 1795578850428,
+          "count": 26388,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176389,
+          "log": "=<<* 2026-11-25 09:54:10.440:[log] [DeviceCapabilitiesSync] skip sync, no change",
+          "timestamp": 1795578850440,
+          "count": 26389,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176390,
+          "log": "=<<* 2026-11-25 09:54:10.440:[log] models:mute:cache-save: mute",
+          "timestamp": 1795578850440,
+          "count": 26390,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176391,
+          "log": "=<<* 2026-11-25 09:54:10.440:[log] [ModalManager][requestFocus] focus on modal called",
+          "timestamp": 1795578850440,
+          "count": 26391,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176392,
+          "log": "=<<* 2026-11-25 09:54:10.462:[log] [pathfinder] FOREGROUND screen=unknown",
+          "timestamp": 1795578850462,
+          "count": 26392,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176393,
+          "log": "=<<* 2026-11-25 09:54:11.361:[log] baseCollection:saveToCache save: daily_aggregated_stats",
+          "timestamp": 1795578851361,
+          "count": 26393,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176394,
+          "log": "=<<* 2026-11-25 09:54:11.376:[log] [broadcast:device-cleanup] Cleanup triggered",
+          "timestamp": 1795578851376,
+          "count": 26394,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176395,
+          "log": "=<<* 2026-11-25 09:54:11.377:[log] [broadcast:device-cleanup] fetched ids: 8, 0",
+          "timestamp": 1795578851377,
+          "count": 26395,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176396,
+          "log": "=<<* 2026-11-25 09:54:11.377:[log] [broadcast:device-cleanup] No orphaned campaigns found",
+          "timestamp": 1795578851377,
+          "count": 26396,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176397,
+          "log": "=<<* 2026-11-25 09:54:12.296:[log] [chat][updateChatSortListener] enable sort listener (10): start",
+          "timestamp": 1795578852296,
+          "count": 26397,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176398,
+          "log": "=<<* 2026-11-25 09:54:12.296:[log] [chat][updateChatSortListener] enable sort listener (10): done",
+          "timestamp": 1795578852296,
+          "count": 26398,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176399,
+          "log": "=<<* 2026-11-25 09:54:13.515:[log] AssetLoader:loadEmojis complete in 72ms",
+          "timestamp": 1795578853515,
+          "count": 26399,
+          "tableCapacity": 25000
+        },
+        {
+          "line": 176400,
+          "log": "=<<* 2026-11-25 09:54:14.374:[log] [MemoryStat] js heap size: 0.11Gb",
+          "timestamp": 1795578854374,
+          "count": 26400,
+          "tableCapacity": 25000
+        }
+      ]
+    }
+  ]
+}

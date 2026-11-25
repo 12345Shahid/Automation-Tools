@@ -193,9 +193,10 @@ class EmailChatEngine:
             if send_res.get("success"):
                 response_text = (
                     f"✅ **Email Sent Successfully to {recipient_email}!**\n\n"
-                    f"• **Subject:** {draft['subject']}\n"
+                    f"• **From:** {send_res.get('sender_email')}\n"
                     f"• **To:** {recipient_email}\n"
-                    f"• **Status:** Dispatched via Gmail TLS\n\n"
+                    f"• **Subject:** {draft['subject']}\n"
+                    f"• **Status:** Dispatched via Gmail SMTP\n\n"
                     f"**Message Preview:**\n```\n{draft['body_text']}\n```"
                 )
                 return {

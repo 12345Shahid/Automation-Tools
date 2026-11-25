@@ -1,0 +1,43 @@
+{
+  "phone": "8801917427815",
+  "timestamp": "2026-11-25T09:36:13.610227",
+  "answered_at": "2026-11-25T09:35:38.330961",
+  "intro_spoken": true,
+  "vad_packets_received": 4,
+  "llm_provider": "moonmath/deepseek-v4.1-flash (Dahl timed out -> <2s voice failover)",
+  "total_turns": 5,
+  "history": [
+    {
+      "sender": "assistant",
+      "text": "Hi there! This is Sarah calling from Digital Growth Partners. Thank you so much for answering! How is your day going so far?",
+      "timestamp": "2026-11-25T09:35:38.334243",
+      "prewarmed": true
+    },
+    {
+      "sender": "lead",
+      "text": "And that's it.",
+      "timestamp": "2026-11-25T09:35:40.406992",
+      "stt_ms": 360
+    },
+    {
+      "sender": "assistant",
+      "text": "Sounds like you're ready to wrap up\u2014no worries at all. If you're curious how we can help recover lost leads, just say the word and I'll share the details.",
+      "timestamp": "2026-11-25T09:35:44.626310",
+      "llm_ms": 1858,
+      "tts_ms": 2359
+    },
+    {
+      "sender": "lead",
+      "text": "Okay, why do you do a job? Continue saying.",
+      "timestamp": "2026-11-25T09:35:55.232872",
+      "stt_ms": 328
+    },
+    {
+      "sender": "assistant",
+      "text": "Haha, fair question! I genuinely enjoy helping businesses stop losing money on leads they already paid for\u2014it's a win-win when we can recover some of that. Want me to share how it works, or are you good for now?",
+      "timestamp": "2026-11-25T09:36:00.553396",
+      "llm_ms": 3728,
+      "tts_ms": 1592
+    }
+  ]
+}

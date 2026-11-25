@@ -1,0 +1,2457 @@
+{
+  "total": 13651,
+  "tail100": [
+    {
+      "line": 176813,
+      "log": "^*!= 2026-11-25 09:54:48.263:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888263,
+      "count": 26813,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176814,
+      "log": "^*!= 2026-11-25 09:54:48.264:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888264,
+      "count": 26814,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176815,
+      "log": "^*!= 2026-11-25 09:54:48.266:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888266,
+      "count": 26815,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176816,
+      "log": "^*!= 2026-11-25 09:54:48.267:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888267,
+      "count": 26816,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176817,
+      "log": "^*!= 2026-11-25 09:54:48.268:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888268,
+      "count": 26817,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176818,
+      "log": "^*!= 2026-11-25 09:54:48.270:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888270,
+      "count": 26818,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176819,
+      "log": "^*!= 2026-11-25 09:54:48.274:[log] DebouncedLoadingScreen: CONNECTING - ends minimum display time",
+      "timestamp": 1795578888274,
+      "count": 26819,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176820,
+      "log": "^*!= 2026-11-25 09:54:48.275:[log] DebouncedLoadingScreen: FAKE_FILL - starts minimum display time",
+      "timestamp": 1795578888275,
+      "count": 26820,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176821,
+      "log": "^*!= 2026-11-25 09:54:48.278:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888278,
+      "count": 26821,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176822,
+      "log": "^*!= 2026-11-25 09:54:48.281:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888281,
+      "count": 26822,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176823,
+      "log": "^*!= 2026-11-25 09:54:48.283:[log] voip: wasm: [8463576] wa_call_event !call_event_proc started",
+      "timestamp": 1795578888283,
+      "count": 26823,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176824,
+      "log": "^*!= 2026-11-25 09:54:48.283:[log] voip: wasm: voip: [JsWorkerThread] startVoipRpc received token=0",
+      "timestamp": 1795578888283,
+      "count": 26824,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176825,
+      "log": "^*!= 2026-11-25 09:54:48.283:[log] voip: wasm: voip: [JsWorkerThread] startVoipRpc ready token=0",
+      "timestamp": 1795578888283,
+      "count": 26825,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176826,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [WorkerProxy] RPC ready ack token=0 incomingSignalingFromHeap=true wallElapsed=60.8ms visibleElapsed=60.8ms hidden=false visibility=visible focus=true",
+      "timestamp": 1795578888284,
+      "count": 26826,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176827,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [WorkerProxy] RPC channel ready",
+      "timestamp": 1795578888284,
+      "count": 26827,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176828,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [WebTransport] voipInit wt=true (worker proxy)",
+      "timestamp": 1795578888284,
+      "count": 26828,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176829,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [WebTransportConnectionManager] Fallback handler registered",
+      "timestamp": 1795578888284,
+      "count": 26829,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176830,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [LogDrainer] Started - buffer at heap offset 11749760, data size 65536",
+      "timestamp": 1795578888284,
+      "count": 26830,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176831,
+      "log": "^*!= 2026-11-25 09:54:48.289:[log] [ThreadPoolManager] WASM load 4w: Worker 3: 53.00ms, Worker 0: 54.00ms, Worker 1: 65.00ms",
+      "timestamp": 1795578888289,
+      "count": 26831,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176832,
+      "log": "^*!= 2026-11-25 09:54:48.289:[log] [ThreadPoolManager] grow done avail=3 run=5 failed=0 wasmT=65.00ms totalT=65.00ms",
+      "timestamp": 1795578888289,
+      "count": 26832,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176833,
+      "log": "^*!= 2026-11-25 09:54:48.292:[log] voip: [IDBFS] syncfs succeeded on attempt 1",
+      "timestamp": 1795578888292,
+      "count": 26833,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176834,
+      "log": "^*!= 2026-11-25 09:54:48.292:[log] voip: [IDBFS] Initialized persistent FS",
+      "timestamp": 1795578888292,
+      "count": 26834,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176835,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: WAWebVoipVideoWebCodecsRenderer: H264 decoder supported and probe passed in 10ms",
+      "timestamp": 1795578888295,
+      "count": 26835,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176836,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] [VideoRendererRegistry] rendererType=4 (compat)",
+      "timestamp": 1795578888295,
+      "count": 26836,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176837,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] [VideoRendererRegistry] threadingMode=2 (compat)",
+      "timestamp": 1795578888295,
+      "count": 26837,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176838,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] [VideoRendererRegistry] init type=4 mode=2",
+      "timestamp": 1795578888295,
+      "count": 26838,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176839,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] [voip:windowMetrics] renderer type set: WEBCODECS_H264:SINGLE_WORKER",
+      "timestamp": 1795578888295,
+      "count": 26839,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176840,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: [WorkerProxy] dec=true enc=false",
+      "timestamp": 1795578888295,
+      "count": 26840,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176841,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: [webcodec-encode] enabled=false",
+      "timestamp": 1795578888295,
+      "count": 26841,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176842,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: [webcodec-encode] setEnabled: false",
+      "timestamp": 1795578888295,
+      "count": 26842,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176843,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: [webcodec-encode] WebCodecs encoder state false",
+      "timestamp": 1795578888295,
+      "count": 26843,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176844,
+      "log": "^*!= 2026-11-25 09:54:48.296:[log] voip: WASM heap snapshot phase=voip_stack_init bytes=13893632 mb=13.3 delta=2359296 peakMb=13.3",
+      "timestamp": 1795578888296,
+      "count": 26844,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176845,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log] voip: network medium monitoring started",
+      "timestamp": 1795578888302,
+      "count": 26845,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176846,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log] [voip:recovery] init fieldstats recovery",
+      "timestamp": 1795578888302,
+      "count": 26846,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176847,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log] voip: VoIP ready on this page boot=eager dur=lt_5s",
+      "timestamp": 1795578888302,
+      "count": 26847,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176848,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log][trace] voip: VoIP ready on this page boot=eager dur=lt_5s\n    at Object.f [as logVoipInitReadyOnce] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:8:1187)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:8594)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)",
+      "timestamp": 1795578888302,
+      "count": 26848,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176849,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log][sendlogs][non-sad][boot:eager][dur:lt_5s] voip: VoIP ready on this page boot=eager dur=lt_5s",
+      "timestamp": 1795578888302,
+      "count": 26849,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176850,
+      "log": "^*!= 2026-11-25 09:54:48.303:[log] [crashlog] upload client sampling check rate: 0 prevented upload",
+      "timestamp": 1795578888303,
+      "count": 26850,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176851,
+      "log": "^*!= 2026-11-25 09:54:48.303:[log] voip: network medium updated: WIFI, MTU: 0",
+      "timestamp": 1795578888303,
+      "count": 26851,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176852,
+      "log": "^*!= 2026-11-25 09:54:48.305:[log] [voip:recovery] no unfinished fieldstats",
+      "timestamp": 1795578888305,
+      "count": 26852,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176853,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] VoipInit.cpp:649 setHideMyIp: disallow_all_p2p set to 0",
+      "timestamp": 1795578888486,
+      "count": 26853,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176854,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] VoipInit.cpp:721 initVoipStack called enable_passthrough_video_decoder: 1 enable_audio_driver_lifetime_fix: 1 enable_audio_pipeline_v2: 0 detach_unstarted_audio_threads: 0 enable_relay_send_wake_and_copy: 0",
+      "timestamp": 1795578888486,
+      "count": 26854,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176855,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:255 [AV][register_audio_capture_driver_factory] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26855,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176856,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:281 [AV][register_audio_playback_driver_factory] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26856,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176857,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:789 [AV][register_video_capture_driver_factory] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26857,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176858,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:184 [AV][initialize] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26858,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176859,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipDriverController.cpp:114 [AV][initialize] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26859,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176860,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [8463576] wa_call_event !call_event_proc paused",
+      "timestamp": 1795578888486,
+      "count": 26860,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176861,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [8463576] wa_call_event  call_event_proc resumed after 0ms",
+      "timestamp": 1795578888487,
+      "count": 26861,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176862,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [9633840] wa_call_netwo !wa_call_update_network_medium_2, network: Wifi, mtu: 0, force flag is: 0",
+      "timestamp": 1795578888487,
+      "count": 26862,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176863,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1030 getUnfinishedCallFieldstats: checking for unfinished call stats in /wa_voip_storage",
+      "timestamp": 1795578888487,
+      "count": 26863,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176864,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [2666220]   wa_utils.cc !get_files_from_directory: Found 0 files",
+      "timestamp": 1795578888487,
+      "count": 26864,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176865,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1052 getUnfinishedCallFieldstats: no unfinished call stats found",
+      "timestamp": 1795578888487,
+      "count": 26865,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176866,
+      "log": "^*!= 2026-11-25 09:54:48.726:[log] DebouncedLoadingScreen: FAKE_FILL - ends minimum display time",
+      "timestamp": 1795578888726,
+      "count": 26866,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176867,
+      "log": "^*!= 2026-11-25 09:54:48.726:[log] DebouncedLoadingScreen: Ready for main screen",
+      "timestamp": 1795578888726,
+      "count": 26867,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176868,
+      "log": "^*!= 2026-11-25 09:54:48.735:[log] [time-spent] _initArray at time 1795578888",
+      "timestamp": 1795578888735,
+      "count": 26868,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176869,
+      "log": "^*!= 2026-11-25 09:54:48.735:[log] [time-spent] creating time spent array",
+      "timestamp": 1795578888735,
+      "count": 26869,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176870,
+      "log": "^*!= 2026-11-25 09:54:48.735:[log] [time-spent] _initArray at time 1795578888",
+      "timestamp": 1795578888735,
+      "count": 26870,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176871,
+      "log": "^*!= 2026-11-25 09:54:48.738:[log] baseCollection:initFromCache load: daily_aggregated_stats",
+      "timestamp": 1795578888738,
+      "count": 26871,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176872,
+      "log": "^*!= 2026-11-25 09:54:48.738:[log] baseCollection:initFromCache complete: daily_aggregated_stats items=1 readParse=0ms initialize=1ms total=1ms",
+      "timestamp": 1795578888738,
+      "count": 26872,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176873,
+      "log": "^*!= 2026-11-25 09:54:48.743:[log] voip: [gating] win=false ab=true chrome/158.0.0.0 mac os/10.15.7",
+      "timestamp": 1795578888743,
+      "count": 26873,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176874,
+      "log": "^*!= 2026-11-25 09:54:48.769:[log] baseCollection:initFromCache load: chat_preference",
+      "timestamp": 1795578888769,
+      "count": 26874,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176875,
+      "log": "^*!= 2026-11-25 09:54:48.769:[log] baseCollection:initFromCache complete: chat_preference items=0 readParse=0ms initialize=0ms total=0ms",
+      "timestamp": 1795578888769,
+      "count": 26875,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176876,
+      "log": "^*!= 2026-11-25 09:54:48.771:[log] baseCollection:initFromCache load: conversion_tuple",
+      "timestamp": 1795578888771,
+      "count": 26876,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176877,
+      "log": "^*!= 2026-11-25 09:54:48.771:[log] baseCollection:initFromCache complete: conversion_tuple items=0 readParse=0ms initialize=0ms total=0ms",
+      "timestamp": 1795578888771,
+      "count": 26877,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176878,
+      "log": "^*!= 2026-11-25 09:54:48.772:[log] baseCollection:initFromCache load: emoji_variant_collection",
+      "timestamp": 1795578888772,
+      "count": 26878,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176879,
+      "log": "^*!= 2026-11-25 09:54:48.772:[log] baseCollection:initFromCache complete: emoji_variant_collection items=0 readParse=0ms initialize=0ms total=0ms",
+      "timestamp": 1795578888772,
+      "count": 26879,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176880,
+      "log": "^*!= 2026-11-25 09:54:48.773:[log] baseCollection:initFromCache load: recent_emoji_collection",
+      "timestamp": 1795578888773,
+      "count": 26880,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176881,
+      "log": "^*!= 2026-11-25 09:54:48.773:[log] baseCollection:initFromCache complete: recent_emoji_collection items=0 readParse=0ms initialize=0ms total=0ms",
+      "timestamp": 1795578888773,
+      "count": 26881,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176882,
+      "log": "^*!= 2026-11-25 09:54:48.774:[log] baseCollection:initFromCache load: recent_reactions_collection",
+      "timestamp": 1795578888774,
+      "count": 26882,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176883,
+      "log": "^*!= 2026-11-25 09:54:48.774:[log] baseCollection:initFromCache complete: recent_reactions_collection items=0 readParse=0ms initialize=0ms total=0ms",
+      "timestamp": 1795578888774,
+      "count": 26883,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176884,
+      "log": "^*!= 2026-11-25 09:54:48.774:[log] baseCollection:initFromCache load: unattributed_message_collection",
+      "timestamp": 1795578888774,
+      "count": 26884,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176885,
+      "log": "^*!= 2026-11-25 09:54:48.774:[log] baseCollection:initFromCache complete: unattributed_message_collection items=0 readParse=0ms initialize=0ms total=0ms",
+      "timestamp": 1795578888774,
+      "count": 26885,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176886,
+      "log": "^*!= 2026-11-25 09:54:48.833:[log] voip: [DocPiP] enterpictureinpicture handler unregistered",
+      "timestamp": 1795578888833,
+      "count": 26886,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176887,
+      "log": "^*!= 2026-11-25 09:54:48.837:[log] WAWebChatlistPanelFunctional: useEffect[handleSearchRef] running, updating ref with latest handleSearch",
+      "timestamp": 1795578888837,
+      "count": 26887,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176888,
+      "log": "^*!= 2026-11-25 09:54:48.837:[log] WAWebChatlistPanelFunctional: useEffect[mount] running (component mount), mode: Chatlist, hasLabelFilter: false",
+      "timestamp": 1795578888837,
+      "count": 26888,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176889,
+      "log": "^*!= 2026-11-25 09:54:48.837:[log] [tsNavigation] navigation from background to chat-list with viewName undefined",
+      "timestamp": 1795578888837,
+      "count": 26889,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176890,
+      "log": "^*!= 2026-11-25 09:54:48.838:[log] [PiP] PiPManager registered",
+      "timestamp": 1795578888838,
+      "count": 26890,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176891,
+      "log": "^*!= 2026-11-25 09:54:48.841:[log] [pathfinder] ALERT_SHOWN",
+      "timestamp": 1795578888841,
+      "count": 26891,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176892,
+      "log": "^*!= 2026-11-25 09:54:48.841:[log] WAWebChatlistPanelFunctional: ModalManager open_modal/open_media event received",
+      "timestamp": 1795578888841,
+      "count": 26892,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176893,
+      "log": "^*!= 2026-11-25 09:54:48.841:[log] WAWebChatlistPanelFunctional: Calling handleChatlistDisplayUpdate(true) from open_modal/open_media event",
+      "timestamp": 1795578888841,
+      "count": 26893,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176894,
+      "log": "^*!= 2026-11-25 09:54:48.841:[log] WAWebChatlistPanelFunctional: handleChatlistDisplayUpdate called, open: true, chatlistHidden: false, filterKind: none",
+      "timestamp": 1795578888841,
+      "count": 26894,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176895,
+      "log": "^*!= 2026-11-25 09:54:48.841:[log] [drawer-diag] chatlist-actions chatListVisible=false skeletonVisible=false",
+      "timestamp": 1795578888841,
+      "count": 26895,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176896,
+      "log": "^*!= 2026-11-25 09:54:48.841:[log] WAWebChatlistDisplayUpdate: Early return - no filter selected",
+      "timestamp": 1795578888841,
+      "count": 26896,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176897,
+      "log": "^*!= 2026-11-25 09:54:48.856:[log] [tsNavigation] navigation from chat-list to unknown with viewName undefined",
+      "timestamp": 1795578888856,
+      "count": 26897,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176898,
+      "log": "^*!= 2026-11-25 09:54:48.858:[log] [favicon] updated: favicon",
+      "timestamp": 1795578888858,
+      "count": 26898,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176899,
+      "log": "^*!= 2026-11-25 09:54:48.874:[log] [logger] Log capacity increased to 25000 via AB prop (resize took 0ms)",
+      "timestamp": 1795578888874,
+      "count": 26899,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176900,
+      "log": "^*!= 2026-11-25 09:54:48.881:[log] WAWebChatlistPanelFunctional: useEffect[handleSearchRef] running, updating ref with latest handleSearch",
+      "timestamp": 1795578888881,
+      "count": 26900,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176901,
+      "log": "^*!= 2026-11-25 09:54:48.887:[log] [checkOngoingCalls] polling",
+      "timestamp": 1795578888887,
+      "count": 26901,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176902,
+      "log": "^*!= 2026-11-25 09:54:48.898:[log] [DeviceCapabilitiesSync] skip sync, no change",
+      "timestamp": 1795578888898,
+      "count": 26902,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176903,
+      "log": "^*!= 2026-11-25 09:54:48.898:[log] models:mute:cache-save: mute",
+      "timestamp": 1795578888898,
+      "count": 26903,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176904,
+      "log": "^*!= 2026-11-25 09:54:48.898:[log] [ModalManager][requestFocus] focus on modal called",
+      "timestamp": 1795578888898,
+      "count": 26904,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176905,
+      "log": "^*!= 2026-11-25 09:54:48.939:[log] [pathfinder] FOREGROUND screen=unknown",
+      "timestamp": 1795578888939,
+      "count": 26905,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176906,
+      "log": "^*!= 2026-11-25 09:54:49.842:[log] baseCollection:saveToCache save: daily_aggregated_stats",
+      "timestamp": 1795578889842,
+      "count": 26906,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176907,
+      "log": "^*!= 2026-11-25 09:54:49.851:[log] [broadcast:device-cleanup] Cleanup triggered",
+      "timestamp": 1795578889851,
+      "count": 26907,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176908,
+      "log": "^*!= 2026-11-25 09:54:49.852:[log] [broadcast:device-cleanup] fetched ids: 8, 0",
+      "timestamp": 1795578889852,
+      "count": 26908,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176909,
+      "log": "^*!= 2026-11-25 09:54:49.852:[log] [broadcast:device-cleanup] No orphaned campaigns found",
+      "timestamp": 1795578889852,
+      "count": 26909,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176910,
+      "log": "^*!= 2026-11-25 09:54:50.773:[log] [chat][updateChatSortListener] enable sort listener (10): start",
+      "timestamp": 1795578890773,
+      "count": 26910,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176911,
+      "log": "^*!= 2026-11-25 09:54:50.773:[log] [chat][updateChatSortListener] enable sort listener (10): done",
+      "timestamp": 1795578890773,
+      "count": 26911,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176912,
+      "log": "^*!= 2026-11-25 09:54:51.230:[log] [sw] update is not available",
+      "timestamp": 1795578891230,
+      "count": 26912,
+      "tableCapacity": 25000
+    }
+  ],
+  "voipTail": [
+    {
+      "line": 175301,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1030 getUnfinishedCallFieldstats: checking for unfinished call stats in /wa_voip_storage",
+      "timestamp": 1795578642316.0024,
+      "count": 25301,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175302,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220]   wa_utils.cc !get_files_from_directory: Found 1 files",
+      "timestamp": 1795578642316.0027,
+      "count": 25302,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175303,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220] wa_voip_clien  wa_storage_create : File path is /wa_voip_storage/call_stats_2b3f8ba71c19f7705d254ea2086606ae.json",
+      "timestamp": 1795578642316.003,
+      "count": 25303,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175304,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220] wa_voip_clien  wa_storage_load : Loading json file from /wa_voip_storage/call_stats_2b3f8ba71c19f7705d254ea2086606ae.json",
+      "timestamp": 1795578642316.0032,
+      "count": 25304,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175305,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220] wa_field_stat  wa_field_stats_store_load_all_field_stats: Found 7 field stats in client storage",
+      "timestamp": 1795578642316.0034,
+      "count": 25305,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175306,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220]   fs_utils.cc  fs video_enabled                        : 0",
+      "timestamp": 1795578642316.0037,
+      "count": 25306,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175307,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220]   fs_utils.cc  fs call_result_at_app_exit              : 1",
+      "timestamp": 1795578642316.004,
+      "count": 25307,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175308,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220]   fs_utils.cc  fs call_side                            : 1",
+      "timestamp": 1795578642316.0042,
+      "count": 25308,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175309,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220]   fs_utils.cc  fs call_random_id                       : '2b3f8ba71c19f7705d254ea2086606ae'",
+      "timestamp": 1795578642316.0044,
+      "count": 25309,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175310,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220]   fs_utils.cc  fs field_stats_row_type                 : 1",
+      "timestamp": 1795578642316.0046,
+      "count": 25310,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175311,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220]   fs_utils.cc  fs is_lid_call                          : 1",
+      "timestamp": 1795578642316.005,
+      "count": 25311,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175312,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220]   fs_utils.cc  fs num_connected_participants           : 2",
+      "timestamp": 1795578642316.0051,
+      "count": 25312,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175313,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220] wa_voip_clien  wa_storage_delete_file : Deleting json file /wa_voip_storage/call_stats_2b3f8ba71c19f7705d254ea2086606ae.json",
+      "timestamp": 1795578642316.0054,
+      "count": 25313,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175314,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220] field_stats_m  Destroying field_stats_manager",
+      "timestamp": 1795578642316.0056,
+      "count": 25314,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175315,
+      "log": "o*<T 2026-11-25 09:50:42.316:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1060 getUnfinishedCallFieldstats: recovered fieldstats of length: 955",
+      "timestamp": 1795578642316.0059,
+      "count": 25315,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175329,
+      "log": "o*<T 2026-11-25 09:50:42.920:[log] voip: [gating] win=false ab=true chrome/128.0.0.0 mac os/10.15.7",
+      "timestamp": 1795578642920,
+      "count": 25329,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175342,
+      "log": "o*<T 2026-11-25 09:50:43.007:[log] voip: [DocPiP] enterpictureinpicture handler unregistered",
+      "timestamp": 1795578643007,
+      "count": 25342,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175374,
+      "log": "o*<T 2026-11-25 09:50:48.049:[log] [voip:recovery] uploaded fieldstats exit=0",
+      "timestamp": 1795578648049,
+      "count": 25374,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175375,
+      "log": "o*<T 2026-11-25 09:50:48.050:[log] [voip:recovery] cleaned up fieldstats",
+      "timestamp": 1795578648050,
+      "count": 25375,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175380,
+      "log": "*?=+ 2026-11-25 09:52:05.836:[log] [voip:phaseTracker] observer started",
+      "timestamp": 1795578725836,
+      "count": 25380,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175437,
+      "log": "*?=+ 2026-11-25 09:52:07.122:[log] voip: init reliability level=0",
+      "timestamp": 1795578727122,
+      "count": 25437,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175438,
+      "log": "*?=+ 2026-11-25 09:52:07.122:[log] voip: [deferred-boot] boot_gate source=me_ready decision=eager reason=prop_off",
+      "timestamp": 1795578727122.0002,
+      "count": 25438,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175455,
+      "log": "*?=+ 2026-11-25 09:52:07.411:[log] voip: init after me_ready",
+      "timestamp": 1795578727411,
+      "count": 25455,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175456,
+      "log": "*?=+ 2026-11-25 09:52:07.411:[log] voip: first init attempt on this page trigger=boot",
+      "timestamp": 1795578727411.0002,
+      "count": 25456,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175457,
+      "log": "*?=+ 2026-11-25 09:52:07.411:[log][trace] voip: first init attempt on this page trigger=boot\n    at Object._ [as logVoipInitAttemptOnce] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:8:802)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:6066)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:408)\n    at new Promise (<anonymous>)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:277)\n    at ge (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:9652)\n    at fe (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:5171)\n    at Object.<anonymous> (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:1813)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:408)\n    at new Promise (<anonymous>)\n    at Object.<anonymous> (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:277)\n    at Object.ne (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:2076)\n    at Object.te [as initWAWebVoip] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:1350)\n    at  (https://static.whatsapp.net/rsrc.php/v4igVw4/yC/l/en_US-j/JhO5Zh8VlJUA_ZMSNUUrnqURZnw9LeGrl10GW_GPdHkjDhtt3UufhFWZoRArqM-aQ1VKrM5dELPOe1BpIx4hrt7dJm0-uMRoJXZT2iWNANE0nLQ0owEJ-M3dOzZ-QWeuHAUkRbR3NZomd7F8TL_kA2MtdpeLiYabjFfqv8QKnc3bUwH5VTxBplzg1sKGRYTzI0VPnh0QmTnIPTuUAqxxKbOvVOcZm9Yw9skt_7LwoSOZGZAXHLzypKBZ9z3CxX182hd8GwSO-dvkgixoiBDxZ-I3l7pYBIWyaqX6BI8iX0yviAKmvmow.js:2374:5966)",
+      "timestamp": 1795578727411.0005,
+      "count": 25457,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175458,
+      "log": "*?=+ 2026-11-25 09:52:07.411:[log][sendlogs][non-sad][trigger:boot] voip: first init attempt on this page trigger=boot",
+      "timestamp": 1795578727411.0007,
+      "count": 25458,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175460,
+      "log": "*?=+ 2026-11-25 09:52:07.412:[log] voip: last call at page load placed_days=0 connected_days=0 history_days=0",
+      "timestamp": 1795578727412.0002,
+      "count": 25460,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175462,
+      "log": "*?=+ 2026-11-25 09:52:07.414:[log] voip: getVoipStackInterface awaiting lazy bundle",
+      "timestamp": 1795578727414.0002,
+      "count": 25462,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175520,
+      "log": "*?=+ 2026-11-25 09:52:07.732:[log] voip: [deferred-boot] boot_gate source=me_ready decision=eager reason=prop_off",
+      "timestamp": 1795578727732,
+      "count": 25520,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175522,
+      "log": "*?=+ 2026-11-25 09:52:07.736:[log] voip: Loading VoIP WASM with AB prop-based variant selection",
+      "timestamp": 1795578727736,
+      "count": 25522,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175523,
+      "log": "*?=+ 2026-11-25 09:52:07.736:[log] voip: setHideMyIp called with hideMyIp=false",
+      "timestamp": 1795578727736.0002,
+      "count": 25523,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175524,
+      "log": "*?=+ 2026-11-25 09:52:07.736:[log] voip: pthread hardening level 0",
+      "timestamp": 1795578727736.0005,
+      "count": 25524,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175525,
+      "log": "*?=+ 2026-11-25 09:52:07.736:[log] voip: main thread lock fixes enabled=false arm=none",
+      "timestamp": 1795578727736.0007,
+      "count": 25525,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175662,
+      "log": "*?=+ 2026-11-25 09:52:08.054:[log] voip: AB prop set to 'prod-nonlab', validated variant: 'prod-nonlab'",
+      "timestamp": 1795578728054,
+      "count": 25662,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175663,
+      "log": "*?=+ 2026-11-25 09:52:08.054:[log] voip: ThreadPoolManager: Using on-demand worker startup with target pool size 6",
+      "timestamp": 1795578728054.0002,
+      "count": 25663,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175762,
+      "log": "*?=+ 2026-11-25 09:52:08.411:[log] voip: WASM heap snapshot phase=wasm_load bytes=11534336 mb=11.0 delta=0 peakMb=11.0",
+      "timestamp": 1795578728411,
+      "count": 25762,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175763,
+      "log": "*?=+ 2026-11-25 09:52:08.412:[log] voip: ThreadPoolManager: Initialized (enabled=true)",
+      "timestamp": 1795578728412,
+      "count": 25763,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175765,
+      "log": "*?=+ 2026-11-25 09:52:08.412:[log] voip: WASM heap snapshot phase=thread_pool_setup bytes=11534336 mb=11.0 delta=0 peakMb=11.0",
+      "timestamp": 1795578728412.0005,
+      "count": 25765,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175766,
+      "log": "*?=+ 2026-11-25 09:52:08.413:[log] voip: [WorkerProxy] WASM loaded, creating JsWorkerThread",
+      "timestamp": 1795578728413,
+      "count": 25766,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175767,
+      "log": "*?=+ 2026-11-25 09:52:08.413:[log] voip: wasm: [2666220] VoipJsWorkerThread.cpp:51 startJsWorkerThread called",
+      "timestamp": 1795578728413.0002,
+      "count": 25767,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175768,
+      "log": "*?=+ 2026-11-25 09:52:08.414:[log] voip: wasm: [2666220]    audiodev.c  Registering Virtual Audio as drv[0]",
+      "timestamp": 1795578728414,
+      "count": 25768,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175769,
+      "log": "*?=+ 2026-11-25 09:52:08.414:[log] voip: wasm: [2666220]    audiodev.c  Initialized Audio driver with device count: 2 and driver index:0",
+      "timestamp": 1795578728414.0002,
+      "count": 25769,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175771,
+      "log": "*?=+ 2026-11-25 09:52:08.417:[warn] voip: wasm: [2666220] wa_media_api.  Warning: codec priority set failed for AMR, status: 70006",
+      "timestamp": 1795578728417,
+      "count": 25771,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175772,
+      "log": "*?=+ 2026-11-25 09:52:08.417:[warn] voip: wasm: [2666220] wa_media_api.  Warning: codec priority set failed for PCMU, status: 70006",
+      "timestamp": 1795578728417.0002,
+      "count": 25772,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175774,
+      "log": "*?=+ 2026-11-25 09:52:08.417:[log] voip: wasm: [2666220] core/globals.  wa_call_init: media event queue initialized, requested_capacity=0, effective_capacity=48",
+      "timestamp": 1795578728417.0007,
+      "count": 25774,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175777,
+      "log": "*?=+ 2026-11-25 09:52:08.418:[log] voip: [WorkerProxy] JsWorkerThread created",
+      "timestamp": 1795578728418.0002,
+      "count": 25777,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175778,
+      "log": "*?=+ 2026-11-25 09:52:08.418:[log] voip: [WorkerProxy] posting startVoipRpc token=0 hidden=false visibility=visible focus=true",
+      "timestamp": 1795578728418.0005,
+      "count": 25778,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175782,
+      "log": "*?=+ 2026-11-25 09:52:08.423:[log] voip: [WebTransportThread] Creating dedicated WebTransport pthread",
+      "timestamp": 1795578728423,
+      "count": 25782,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175783,
+      "log": "*?=+ 2026-11-25 09:52:08.423:[log] voip: wasm: [2666220] VoipJsWorkerThread.cpp:51 startJsWorkerThread called",
+      "timestamp": 1795578728423.0002,
+      "count": 25783,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175784,
+      "log": "*?=+ 2026-11-25 09:52:08.459:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578728459,
+      "count": 25784,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175785,
+      "log": "*?=+ 2026-11-25 09:52:08.459:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578728459.0002,
+      "count": 25785,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175786,
+      "log": "*?=+ 2026-11-25 09:52:08.463:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578728463,
+      "count": 25786,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175787,
+      "log": "*?=+ 2026-11-25 09:52:08.464:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578728464,
+      "count": 25787,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175788,
+      "log": "*?=+ 2026-11-25 09:52:08.465:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578728465,
+      "count": 25788,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175789,
+      "log": "*?=+ 2026-11-25 09:52:08.465:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578728465.0002,
+      "count": 25789,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175790,
+      "log": "*?=+ 2026-11-25 09:52:08.467:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578728467,
+      "count": 25790,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175793,
+      "log": "*?=+ 2026-11-25 09:52:08.476:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578728476,
+      "count": 25793,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175794,
+      "log": "*?=+ 2026-11-25 09:52:08.477:[log] voip: wasm: [8463576] wa_call_event !call_event_proc started",
+      "timestamp": 1795578728477,
+      "count": 25794,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175795,
+      "log": "*?=+ 2026-11-25 09:52:08.477:[log] voip: wasm: voip: [JsWorkerThread] startVoipRpc received token=0",
+      "timestamp": 1795578728477.0002,
+      "count": 25795,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175796,
+      "log": "*?=+ 2026-11-25 09:52:08.477:[log] voip: wasm: voip: [JsWorkerThread] startVoipRpc ready token=0",
+      "timestamp": 1795578728477.0005,
+      "count": 25796,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175797,
+      "log": "*?=+ 2026-11-25 09:52:08.477:[log] voip: [WorkerProxy] RPC ready ack token=0 incomingSignalingFromHeap=true wallElapsed=59.1ms visibleElapsed=59.1ms hidden=false visibility=visible focus=true",
+      "timestamp": 1795578728477.0007,
+      "count": 25797,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175798,
+      "log": "*?=+ 2026-11-25 09:52:08.477:[log] voip: [WorkerProxy] RPC channel ready",
+      "timestamp": 1795578728477.001,
+      "count": 25798,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175799,
+      "log": "*?=+ 2026-11-25 09:52:08.478:[log] voip: [WebTransport] voipInit wt=true (worker proxy)",
+      "timestamp": 1795578728478,
+      "count": 25799,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175800,
+      "log": "*?=+ 2026-11-25 09:52:08.478:[log] voip: [WebTransportConnectionManager] Fallback handler registered",
+      "timestamp": 1795578728478.0002,
+      "count": 25800,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175801,
+      "log": "*?=+ 2026-11-25 09:52:08.478:[log] voip: [LogDrainer] Started - buffer at heap offset 11749760, data size 65536",
+      "timestamp": 1795578728478.0005,
+      "count": 25801,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175804,
+      "log": "*?=+ 2026-11-25 09:52:08.487:[log] voip: [IDBFS] syncfs succeeded on attempt 1",
+      "timestamp": 1795578728487,
+      "count": 25804,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175805,
+      "log": "*?=+ 2026-11-25 09:52:08.487:[log] voip: [IDBFS] Initialized persistent FS",
+      "timestamp": 1795578728487.0002,
+      "count": 25805,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175806,
+      "log": "*?=+ 2026-11-25 09:52:08.492:[log] voip: WAWebVoipVideoWebCodecsRenderer: H264 decoder supported and probe passed in 13ms",
+      "timestamp": 1795578728492,
+      "count": 25806,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175810,
+      "log": "*?=+ 2026-11-25 09:52:08.492:[log] [voip:windowMetrics] renderer type set: WEBCODECS_H264:SINGLE_WORKER",
+      "timestamp": 1795578728492.001,
+      "count": 25810,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175811,
+      "log": "*?=+ 2026-11-25 09:52:08.492:[log] voip: [WorkerProxy] dec=true enc=false",
+      "timestamp": 1795578728492.0012,
+      "count": 25811,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175812,
+      "log": "*?=+ 2026-11-25 09:52:08.492:[log] voip: [webcodec-encode] enabled=false",
+      "timestamp": 1795578728492.0015,
+      "count": 25812,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175813,
+      "log": "*?=+ 2026-11-25 09:52:08.492:[log] voip: [webcodec-encode] setEnabled: false",
+      "timestamp": 1795578728492.0017,
+      "count": 25813,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175814,
+      "log": "*?=+ 2026-11-25 09:52:08.492:[log] voip: [webcodec-encode] WebCodecs encoder state false",
+      "timestamp": 1795578728492.002,
+      "count": 25814,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175815,
+      "log": "*?=+ 2026-11-25 09:52:08.493:[log] voip: WASM heap snapshot phase=voip_stack_init bytes=13893632 mb=13.3 delta=2359296 peakMb=13.3",
+      "timestamp": 1795578728493,
+      "count": 25815,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175816,
+      "log": "*?=+ 2026-11-25 09:52:08.499:[log] voip: network medium monitoring started",
+      "timestamp": 1795578728499,
+      "count": 25816,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175817,
+      "log": "*?=+ 2026-11-25 09:52:08.499:[log] [voip:recovery] init fieldstats recovery",
+      "timestamp": 1795578728499.0002,
+      "count": 25817,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175818,
+      "log": "*?=+ 2026-11-25 09:52:08.500:[log] voip: VoIP ready on this page boot=eager dur=lt_5s",
+      "timestamp": 1795578728500,
+      "count": 25818,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175819,
+      "log": "*?=+ 2026-11-25 09:52:08.500:[log][trace] voip: VoIP ready on this page boot=eager dur=lt_5s\n    at Object.f [as logVoipInitReadyOnce] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:8:1187)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:8594)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)",
+      "timestamp": 1795578728500.0002,
+      "count": 25819,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175820,
+      "log": "*?=+ 2026-11-25 09:52:08.500:[log][sendlogs][non-sad][boot:eager][dur:lt_5s] voip: VoIP ready on this page boot=eager dur=lt_5s",
+      "timestamp": 1795578728500.0005,
+      "count": 25820,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175822,
+      "log": "*?=+ 2026-11-25 09:52:08.501:[log] voip: network medium updated: WIFI, MTU: 0",
+      "timestamp": 1795578728501,
+      "count": 25822,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175823,
+      "log": "*?=+ 2026-11-25 09:52:08.502:[log] [voip:recovery] no unfinished fieldstats",
+      "timestamp": 1795578728502,
+      "count": 25823,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175824,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [9633840] VoipInit.cpp:649 setHideMyIp: disallow_all_p2p set to 0",
+      "timestamp": 1795578728679,
+      "count": 25824,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175825,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [9633840] VoipInit.cpp:721 initVoipStack called enable_passthrough_video_decoder: 1 enable_audio_driver_lifetime_fix: 1 enable_audio_pipeline_v2: 0 detach_unstarted_audio_threads: 0 enable_relay_send_wake_and_copy: 0",
+      "timestamp": 1795578728679.0002,
+      "count": 25825,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175826,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:255 [AV][register_audio_capture_driver_factory] SUCCESS",
+      "timestamp": 1795578728679.0005,
+      "count": 25826,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175827,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:281 [AV][register_audio_playback_driver_factory] SUCCESS",
+      "timestamp": 1795578728679.0007,
+      "count": 25827,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175828,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:789 [AV][register_video_capture_driver_factory] SUCCESS",
+      "timestamp": 1795578728679.001,
+      "count": 25828,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175829,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:184 [AV][initialize] SUCCESS",
+      "timestamp": 1795578728679.0012,
+      "count": 25829,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175830,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [9633840] WasmVoipDriverController.cpp:114 [AV][initialize] SUCCESS",
+      "timestamp": 1795578728679.0015,
+      "count": 25830,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175831,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [8463576] wa_call_event !call_event_proc paused",
+      "timestamp": 1795578728679.0017,
+      "count": 25831,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175832,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [8463576] wa_call_event  call_event_proc resumed after 0ms",
+      "timestamp": 1795578728679.002,
+      "count": 25832,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175833,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [9633840] wa_call_netwo !wa_call_update_network_medium_2, network: Wifi, mtu: 0, force flag is: 0",
+      "timestamp": 1795578728679.0022,
+      "count": 25833,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175834,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1030 getUnfinishedCallFieldstats: checking for unfinished call stats in /wa_voip_storage",
+      "timestamp": 1795578728679.0024,
+      "count": 25834,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175835,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [2666220]   wa_utils.cc !get_files_from_directory: Found 0 files",
+      "timestamp": 1795578728679.0027,
+      "count": 25835,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175836,
+      "log": "*?=+ 2026-11-25 09:52:08.679:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1052 getUnfinishedCallFieldstats: no unfinished call stats found",
+      "timestamp": 1795578728679.003,
+      "count": 25836,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175845,
+      "log": "*?=+ 2026-11-25 09:52:08.943:[log] voip: [gating] win=false ab=true chrome/158.0.0.0 mac os/10.15.7",
+      "timestamp": 1795578728943,
+      "count": 25845,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175858,
+      "log": "*?=+ 2026-11-25 09:52:09.048:[log] voip: [DocPiP] enterpictureinpicture handler unregistered",
+      "timestamp": 1795578729048,
+      "count": 25858,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175891,
+      "log": "=<<* 2026-11-25 09:54:07.161:[log] [voip:phaseTracker] observer started",
+      "timestamp": 1795578847161,
+      "count": 25891,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175953,
+      "log": "=<<* 2026-11-25 09:54:08.429:[log] voip: init reliability level=0",
+      "timestamp": 1795578848429,
+      "count": 25953,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175954,
+      "log": "=<<* 2026-11-25 09:54:08.429:[log] voip: [deferred-boot] boot_gate source=me_ready decision=eager reason=prop_off",
+      "timestamp": 1795578848429.0002,
+      "count": 25954,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175988,
+      "log": "=<<* 2026-11-25 09:54:08.737:[log] voip: init after me_ready",
+      "timestamp": 1795578848737,
+      "count": 25988,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175989,
+      "log": "=<<* 2026-11-25 09:54:08.738:[log] voip: first init attempt on this page trigger=boot",
+      "timestamp": 1795578848738,
+      "count": 25989,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175990,
+      "log": "=<<* 2026-11-25 09:54:08.738:[log][trace] voip: first init attempt on this page trigger=boot\n    at Object._ [as logVoipInitAttemptOnce] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:8:802)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:6066)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:408)\n    at new Promise (<anonymous>)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:277)\n    at ge (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:9652)\n    at fe (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:5171)\n    at Object.<anonymous> (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:1813)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:408)\n    at new Promise (<anonymous>)\n    at Object.<anonymous> (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:277)\n    at Object.ne (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:2076)\n    at Object.te [as initWAWebVoip] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:1350)\n    at  (https://static.whatsapp.net/rsrc.php/v4igVw4/yC/l/en_US-j/JhO5Zh8VlJUA_ZMSNUUrnqURZnw9LeGrl10GW_GPdHkjDhtt3UufhFWZoRArqM-aQ1VKrM5dELPOe1BpIx4hrt7dJm0-uMRoJXZT2iWNANE0nLQ0owEJ-M3dOzZ-QWeuHAUkRbR3NZomd7F8TL_kA2MtdpeLiYabjFfqv8QKnc3bUwH5VTxBplzg1sKGRYTzI0VPnh0QmTnIPTuUAqxxKbOvVOcZm9Yw9skt_7LwoSOZGZAXHLzypKBZ9z3CxX182hd8GwSO-dvkgixoiBDxZ-I3l7pYBIWyaqX6BI8iX0yviAKmvmow.js:2374:5966)",
+      "timestamp": 1795578848738.0002,
+      "count": 25990,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175991,
+      "log": "=<<* 2026-11-25 09:54:08.738:[log][sendlogs][non-sad][trigger:boot] voip: first init attempt on this page trigger=boot",
+      "timestamp": 1795578848738.0005,
+      "count": 25991,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175993,
+      "log": "=<<* 2026-11-25 09:54:08.739:[log] voip: last call at page load placed_days=0 connected_days=0 history_days=0",
+      "timestamp": 1795578848739.0002,
+      "count": 25993,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 175995,
+      "log": "=<<* 2026-11-25 09:54:08.740:[log] voip: getVoipStackInterface awaiting lazy bundle",
+      "timestamp": 1795578848740.0002,
+      "count": 25995,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176034,
+      "log": "=<<* 2026-11-25 09:54:09.019:[log] voip: [deferred-boot] boot_gate source=me_ready decision=eager reason=prop_off",
+      "timestamp": 1795578849019,
+      "count": 26034,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176071,
+      "log": "=<<* 2026-11-25 09:54:09.044:[log] voip: Loading VoIP WASM with AB prop-based variant selection",
+      "timestamp": 1795578849044,
+      "count": 26071,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176072,
+      "log": "=<<* 2026-11-25 09:54:09.044:[log] voip: setHideMyIp called with hideMyIp=false",
+      "timestamp": 1795578849044.0002,
+      "count": 26072,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176073,
+      "log": "=<<* 2026-11-25 09:54:09.044:[log] voip: pthread hardening level 0",
+      "timestamp": 1795578849044.0005,
+      "count": 26073,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176074,
+      "log": "=<<* 2026-11-25 09:54:09.044:[log] voip: main thread lock fixes enabled=false arm=none",
+      "timestamp": 1795578849044.0007,
+      "count": 26074,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176177,
+      "log": "=<<* 2026-11-25 09:54:09.376:[log] voip: AB prop set to 'prod-nonlab', validated variant: 'prod-nonlab'",
+      "timestamp": 1795578849376,
+      "count": 26177,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176178,
+      "log": "=<<* 2026-11-25 09:54:09.376:[log] voip: ThreadPoolManager: Using on-demand worker startup with target pool size 6",
+      "timestamp": 1795578849376.0002,
+      "count": 26178,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176276,
+      "log": "=<<* 2026-11-25 09:54:09.720:[log] voip: WASM heap snapshot phase=wasm_load bytes=11534336 mb=11.0 delta=0 peakMb=11.0",
+      "timestamp": 1795578849720,
+      "count": 26276,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176277,
+      "log": "=<<* 2026-11-25 09:54:09.721:[log] voip: ThreadPoolManager: Initialized (enabled=true)",
+      "timestamp": 1795578849721,
+      "count": 26277,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176279,
+      "log": "=<<* 2026-11-25 09:54:09.721:[log] voip: WASM heap snapshot phase=thread_pool_setup bytes=11534336 mb=11.0 delta=0 peakMb=11.0",
+      "timestamp": 1795578849721.0005,
+      "count": 26279,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176280,
+      "log": "=<<* 2026-11-25 09:54:09.721:[log] voip: [WorkerProxy] WASM loaded, creating JsWorkerThread",
+      "timestamp": 1795578849721.0007,
+      "count": 26280,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176281,
+      "log": "=<<* 2026-11-25 09:54:09.722:[log] voip: wasm: [2666220] VoipJsWorkerThread.cpp:51 startJsWorkerThread called",
+      "timestamp": 1795578849722,
+      "count": 26281,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176282,
+      "log": "=<<* 2026-11-25 09:54:09.723:[log] voip: wasm: [2666220]    audiodev.c  Registering Virtual Audio as drv[0]",
+      "timestamp": 1795578849723,
+      "count": 26282,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176283,
+      "log": "=<<* 2026-11-25 09:54:09.723:[log] voip: wasm: [2666220]    audiodev.c  Initialized Audio driver with device count: 2 and driver index:0",
+      "timestamp": 1795578849723.0002,
+      "count": 26283,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176285,
+      "log": "=<<* 2026-11-25 09:54:09.726:[warn] voip: wasm: [2666220] wa_media_api.  Warning: codec priority set failed for AMR, status: 70006",
+      "timestamp": 1795578849726,
+      "count": 26285,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176286,
+      "log": "=<<* 2026-11-25 09:54:09.726:[warn] voip: wasm: [2666220] wa_media_api.  Warning: codec priority set failed for PCMU, status: 70006",
+      "timestamp": 1795578849726.0002,
+      "count": 26286,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176288,
+      "log": "=<<* 2026-11-25 09:54:09.726:[log] voip: wasm: [2666220] core/globals.  wa_call_init: media event queue initialized, requested_capacity=0, effective_capacity=48",
+      "timestamp": 1795578849726.0007,
+      "count": 26288,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176291,
+      "log": "=<<* 2026-11-25 09:54:09.727:[log] voip: [WorkerProxy] JsWorkerThread created",
+      "timestamp": 1795578849727.0002,
+      "count": 26291,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176292,
+      "log": "=<<* 2026-11-25 09:54:09.727:[log] voip: [WorkerProxy] posting startVoipRpc token=0 hidden=false visibility=visible focus=true",
+      "timestamp": 1795578849727.0005,
+      "count": 26292,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176296,
+      "log": "=<<* 2026-11-25 09:54:09.731:[log] voip: [WebTransportThread] Creating dedicated WebTransport pthread",
+      "timestamp": 1795578849731,
+      "count": 26296,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176297,
+      "log": "=<<* 2026-11-25 09:54:09.731:[log] voip: wasm: [2666220] VoipJsWorkerThread.cpp:51 startJsWorkerThread called",
+      "timestamp": 1795578849731.0002,
+      "count": 26297,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176299,
+      "log": "=<<* 2026-11-25 09:54:09.769:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578849769,
+      "count": 26299,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176300,
+      "log": "=<<* 2026-11-25 09:54:09.770:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578849770,
+      "count": 26300,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176301,
+      "log": "=<<* 2026-11-25 09:54:09.774:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578849774,
+      "count": 26301,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176302,
+      "log": "=<<* 2026-11-25 09:54:09.777:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578849777,
+      "count": 26302,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176303,
+      "log": "=<<* 2026-11-25 09:54:09.782:[log] voip: wasm: [8463576] wa_call_event !call_event_proc started",
+      "timestamp": 1795578849782,
+      "count": 26303,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176304,
+      "log": "=<<* 2026-11-25 09:54:09.782:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578849782.0002,
+      "count": 26304,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176305,
+      "log": "=<<* 2026-11-25 09:54:09.783:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578849783,
+      "count": 26305,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176306,
+      "log": "=<<* 2026-11-25 09:54:09.786:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578849786,
+      "count": 26306,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176307,
+      "log": "=<<* 2026-11-25 09:54:09.786:[log] voip: wasm: voip: [JsWorkerThread] startVoipRpc received token=0",
+      "timestamp": 1795578849786.0002,
+      "count": 26307,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176308,
+      "log": "=<<* 2026-11-25 09:54:09.786:[log] voip: wasm: voip: [JsWorkerThread] startVoipRpc ready token=0",
+      "timestamp": 1795578849786.0005,
+      "count": 26308,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176309,
+      "log": "=<<* 2026-11-25 09:54:09.786:[log] voip: [WorkerProxy] RPC ready ack token=0 incomingSignalingFromHeap=true wallElapsed=58.8ms visibleElapsed=58.8ms hidden=false visibility=visible focus=true",
+      "timestamp": 1795578849786.0007,
+      "count": 26309,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176310,
+      "log": "=<<* 2026-11-25 09:54:09.786:[log] voip: [WorkerProxy] RPC channel ready",
+      "timestamp": 1795578849786.001,
+      "count": 26310,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176311,
+      "log": "=<<* 2026-11-25 09:54:09.786:[log] voip: [WebTransport] voipInit wt=true (worker proxy)",
+      "timestamp": 1795578849786.0012,
+      "count": 26311,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176312,
+      "log": "=<<* 2026-11-25 09:54:09.787:[log] voip: [WebTransportConnectionManager] Fallback handler registered",
+      "timestamp": 1795578849787,
+      "count": 26312,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176313,
+      "log": "=<<* 2026-11-25 09:54:09.787:[log] voip: [LogDrainer] Started - buffer at heap offset 11749760, data size 65536",
+      "timestamp": 1795578849787.0002,
+      "count": 26313,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176314,
+      "log": "=<<* 2026-11-25 09:54:09.791:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578849791,
+      "count": 26314,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176317,
+      "log": "=<<* 2026-11-25 09:54:09.795:[log] voip: [IDBFS] syncfs succeeded on attempt 1",
+      "timestamp": 1795578849795.0005,
+      "count": 26317,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176318,
+      "log": "=<<* 2026-11-25 09:54:09.795:[log] voip: [IDBFS] Initialized persistent FS",
+      "timestamp": 1795578849795.0007,
+      "count": 26318,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176321,
+      "log": "=<<* 2026-11-25 09:54:09.799:[log] voip: WAWebVoipVideoWebCodecsRenderer: H264 decoder supported and probe passed in 12ms",
+      "timestamp": 1795578849799,
+      "count": 26321,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176325,
+      "log": "=<<* 2026-11-25 09:54:09.799:[log] [voip:windowMetrics] renderer type set: WEBCODECS_H264:SINGLE_WORKER",
+      "timestamp": 1795578849799.001,
+      "count": 26325,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176326,
+      "log": "=<<* 2026-11-25 09:54:09.799:[log] voip: [WorkerProxy] dec=true enc=false",
+      "timestamp": 1795578849799.0012,
+      "count": 26326,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176327,
+      "log": "=<<* 2026-11-25 09:54:09.799:[log] voip: [webcodec-encode] enabled=false",
+      "timestamp": 1795578849799.0015,
+      "count": 26327,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176328,
+      "log": "=<<* 2026-11-25 09:54:09.800:[log] voip: [webcodec-encode] setEnabled: false",
+      "timestamp": 1795578849800,
+      "count": 26328,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176329,
+      "log": "=<<* 2026-11-25 09:54:09.800:[log] voip: [webcodec-encode] WebCodecs encoder state false",
+      "timestamp": 1795578849800.0002,
+      "count": 26329,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176330,
+      "log": "=<<* 2026-11-25 09:54:09.801:[log] voip: WASM heap snapshot phase=voip_stack_init bytes=13893632 mb=13.3 delta=2359296 peakMb=13.3",
+      "timestamp": 1795578849801,
+      "count": 26330,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176331,
+      "log": "=<<* 2026-11-25 09:54:09.807:[log] voip: network medium monitoring started",
+      "timestamp": 1795578849807,
+      "count": 26331,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176332,
+      "log": "=<<* 2026-11-25 09:54:09.807:[log] [voip:recovery] init fieldstats recovery",
+      "timestamp": 1795578849807.0002,
+      "count": 26332,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176333,
+      "log": "=<<* 2026-11-25 09:54:09.808:[log] voip: VoIP ready on this page boot=eager dur=lt_5s",
+      "timestamp": 1795578849808,
+      "count": 26333,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176334,
+      "log": "=<<* 2026-11-25 09:54:09.808:[log][trace] voip: VoIP ready on this page boot=eager dur=lt_5s\n    at Object.f [as logVoipInitReadyOnce] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:8:1187)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:8594)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)",
+      "timestamp": 1795578849808.0002,
+      "count": 26334,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176335,
+      "log": "=<<* 2026-11-25 09:54:09.808:[log][sendlogs][non-sad][boot:eager][dur:lt_5s] voip: VoIP ready on this page boot=eager dur=lt_5s",
+      "timestamp": 1795578849808.0005,
+      "count": 26335,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176337,
+      "log": "=<<* 2026-11-25 09:54:09.808:[log] voip: network medium updated: WIFI, MTU: 0",
+      "timestamp": 1795578849808.001,
+      "count": 26337,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176338,
+      "log": "=<<* 2026-11-25 09:54:09.810:[log] [voip:recovery] no unfinished fieldstats",
+      "timestamp": 1795578849810,
+      "count": 26338,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176339,
+      "log": "=<<* 2026-11-25 09:54:09.988:[log] voip: wasm: [batched] [9633840] VoipInit.cpp:649 setHideMyIp: disallow_all_p2p set to 0",
+      "timestamp": 1795578849988,
+      "count": 26339,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176340,
+      "log": "=<<* 2026-11-25 09:54:09.988:[log] voip: wasm: [batched] [9633840] VoipInit.cpp:721 initVoipStack called enable_passthrough_video_decoder: 1 enable_audio_driver_lifetime_fix: 1 enable_audio_pipeline_v2: 0 detach_unstarted_audio_threads: 0 enable_relay_send_wake_and_copy: 0",
+      "timestamp": 1795578849988.0002,
+      "count": 26340,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176341,
+      "log": "=<<* 2026-11-25 09:54:09.988:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:255 [AV][register_audio_capture_driver_factory] SUCCESS",
+      "timestamp": 1795578849988.0005,
+      "count": 26341,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176342,
+      "log": "=<<* 2026-11-25 09:54:09.988:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:281 [AV][register_audio_playback_driver_factory] SUCCESS",
+      "timestamp": 1795578849988.0007,
+      "count": 26342,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176343,
+      "log": "=<<* 2026-11-25 09:54:09.988:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:789 [AV][register_video_capture_driver_factory] SUCCESS",
+      "timestamp": 1795578849988.001,
+      "count": 26343,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176344,
+      "log": "=<<* 2026-11-25 09:54:09.988:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:184 [AV][initialize] SUCCESS",
+      "timestamp": 1795578849988.0012,
+      "count": 26344,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176345,
+      "log": "=<<* 2026-11-25 09:54:09.989:[log] voip: wasm: [batched] [9633840] WasmVoipDriverController.cpp:114 [AV][initialize] SUCCESS",
+      "timestamp": 1795578849989,
+      "count": 26345,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176346,
+      "log": "=<<* 2026-11-25 09:54:09.989:[log] voip: wasm: [batched] [8463576] wa_call_event !call_event_proc paused",
+      "timestamp": 1795578849989.0002,
+      "count": 26346,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176347,
+      "log": "=<<* 2026-11-25 09:54:09.989:[log] voip: wasm: [batched] [8463576] wa_call_event  call_event_proc resumed after 0ms",
+      "timestamp": 1795578849989.0005,
+      "count": 26347,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176348,
+      "log": "=<<* 2026-11-25 09:54:09.989:[log] voip: wasm: [batched] [9633840] wa_call_netwo !wa_call_update_network_medium_2, network: Wifi, mtu: 0, force flag is: 0",
+      "timestamp": 1795578849989.0007,
+      "count": 26348,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176349,
+      "log": "=<<* 2026-11-25 09:54:09.989:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1030 getUnfinishedCallFieldstats: checking for unfinished call stats in /wa_voip_storage",
+      "timestamp": 1795578849989.001,
+      "count": 26349,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176350,
+      "log": "=<<* 2026-11-25 09:54:09.989:[log] voip: wasm: [batched] [2666220]   wa_utils.cc !get_files_from_directory: Found 0 files",
+      "timestamp": 1795578849989.0012,
+      "count": 26350,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176351,
+      "log": "=<<* 2026-11-25 09:54:09.989:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1052 getUnfinishedCallFieldstats: no unfinished call stats found",
+      "timestamp": 1795578849989.0015,
+      "count": 26351,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176360,
+      "log": "=<<* 2026-11-25 09:54:10.265:[log] voip: [gating] win=false ab=true chrome/158.0.0.0 mac os/10.15.7",
+      "timestamp": 1795578850265,
+      "count": 26360,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176373,
+      "log": "=<<* 2026-11-25 09:54:10.355:[log] voip: [DocPiP] enterpictureinpicture handler unregistered",
+      "timestamp": 1795578850355,
+      "count": 26373,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176405,
+      "log": "^*!= 2026-11-25 09:54:45.648:[log] [voip:phaseTracker] observer started",
+      "timestamp": 1795578885648,
+      "count": 26405,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176467,
+      "log": "^*!= 2026-11-25 09:54:46.929:[log] voip: init reliability level=0",
+      "timestamp": 1795578886929,
+      "count": 26467,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176468,
+      "log": "^*!= 2026-11-25 09:54:46.929:[log] voip: [deferred-boot] boot_gate source=me_ready decision=eager reason=prop_off",
+      "timestamp": 1795578886929.0002,
+      "count": 26468,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176517,
+      "log": "^*!= 2026-11-25 09:54:47.228:[log] voip: init after me_ready",
+      "timestamp": 1795578887228,
+      "count": 26517,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176518,
+      "log": "^*!= 2026-11-25 09:54:47.228:[log] voip: first init attempt on this page trigger=boot",
+      "timestamp": 1795578887228.0002,
+      "count": 26518,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176519,
+      "log": "^*!= 2026-11-25 09:54:47.229:[log][trace] voip: first init attempt on this page trigger=boot\n    at Object._ [as logVoipInitAttemptOnce] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:8:802)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:6066)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:408)\n    at new Promise (<anonymous>)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:277)\n    at ge (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:9652)\n    at fe (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:5171)\n    at Object.<anonymous> (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:1813)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:408)\n    at new Promise (<anonymous>)\n    at Object.<anonymous> (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:277)\n    at Object.ne (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:2076)\n    at Object.te [as initWAWebVoip] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:1350)\n    at  (https://static.whatsapp.net/rsrc.php/v4igVw4/yC/l/en_US-j/JhO5Zh8VlJUA_ZMSNUUrnqURZnw9LeGrl10GW_GPdHkjDhtt3UufhFWZoRArqM-aQ1VKrM5dELPOe1BpIx4hrt7dJm0-uMRoJXZT2iWNANE0nLQ0owEJ-M3dOzZ-QWeuHAUkRbR3NZomd7F8TL_kA2MtdpeLiYabjFfqv8QKnc3bUwH5VTxBplzg1sKGRYTzI0VPnh0QmTnIPTuUAqxxKbOvVOcZm9Yw9skt_7LwoSOZGZAXHLzypKBZ9z3CxX182hd8GwSO-dvkgixoiBDxZ-I3l7pYBIWyaqX6BI8iX0yviAKmvmow.js:2374:5966)",
+      "timestamp": 1795578887229,
+      "count": 26519,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176520,
+      "log": "^*!= 2026-11-25 09:54:47.229:[log][sendlogs][non-sad][trigger:boot] voip: first init attempt on this page trigger=boot",
+      "timestamp": 1795578887229.0002,
+      "count": 26520,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176522,
+      "log": "^*!= 2026-11-25 09:54:47.230:[log] voip: last call at page load placed_days=0 connected_days=0 history_days=0",
+      "timestamp": 1795578887230,
+      "count": 26522,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176524,
+      "log": "^*!= 2026-11-25 09:54:47.230:[log] voip: getVoipStackInterface awaiting lazy bundle",
+      "timestamp": 1795578887230.0005,
+      "count": 26524,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176547,
+      "log": "^*!= 2026-11-25 09:54:47.502:[log] voip: [deferred-boot] boot_gate source=me_ready decision=eager reason=prop_off",
+      "timestamp": 1795578887502,
+      "count": 26547,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176584,
+      "log": "^*!= 2026-11-25 09:54:47.529:[log] voip: Loading VoIP WASM with AB prop-based variant selection",
+      "timestamp": 1795578887529,
+      "count": 26584,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176585,
+      "log": "^*!= 2026-11-25 09:54:47.530:[log] voip: setHideMyIp called with hideMyIp=false",
+      "timestamp": 1795578887530,
+      "count": 26585,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176586,
+      "log": "^*!= 2026-11-25 09:54:47.530:[log] voip: pthread hardening level 0",
+      "timestamp": 1795578887530.0002,
+      "count": 26586,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176587,
+      "log": "^*!= 2026-11-25 09:54:47.530:[log] voip: main thread lock fixes enabled=false arm=none",
+      "timestamp": 1795578887530.0005,
+      "count": 26587,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176690,
+      "log": "^*!= 2026-11-25 09:54:47.850:[log] voip: AB prop set to 'prod-nonlab', validated variant: 'prod-nonlab'",
+      "timestamp": 1795578887850,
+      "count": 26690,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176691,
+      "log": "^*!= 2026-11-25 09:54:47.850:[log] voip: ThreadPoolManager: Using on-demand worker startup with target pool size 6",
+      "timestamp": 1795578887850.0002,
+      "count": 26691,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176789,
+      "log": "^*!= 2026-11-25 09:54:48.216:[log] voip: WASM heap snapshot phase=wasm_load bytes=11534336 mb=11.0 delta=0 peakMb=11.0",
+      "timestamp": 1795578888216,
+      "count": 26789,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176790,
+      "log": "^*!= 2026-11-25 09:54:48.217:[log] voip: ThreadPoolManager: Initialized (enabled=true)",
+      "timestamp": 1795578888217,
+      "count": 26790,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176792,
+      "log": "^*!= 2026-11-25 09:54:48.217:[log] voip: WASM heap snapshot phase=thread_pool_setup bytes=11534336 mb=11.0 delta=0 peakMb=11.0",
+      "timestamp": 1795578888217.0005,
+      "count": 26792,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176793,
+      "log": "^*!= 2026-11-25 09:54:48.217:[log] voip: [WorkerProxy] WASM loaded, creating JsWorkerThread",
+      "timestamp": 1795578888217.0007,
+      "count": 26793,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176794,
+      "log": "^*!= 2026-11-25 09:54:48.218:[log] voip: wasm: [2666220] VoipJsWorkerThread.cpp:51 startJsWorkerThread called",
+      "timestamp": 1795578888218,
+      "count": 26794,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176795,
+      "log": "^*!= 2026-11-25 09:54:48.219:[log] voip: wasm: [2666220]    audiodev.c  Registering Virtual Audio as drv[0]",
+      "timestamp": 1795578888219,
+      "count": 26795,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176796,
+      "log": "^*!= 2026-11-25 09:54:48.219:[log] voip: wasm: [2666220]    audiodev.c  Initialized Audio driver with device count: 2 and driver index:0",
+      "timestamp": 1795578888219.0002,
+      "count": 26796,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176798,
+      "log": "^*!= 2026-11-25 09:54:48.222:[warn] voip: wasm: [2666220] wa_media_api.  Warning: codec priority set failed for AMR, status: 70006",
+      "timestamp": 1795578888222,
+      "count": 26798,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176799,
+      "log": "^*!= 2026-11-25 09:54:48.222:[warn] voip: wasm: [2666220] wa_media_api.  Warning: codec priority set failed for PCMU, status: 70006",
+      "timestamp": 1795578888222.0002,
+      "count": 26799,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176801,
+      "log": "^*!= 2026-11-25 09:54:48.222:[log] voip: wasm: [2666220] core/globals.  wa_call_init: media event queue initialized, requested_capacity=0, effective_capacity=48",
+      "timestamp": 1795578888222.0007,
+      "count": 26801,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176804,
+      "log": "^*!= 2026-11-25 09:54:48.223:[log] voip: [WorkerProxy] JsWorkerThread created",
+      "timestamp": 1795578888223,
+      "count": 26804,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176805,
+      "log": "^*!= 2026-11-25 09:54:48.223:[log] voip: [WorkerProxy] posting startVoipRpc token=0 hidden=false visibility=visible focus=true",
+      "timestamp": 1795578888223.0002,
+      "count": 26805,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176809,
+      "log": "^*!= 2026-11-25 09:54:48.226:[log] voip: [WebTransportThread] Creating dedicated WebTransport pthread",
+      "timestamp": 1795578888226,
+      "count": 26809,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176810,
+      "log": "^*!= 2026-11-25 09:54:48.226:[log] voip: wasm: [2666220] VoipJsWorkerThread.cpp:51 startJsWorkerThread called",
+      "timestamp": 1795578888226.0002,
+      "count": 26810,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176813,
+      "log": "^*!= 2026-11-25 09:54:48.263:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888263,
+      "count": 26813,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176814,
+      "log": "^*!= 2026-11-25 09:54:48.264:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888264,
+      "count": 26814,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176815,
+      "log": "^*!= 2026-11-25 09:54:48.266:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888266,
+      "count": 26815,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176816,
+      "log": "^*!= 2026-11-25 09:54:48.267:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888267,
+      "count": 26816,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176817,
+      "log": "^*!= 2026-11-25 09:54:48.268:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888268,
+      "count": 26817,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176818,
+      "log": "^*!= 2026-11-25 09:54:48.270:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888270,
+      "count": 26818,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176821,
+      "log": "^*!= 2026-11-25 09:54:48.278:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888278,
+      "count": 26821,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176822,
+      "log": "^*!= 2026-11-25 09:54:48.281:[log] voip: wasm: voip: [Worker] glue source=haste build=fdfc37eab5074a0f36acb420da40cf80670a8719dc656dc452233b86d29f36b8",
+      "timestamp": 1795578888281,
+      "count": 26822,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176823,
+      "log": "^*!= 2026-11-25 09:54:48.283:[log] voip: wasm: [8463576] wa_call_event !call_event_proc started",
+      "timestamp": 1795578888283,
+      "count": 26823,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176824,
+      "log": "^*!= 2026-11-25 09:54:48.283:[log] voip: wasm: voip: [JsWorkerThread] startVoipRpc received token=0",
+      "timestamp": 1795578888283,
+      "count": 26824,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176825,
+      "log": "^*!= 2026-11-25 09:54:48.283:[log] voip: wasm: voip: [JsWorkerThread] startVoipRpc ready token=0",
+      "timestamp": 1795578888283,
+      "count": 26825,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176826,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [WorkerProxy] RPC ready ack token=0 incomingSignalingFromHeap=true wallElapsed=60.8ms visibleElapsed=60.8ms hidden=false visibility=visible focus=true",
+      "timestamp": 1795578888284,
+      "count": 26826,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176827,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [WorkerProxy] RPC channel ready",
+      "timestamp": 1795578888284,
+      "count": 26827,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176828,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [WebTransport] voipInit wt=true (worker proxy)",
+      "timestamp": 1795578888284,
+      "count": 26828,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176829,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [WebTransportConnectionManager] Fallback handler registered",
+      "timestamp": 1795578888284,
+      "count": 26829,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176830,
+      "log": "^*!= 2026-11-25 09:54:48.284:[log] voip: [LogDrainer] Started - buffer at heap offset 11749760, data size 65536",
+      "timestamp": 1795578888284,
+      "count": 26830,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176833,
+      "log": "^*!= 2026-11-25 09:54:48.292:[log] voip: [IDBFS] syncfs succeeded on attempt 1",
+      "timestamp": 1795578888292,
+      "count": 26833,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176834,
+      "log": "^*!= 2026-11-25 09:54:48.292:[log] voip: [IDBFS] Initialized persistent FS",
+      "timestamp": 1795578888292,
+      "count": 26834,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176835,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: WAWebVoipVideoWebCodecsRenderer: H264 decoder supported and probe passed in 10ms",
+      "timestamp": 1795578888295,
+      "count": 26835,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176839,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] [voip:windowMetrics] renderer type set: WEBCODECS_H264:SINGLE_WORKER",
+      "timestamp": 1795578888295,
+      "count": 26839,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176840,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: [WorkerProxy] dec=true enc=false",
+      "timestamp": 1795578888295,
+      "count": 26840,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176841,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: [webcodec-encode] enabled=false",
+      "timestamp": 1795578888295,
+      "count": 26841,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176842,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: [webcodec-encode] setEnabled: false",
+      "timestamp": 1795578888295,
+      "count": 26842,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176843,
+      "log": "^*!= 2026-11-25 09:54:48.295:[log] voip: [webcodec-encode] WebCodecs encoder state false",
+      "timestamp": 1795578888295,
+      "count": 26843,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176844,
+      "log": "^*!= 2026-11-25 09:54:48.296:[log] voip: WASM heap snapshot phase=voip_stack_init bytes=13893632 mb=13.3 delta=2359296 peakMb=13.3",
+      "timestamp": 1795578888296,
+      "count": 26844,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176845,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log] voip: network medium monitoring started",
+      "timestamp": 1795578888302,
+      "count": 26845,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176846,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log] [voip:recovery] init fieldstats recovery",
+      "timestamp": 1795578888302,
+      "count": 26846,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176847,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log] voip: VoIP ready on this page boot=eager dur=lt_5s",
+      "timestamp": 1795578888302,
+      "count": 26847,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176848,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log][trace] voip: VoIP ready on this page boot=eager dur=lt_5s\n    at Object.f [as logVoipInitReadyOnce] (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:8:1187)\n    at  (https://static.whatsapp.net/rsrc.php/v4/yX/r/dtLpr70X_qh.js:12:8594)\n    at Generator.next (<anonymous>)\n    at l (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:125)\n    at i (https://static.whatsapp.net/rsrc.php/v4/yP/r/UmnsUFQdWyW.js:115:349)",
+      "timestamp": 1795578888302,
+      "count": 26848,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176849,
+      "log": "^*!= 2026-11-25 09:54:48.302:[log][sendlogs][non-sad][boot:eager][dur:lt_5s] voip: VoIP ready on this page boot=eager dur=lt_5s",
+      "timestamp": 1795578888302,
+      "count": 26849,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176851,
+      "log": "^*!= 2026-11-25 09:54:48.303:[log] voip: network medium updated: WIFI, MTU: 0",
+      "timestamp": 1795578888303,
+      "count": 26851,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176852,
+      "log": "^*!= 2026-11-25 09:54:48.305:[log] [voip:recovery] no unfinished fieldstats",
+      "timestamp": 1795578888305,
+      "count": 26852,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176853,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] VoipInit.cpp:649 setHideMyIp: disallow_all_p2p set to 0",
+      "timestamp": 1795578888486,
+      "count": 26853,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176854,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] VoipInit.cpp:721 initVoipStack called enable_passthrough_video_decoder: 1 enable_audio_driver_lifetime_fix: 1 enable_audio_pipeline_v2: 0 detach_unstarted_audio_threads: 0 enable_relay_send_wake_and_copy: 0",
+      "timestamp": 1795578888486,
+      "count": 26854,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176855,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:255 [AV][register_audio_capture_driver_factory] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26855,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176856,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:281 [AV][register_audio_playback_driver_factory] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26856,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176857,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:789 [AV][register_video_capture_driver_factory] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26857,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176858,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipAVDriverManager.cpp:184 [AV][initialize] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26858,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176859,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [9633840] WasmVoipDriverController.cpp:114 [AV][initialize] SUCCESS",
+      "timestamp": 1795578888486,
+      "count": 26859,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176860,
+      "log": "^*!= 2026-11-25 09:54:48.486:[log] voip: wasm: [batched] [8463576] wa_call_event !call_event_proc paused",
+      "timestamp": 1795578888486,
+      "count": 26860,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176861,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [8463576] wa_call_event  call_event_proc resumed after 0ms",
+      "timestamp": 1795578888487,
+      "count": 26861,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176862,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [9633840] wa_call_netwo !wa_call_update_network_medium_2, network: Wifi, mtu: 0, force flag is: 0",
+      "timestamp": 1795578888487,
+      "count": 26862,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176863,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1030 getUnfinishedCallFieldstats: checking for unfinished call stats in /wa_voip_storage",
+      "timestamp": 1795578888487,
+      "count": 26863,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176864,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [2666220]   wa_utils.cc !get_files_from_directory: Found 0 files",
+      "timestamp": 1795578888487,
+      "count": 26864,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176865,
+      "log": "^*!= 2026-11-25 09:54:48.487:[log] voip: wasm: [batched] [2666220] WaCallWebCallingBridge.cpp:1052 getUnfinishedCallFieldstats: no unfinished call stats found",
+      "timestamp": 1795578888487,
+      "count": 26865,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176873,
+      "log": "^*!= 2026-11-25 09:54:48.743:[log] voip: [gating] win=false ab=true chrome/158.0.0.0 mac os/10.15.7",
+      "timestamp": 1795578888743,
+      "count": 26873,
+      "tableCapacity": 25000
+    },
+    {
+      "line": 176886,
+      "log": "^*!= 2026-11-25 09:54:48.833:[log] voip: [DocPiP] enterpictureinpicture handler unregistered",
+      "timestamp": 1795578888833,
+      "count": 26886,
+      "tableCapacity": 25000
+    }
+  ]
+}

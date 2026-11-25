@@ -1,0 +1,9 @@
+# WhatsApp Caller & Voice Agent Dependencies
+flask>=2.3.0
+playwright>=1.45.0
+faster-whisper>=1.0.0
+edge-tts>=6.1.12
+requests>=2.31.0
+numpy>=1.24.0,<2.3.0
+python-dotenv>=1.0.0
+rich>=13.7.0

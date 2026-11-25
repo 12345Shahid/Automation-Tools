@@ -13,17 +13,17 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 CONFIG_FILE = BASE_DIR / "data" / "ai_provider_config.json"
 
 PROVIDERS = {
-    "moonmath": {
-        "name": "MoonMath Zro (Private Inference)",
-        "base_url": "https://zro.moonmath.ai/v1",
-        "default_model": "deepseek-v4.1-flash",
+    "dahl": {
+        "name": "Dahl Inference (Decentralized AI)",
+        "base_url": "https://inference.dahl.global/v1",
+        "default_model": "deepseek-ai/DeepSeek-V4-Flash-0731",
         "available_models": [
-            "deepseek-v4.1-flash",
-            "deepseek-v4-flash-0731",
-            "glm-5.3-flash"
+            "deepseek-ai/DeepSeek-V4-Flash-0731",
+            "zai-org/GLM-5.3-Flash",
+            "MiniMaxAI/MiniMax-M2.7"
         ],
-        "env_key": "MOONMATH_API_KEY",
-        "docs_url": "https://zro.moonmath.ai",
+        "env_key": "DAHL_API_KEY",
+        "docs_url": "https://dahl.global",
         "requires_key": True
     },
     "apinex": {
@@ -42,6 +42,19 @@ PROVIDERS = {
         "docs_url": "https://apinex.bond/overview",
         "requires_key": True
     },
+    "moonmath": {
+        "name": "MoonMath Zro (Private Inference)",
+        "base_url": "https://zro.moonmath.ai/v1",
+        "default_model": "deepseek-v4.1-flash",
+        "available_models": [
+            "deepseek-v4.1-flash",
+            "deepseek-v4-flash-0731",
+            "glm-5.3-flash"
+        ],
+        "env_key": "MOONMATH_API_KEY",
+        "docs_url": "https://zro.moonmath.ai",
+        "requires_key": True
+    },
     "openrouter": {
         "name": "OpenRouter",
         "base_url": "https://openrouter.ai/api/v1",
@@ -56,6 +69,21 @@ PROVIDERS = {
         "env_key": "OPENROUTER_API_KEY",
         "docs_url": "https://openrouter.ai",
         "requires_key": True
+    },
+    "opencode": {
+        "name": "OpenCode CLI Runner (Free Models)",
+        "base_url": "opencode_cli",
+        "default_model": "openrouter/deepseek/deepseek-chat",
+        "available_models": [
+            "openrouter/deepseek/deepseek-chat",
+            "openrouter/google/gemma-4-26b-a4b-it:free",
+            "openrouter/cohere/north-mini-code:free",
+            "opencode/deepseek-v4.1-flash-free",
+            "opencode/beam-free"
+        ],
+        "env_key": "OPENCODE_API_KEY",
+        "docs_url": "https://opencode.ai",
+        "requires_key": False
     },
     "kie": {
         "name": "Kie.ai",
@@ -80,10 +108,13 @@ PROVIDERS = {
     }
 }
 
+
 def load_ai_config() -> Dict[str, Any]:
     """Load AI provider settings from JSON config or environment defaults."""
     default_provider = "offline"
-    if os.getenv("APINEX_API_KEY"):
+    if os.getenv("DAHL_API_KEY"):
+        default_provider = "dahl"
+    elif os.getenv("APINEX_API_KEY"):
         default_provider = "apinex"
     elif os.getenv("OPENROUTER_API_KEY"):
         default_provider = "openrouter"
@@ -113,6 +144,7 @@ def load_ai_config() -> Dict[str, Any]:
 
     return config
 
+
 def save_ai_config(provider: str, api_key: Optional[str] = None, model: Optional[str] = None) -> Dict[str, Any]:
     """Save active provider and model to persistent JSON file."""
     if provider not in PROVIDERS:
@@ -120,10 +152,10 @@ def save_ai_config(provider: str, api_key: Optional[str] = None, model: Optional
 
     current = load_ai_config()
     current["provider"] = provider
-    
+
     if api_key is not None:
         current["api_key"] = api_key.strip()
-    
+
     if model:
         current["model"] = model.strip()
     elif not current.get("model") or current.get("model") not in PROVIDERS[provider]["available_models"]:
@@ -135,10 +167,11 @@ def save_ai_config(provider: str, api_key: Optional[str] = None, model: Optional
 
     return current
 
+
 def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
     """
     Execute completion through the currently selected provider.
-    Raises exception on network/quota failure so caller can fallback to offline templates.
+    Includes automatic multi-model failover for Dahl inference.
     """
     config = load_ai_config()
     provider_name = config.get("provider", "offline")
@@ -149,6 +182,19 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
     meta = PROVIDERS.get(provider_name)
     if not meta:
         raise ValueError(f"Provider '{provider_name}' is not configured.")
+
+    if provider_name == "opencode":
+        import subprocess
+        model = config.get("model") or meta["default_model"]
+        full_prompt = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
+        cmd = ["opencode", "run", full_prompt, "-m", model]
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+            if res.returncode != 0:
+                raise RuntimeError(f"OpenCode run failed: {res.stderr or res.stdout}")
+            return res.stdout.strip()
+        except Exception as e:
+            raise RuntimeError(f"OpenCode CLI execution error: {e}")
 
     api_key = config.get("api_key")
     if not api_key:
@@ -172,23 +218,101 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
         headers["HTTP-Referer"] = "https://github.com/12345Shahid/Automation-Tools"
         headers["X-Title"] = "Outreach Automation Agent"
 
-    payload = {
-        "model": model,
-        "messages": messages,
-        "temperature": 0.7,
-        "max_tokens": 1200
-    }
+    # Multi-model retry list if using Dahl
+    models_to_try = [model]
+    if provider_name == "dahl":
+        for fallback_m in ["deepseek-ai/DeepSeek-V4-Flash-0731", "zai-org/GLM-5.3-Flash", "MiniMaxAI/MiniMax-M2.7"]:
+            if fallback_m not in models_to_try:
+                models_to_try.append(fallback_m)
 
-    resp = requests.post(url, headers=headers, json=payload, timeout=45)
-    if resp.status_code != 200:
-        raise RuntimeError(f"{meta['name']} returned HTTP {resp.status_code}: {resp.text}")
+    # Allow environment override to skip slow/congested provider cleanly for real-time voice calls
+    override_provider = os.getenv("FAST_VOICE_LLM_PROVIDER", "").strip().lower()
+    if override_provider and override_provider in PROVIDERS and override_provider != provider_name:
+        o_meta = PROVIDERS[override_provider]
+        o_key = os.getenv(o_meta.get("env_key", ""), "")
+        if o_key:
+            provider_name = override_provider
+            meta = o_meta
+            api_key = o_key
+            url = f"{meta['base_url'].rstrip('/')}/chat/completions"
+            headers["Authorization"] = f"Bearer {api_key}"
+            models_to_try = [meta["default_model"]]
 
-    data = resp.json()
-    choices = data.get("choices", [])
-    if not choices or "message" not in choices[0]:
-        raise RuntimeError(f"Unexpected response payload from {meta['name']}: {data}")
+    req_timeout = 6 if provider_name in ("dahl", "moonmath") else 18
+    last_error = None
+    for attempt_model in models_to_try:
+        payload = {
+            "model": attempt_model,
+            "messages": messages,
+            "temperature": 0.7,
+            "max_tokens": 500
+        }
+        if provider_name in ("moonmath", "dahl"):
+            payload["thinking"] = {"type": "disabled"}
+        try:
+            resp = requests.post(url, headers=headers, json=payload, timeout=req_timeout)
+            if resp.status_code == 200:
+                data = resp.json()
+                choices = data.get("choices", [])
+                if choices and "message" in choices[0]:
+                    msg = choices[0]["message"]
+                    content = msg.get("content", "").strip()
+                    if content:
+                        return content
+                    if msg.get("reasoning"):
+                        return msg["reasoning"].strip()
+                last_error = f"Unexpected response payload from {meta['name']}: {data}"
+            elif resp.status_code == 429 or "concurrency" in resp.text:
+                logger.warning(f"Model {attempt_model} at concurrency limit, trying alternative model...")
+                continue
+            else:
+                last_error = f"{meta['name']} returned HTTP {resp.status_code}: {resp.text}"
+        except Exception as e:
+            last_error = str(e)
+            continue
 
-    return choices[0]["message"].get("content", "").strip()
+    # Fast failover to MoonMath if Dahl is timing out and MOONMATH_API_KEY is available
+    if provider_name != "moonmath" and os.getenv("MOONMATH_API_KEY"):
+        try:
+            mm_key = os.getenv("MOONMATH_API_KEY")
+            mm_url = f"{PROVIDERS['moonmath']['base_url'].rstrip('/')}/chat/completions"
+            mm_payload = {
+                "model": PROVIDERS["moonmath"]["default_model"],
+                "messages": messages,
+                "temperature": 0.7,
+                "max_tokens": 500,
+                "thinking": {"type": "disabled"}
+            }
+            logger.info("⚡ Primary LLM timed out; failing over to MoonMath fast inference...")
+            mm_resp = requests.post(
+                mm_url,
+                headers={"Authorization": f"Bearer {mm_key}", "Content-Type": "application/json"},
+                json=mm_payload,
+                timeout=8
+            )
+            if mm_resp.status_code == 200:
+                mm_data = mm_resp.json()
+                mm_content = mm_data.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
+                if mm_content:
+                    return mm_content
+        except Exception as e:
+            logger.debug(f"MoonMath failover error: {e}")
+
+    # Automatic fallback to OpenCode free runner if APIs are busy
+    try:
+        import shutil
+        if shutil.which("opencode"):
+            import subprocess
+            logger.info("⚡ API providers busy. Auto-falling back to OpenCode CLI runner...")
+            full_prompt = f"{system_prompt}\n\n{prompt}" if system_prompt else prompt
+            res = subprocess.run(["opencode", "run", full_prompt], capture_output=True, text=True, timeout=25)
+            if res.returncode == 0 and res.stdout.strip():
+                return res.stdout.strip()
+    except Exception as e:
+        logger.debug(f"OpenCode fallback error: {e}")
+
+    raise RuntimeError(last_error or f"Failed to complete request via {meta['name']}")
+
 
 def test_provider_connection(provider: str, api_key: str, model: Optional[str] = None) -> Dict[str, Any]:
     """Test connection and return latency / verification status."""
@@ -218,29 +342,48 @@ def test_provider_connection(provider: str, api_key: str, model: Optional[str] =
         "max_tokens": 80
     }
 
-    try:
-        import time
-        start_t = time.time()
-        resp = requests.post(url, headers=headers, json=payload, timeout=15)
-        elapsed = round((time.time() - start_t) * 1000, 1)
+    models_to_test = [test_model]
+    if provider == "dahl":
+        for fallback_m in ["deepseek-ai/DeepSeek-V4-Flash-0731", "zai-org/GLM-5.3-Flash", "MiniMaxAI/MiniMax-M2.7"]:
+            if fallback_m not in models_to_test:
+                models_to_test.append(fallback_m)
 
-        if resp.status_code == 200:
-            data = resp.json()
-            reply = data.get("choices", [{}])[0].get("message", {}).get("content", "")
-            return {
-                "status": "ok",
-                "provider": provider,
-                "model": test_model,
-                "latency_ms": elapsed,
-                "reply": reply.strip(),
-                "message": f"Successfully connected to {meta['name']} ({elapsed}ms)!"
-            }
-        else:
-            return {
-                "status": "error",
-                "provider": provider,
-                "http_status": resp.status_code,
-                "message": f"Connection failed (HTTP {resp.status_code}): {resp.text[:200]}"
-            }
-    except Exception as e:
-        return {"status": "error", "provider": provider, "message": f"Network error connecting to {meta['name']}: {str(e)}"}
+    last_error_resp = None
+    for cur_m in models_to_test:
+        payload["model"] = cur_m
+        try:
+            import time
+            start_t = time.time()
+            resp = requests.post(url, headers=headers, json=payload, timeout=15)
+            elapsed = round((time.time() - start_t) * 1000, 1)
+
+            if resp.status_code == 200:
+                data = resp.json()
+                reply = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+                return {
+                    "status": "ok",
+                    "provider": provider,
+                    "model": cur_m,
+                    "latency_ms": elapsed,
+                    "reply": reply.strip(),
+                    "message": f"Successfully connected to {meta['name']} using {cur_m} ({elapsed}ms)!"
+                }
+            elif resp.status_code == 429 or "concurrency" in resp.text:
+                last_error_resp = {
+                    "status": "error",
+                    "provider": provider,
+                    "http_status": resp.status_code,
+                    "message": f"Dahl concurrency limit on {cur_m}. Retrying alternative model..."
+                }
+                continue
+            else:
+                return {
+                    "status": "error",
+                    "provider": provider,
+                    "http_status": resp.status_code,
+                    "message": f"Connection failed (HTTP {resp.status_code}): {resp.text[:200]}"
+                }
+        except Exception as e:
+            return {"status": "error", "provider": provider, "message": f"Network error connecting to {meta['name']}: {str(e)}"}
+
+    return last_error_resp or {"status": "error", "provider": provider, "message": "All Dahl models at concurrency capacity."}

@@ -148,6 +148,26 @@ Automation-Tools/
 ├── email_agent.py              # CLI runner for email campaigns, lead scraping & chat copilot
 ├── cli.py                      # CLI tool for job discovery & Chrome debugging
 │
+├── original-caller/            # 📞 Original OmniCall AI LiveKit & SignalWire Telephony System
+│   ├── agent.py                # LiveKit Voice Assistant worker (Deepgram + Gemini + Azure/Cartesia)
+│   ├── dialer.py               # SignalWire SIP trunking outbound dialer
+│   ├── call_logger.py          # Real-time call logging & Supabase telemetry
+│   ├── missed_call_watcher.py  # Callback detector for missed prospect calls
+│   ├── dashboard.html          # Web dashboard for roofer lead campaigns
+│   ├── phone_lines.py          # Multi-line rotation engine
+│   ├── supabase_db.py          # Supabase cloud database client
+│   ├── roofers.csv             # Roofing contractor leads dataset
+│   └── requirements.txt        # Dedicated telephony dependencies (livekit-agents, etc.)
+│
+├── whatsapp-caller/            # 📱 WhatsApp Web Browser Calling & Baileys Gateway System
+│   ├── browser_agent.py        # Chrome Playwright driver for WhatsApp Web call automation & audio
+│   ├── live_voice_agent.py     # Duplex voice worker (VAD, faster-whisper, Moonmath DeepSeek, Edge-TTS)
+│   ├── server.py               # Flask management portal (port 3002) for browser calling
+│   ├── whatsapp_voice_agent.py # Baileys PTT voice notes & outreach agent
+│   ├── whatsapp-ai-agent/      # Node.js Baileys WebSocket gateway (port 3001)
+│   ├── src/                    # Supporting modules (whatsapp_browser, audio_processor, chat_brain)
+│   └── data/                   # Persistent browser profile & audio dumps
+│
 ├── extension/                  # Chrome Extension 1: Job Co-Pilot
 │   ├── manifest.json           # Manifest V3 configuration (sidePanel, storage)
 │   ├── background.js           # Extension lifecycle & side panel worker

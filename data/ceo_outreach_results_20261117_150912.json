@@ -1,0 +1,221 @@
+[
+  {
+    "lead_id": "lead_0001",
+    "lead": {
+      "lead_id": "lead_0001",
+      "first_name": "WellDev",
+      "last_name": "Team",
+      "full_name": "WellDev Team",
+      "title": "CEO / Owner",
+      "company": "WellDev Bangladesh Ltd",
+      "email": "contact@welldev.io",
+      "email_status": "",
+      "phone": "",
+      "mobile_phone": "",
+      "corporate_phone": "",
+      "website": "",
+      "linkedin": "",
+      "company_linkedin": "",
+      "industry": "",
+      "location": "US",
+      "country": "US",
+      "annual_revenue": "",
+      "employee_count": "",
+      "technologies": "",
+      "keywords": "",
+      "raw_source": {
+        "email": "contact@welldev.io",
+        "name": "WellDev Team",
+        "company": "WellDev Bangladesh Ltd",
+        "notes": "Swiss-Bangladeshi engineering consultancy"
+      }
+    },
+    "contact_verification": {
+      "email_verification": {
+        "email": "contact@welldev.io",
+        "is_valid": true,
+        "score": 65,
+        "reason": "Verified deliverable via Google Workspace MX servers (Note: role-based inbox e.g. info/contact)",
+        "is_deliverable": true,
+        "is_disposable": false,
+        "is_role_based": true,
+        "mx_provider": "Google Workspace",
+        "mx_records": [
+          "alt3.aspmx.l.google.com",
+          "alt4.aspmx.l.google.com",
+          "alt2.aspmx.l.google.com",
+          "aspmx.l.google.com",
+          "alt1.aspmx.l.google.com"
+        ]
+      },
+      "phone_verification": {
+        "phone_raw": "",
+        "is_valid": false,
+        "e164": "",
+        "national_format": "",
+        "international_format": "",
+        "country_code": "",
+        "phone_type": "UNKNOWN",
+        "is_mobile": false,
+        "whatsapp_ready": false,
+        "whatsapp_url": "",
+        "reason": "Phone number is empty"
+      },
+      "is_contactable": true,
+      "channels_available": {
+        "email": true,
+        "whatsapp": false,
+        "phone_call": false
+      }
+    },
+    "company_audit": {
+      "company": "WellDev Bangladesh Ltd",
+      "website_audit": {
+        "website_checked": false,
+        "accessible": false,
+        "ads_running_detected": false,
+        "ad_platforms": [],
+        "has_whatsapp_widget": false,
+        "has_live_chat": false,
+        "has_phone_clickable": false,
+        "revenue_leaks_identified": [
+          "Missing or inactive public website"
+        ]
+      },
+      "search_audit": {
+        "serper_available": true,
+        "rating": "4.7",
+        "reviews_count": 58,
+        "recent_snippet": "Popular SearchesWellDev International LtdWellDevWellDev LtdWellDev Bangladesh Ltd ... Check if WellDev has recently received funding, and reach out quickly before ...",
+        "search_insights": [
+          "Popular SearchesWellDev International LtdWellDevWellDev LtdWellDev Bangladesh Ltd ... Check if WellDev has recently received funding, and reach out quickly before ...",
+          "WellDev Bangladesh Ltd is a premier software development company offering comprehensive digital solutions. With a team of seasoned tech experts, ...",
+          "WellDev Bangladesh Ltd is a Software Development Company working with their global clients. keywords:N/A. N/A. Total Funding. 188. Number of Employees. $30M."
+        ]
+      },
+      "primary_revenue_leak": "Dormant past customer leads sitting in CRM/inbox without automated reactivation",
+      "solution_pitch": "1) An automated Lead Reactivation sequence to revive past 2024-2025 inquiries at $0 ad cost; 2) A 24/7 AI Speed-to-Lead WhatsApp & Voice Agent to immediately capture and book every inbound visitor; 3) Full visibility analytics pinpointing where marketing spend is leaking.",
+      "has_ad_spend": false,
+      "ad_platforms": [],
+      "rating": "4.7",
+      "reviews_count": 58,
+      "top_insight": "Popular SearchesWellDev International LtdWellDevWellDev LtdWellDev Bangladesh Ltd ... Check if WellDev has recently received funding, and reach out quickly before ..."
+    },
+    "pitches": {
+      "email_subject": "revenue leak audit & dormant leads for WellDev Bangladesh Ltd",
+      "email_body": "Hi WellDev,\n\nI was researching WellDev Bangladesh Ltd and put together a quick digital revenue leak audit for your team.\n\nMost businesses in your space sit on 200\u2013500 unclosed past leads from 2024\u20132025 that their sales reps gave up on. We set up a unified AI revenue engine that 1) revives your dormant lead database on a 100% performance commission (zero upfront cost), and 2) connects a 24/7 AI WhatsApp Speed-to-Lead assistant so new inquiries never get lost.\n\nWould you be open to seeing the 1-page leak breakdown to see if this could unlock an extra $5k\u2013$15k in recovered revenue this month?",
+      "whatsapp_text": "Hey WellDev, noticed WellDev Bangladesh Ltd's work and put together a quick revenue leak audit. We're helping companies revive their dead 2024\u20132025 leads over WhatsApp on a pure performance split (zero upfront cost). Open to seeing the 1-page overview?",
+      "voice_opening_script": "Hi WellDev, this is Sarah calling briefly from Digital Growth Partners. I'm reaching out because we ran a quick revenue audit on WellDev Bangladesh Ltd and noticed a massive opportunity to revive your past unclosed customer leads on a pure performance split. Do you have two minutes, or would you prefer I send the 1-page breakdown over WhatsApp?",
+      "generation_method": "performance_template"
+    },
+    "status": "ready"
+  },
+  {
+    "lead_id": "lead_0002",
+    "lead": {
+      "lead_id": "lead_0002",
+      "first_name": "Tech",
+      "last_name": "Cloud Team",
+      "full_name": "Tech Cloud Team",
+      "title": "CEO / Owner",
+      "company": "Tech Cloud Ltd",
+      "email": "sales@techcloudltd.com",
+      "email_status": "",
+      "phone": "",
+      "mobile_phone": "",
+      "corporate_phone": "",
+      "website": "",
+      "linkedin": "",
+      "company_linkedin": "",
+      "industry": "",
+      "location": "US",
+      "country": "US",
+      "annual_revenue": "",
+      "employee_count": "",
+      "technologies": "",
+      "keywords": "",
+      "raw_source": {
+        "email": "sales@techcloudltd.com",
+        "name": "Tech Cloud Team",
+        "company": "Tech Cloud Ltd",
+        "notes": "Cloud and enterprise software engineering firm"
+      }
+    },
+    "contact_verification": {
+      "email_verification": {
+        "email": "sales@techcloudltd.com",
+        "is_valid": true,
+        "score": 65,
+        "reason": "Verified deliverable via Custom Mailserver MX servers (Note: role-based inbox e.g. info/contact)",
+        "is_deliverable": true,
+        "is_disposable": false,
+        "is_role_based": true,
+        "mx_provider": "Custom Mailserver",
+        "mx_records": [
+          "mx-biz.mail.am0.yahoodns.net",
+          "mx-biz.mail.am0.yahoodns.net"
+        ]
+      },
+      "phone_verification": {
+        "phone_raw": "",
+        "is_valid": false,
+        "e164": "",
+        "national_format": "",
+        "international_format": "",
+        "country_code": "",
+        "phone_type": "UNKNOWN",
+        "is_mobile": false,
+        "whatsapp_ready": false,
+        "whatsapp_url": "",
+        "reason": "Phone number is empty"
+      },
+      "is_contactable": true,
+      "channels_available": {
+        "email": true,
+        "whatsapp": false,
+        "phone_call": false
+      }
+    },
+    "company_audit": {
+      "company": "Tech Cloud Ltd",
+      "website_audit": {
+        "website_checked": false,
+        "accessible": false,
+        "ads_running_detected": false,
+        "ad_platforms": [],
+        "has_whatsapp_widget": false,
+        "has_live_chat": false,
+        "has_phone_clickable": false,
+        "revenue_leaks_identified": [
+          "Missing or inactive public website"
+        ]
+      },
+      "search_audit": {
+        "serper_available": true,
+        "rating": "4.7",
+        "reviews_count": 112,
+        "recent_snippet": "With a team of dedicated and hardworking professionals, Tech Cloud Ltd. successfully delivers industry standard and flexible services to clients in different ...",
+        "search_insights": [
+          "With a team of dedicated and hardworking professionals, Tech Cloud Ltd. successfully delivers industry standard and flexible services to clients in different ...",
+          "Welcome to Tech Cloud Ltd.! Explore a realm of digital solutions that redefine innovation. We stand out among ITES and web development companies in ...",
+          "\u201cI engaged Tech Cloud Ltd for SEO services for my e-commerce website. Within months, I noticed significant improvement in visibility and traffic."
+        ]
+      },
+      "primary_revenue_leak": "Dormant past customer leads sitting in CRM/inbox without automated reactivation",
+      "solution_pitch": "1) An automated Lead Reactivation sequence to revive past 2024-2025 inquiries at $0 ad cost; 2) A 24/7 AI Speed-to-Lead WhatsApp & Voice Agent to immediately capture and book every inbound visitor; 3) Full visibility analytics pinpointing where marketing spend is leaking.",
+      "has_ad_spend": false,
+      "ad_platforms": [],
+      "rating": "4.7",
+      "reviews_count": 112,
+      "top_insight": "With a team of dedicated and hardworking professionals, Tech Cloud Ltd. successfully delivers industry standard and flexible services to clients in different ..."
+    },
+    "pitches": {
+      "email_subject": "revenue leak audit & dormant leads for Tech Cloud Ltd",
+      "email_body": "Hi Tech,\n\nI was researching Tech Cloud Ltd and put together a quick digital revenue leak audit for your team.\n\nMost businesses in your space sit on 200\u2013500 unclosed past leads from 2024\u20132025 that their sales reps gave up on. We set up a unified AI revenue engine that 1) revives your dormant lead database on a 100% performance commission (zero upfront cost), and 2) connects a 24/7 AI WhatsApp Speed-to-Lead assistant so new inquiries never get lost.\n\nWould you be open to seeing the 1-page leak breakdown to see if this could unlock an extra $5k\u2013$15k in recovered revenue this month?",
+      "whatsapp_text": "Hey Tech, noticed Tech Cloud Ltd's work and put together a quick revenue leak audit. We're helping companies revive their dead 2024\u20132025 leads over WhatsApp on a pure performance split (zero upfront cost). Open to seeing the 1-page overview?",
+      "voice_opening_script": "Hi Tech, this is Sarah calling briefly from Digital Growth Partners. I'm reaching out because we ran a quick revenue audit on Tech Cloud Ltd and noticed a massive opportunity to revive your past unclosed customer leads on a pure performance split. Do you have two minutes, or would you prefer I send the 1-page breakdown over WhatsApp?",
+      "generation_method": "performance_template"
+    },
+    "status": "ready"
+  }
+]

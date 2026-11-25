@@ -152,5 +152,89 @@
     "status": "sent",
     "timestamp": "2026-11-13T16:49:33.814612",
     "details": ""
+  },
+  {
+    "to": "info@bjitgroup.com",
+    "subject": "Independent contractor / development partner for BJIT Limited",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:42:25.909726",
+    "details": ""
+  },
+  {
+    "to": "info@konasl.com",
+    "subject": "Dev capacity & white-label subcontracting for Kona Software Lab",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:42:37.716756",
+    "details": ""
+  },
+  {
+    "to": "info@tigerit.com",
+    "subject": "Dev capacity & white-label subcontracting for TigerIT Bangladesh",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:42:54.565274",
+    "details": ""
+  },
+  {
+    "to": "info@southtechgroup.com",
+    "subject": "Independent contractor / development partner for Southtech Group",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:43:06.084938",
+    "details": ""
+  },
+  {
+    "to": "info@therapservices.net",
+    "subject": "Subcontracting & overflow dev partnership for Therap BD",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:43:21.554876",
+    "details": ""
+  },
+  {
+    "to": "sales@revesoft.com",
+    "subject": "Dev capacity & white-label subcontracting for REVE Systems",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:43:39.912430",
+    "details": ""
+  },
+  {
+    "to": "contact@riseuplabs.com",
+    "subject": "Subcontracting & overflow dev partnership for Riseup Labs",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:43:56.594236",
+    "details": ""
+  },
+  {
+    "to": "contact@ollyo.com",
+    "subject": "Independent contractor / development partner for Ollyo",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:44:09.585738",
+    "details": ""
+  },
+  {
+    "to": "info@shebatech.com.bd",
+    "subject": "Independent contractor / development partner for Sheba Technologies",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:44:25.154012",
+    "details": ""
+  },
+  {
+    "to": "info@orbitinformatics.com",
+    "subject": "Dev capacity & white-label subcontracting for Orbit Informatics",
+    "status": "sent",
+    "timestamp": "2026-11-18T18:44:38.343943",
+    "details": ""
+  },
+  {
+    "to": "shahidhasanpollob@gmail.com",
+    "subject": "[OmniReach AI] System Verification Test",
+    "status": "sent",
+    "timestamp": "2026-11-22T21:04:18.760690",
+    "details": ""
+  },
+  {
+    "to": "shahidhasanpollob@gmail.com",
+    "subject": "[OmniReach Live Test] Collaboration Proposal for Tokyo Camii",
+    "status": "sent",
+    "timestamp": "2026-11-22T21:05:00.834473",
+    "details": ""
   }
 ]

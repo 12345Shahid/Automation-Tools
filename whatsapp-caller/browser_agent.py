@@ -38,14 +38,18 @@ from omnichannel_memory import memory
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
 
-PROFILE_DIR = os.path.join(BASE_DIR, "profile")
+data_profile = os.path.join(BASE_DIR, "data", "whatsapp_browser_profile")
+if os.path.exists(data_profile):
+    PROFILE_DIR = data_profile
+else:
+    PROFILE_DIR = os.path.join(BASE_DIR, "profile")
 os.makedirs(PROFILE_DIR, exist_ok=True)
 
 DEFAULT_PHONE = os.environ.get("WHATSAPP_LINE_1", "01746654426")
 
 
 class WhatsAppBrowserCaller(threading.Thread):
-    def __init__(self, phone_number: str = DEFAULT_PHONE, headless: bool = False):
+    def __init__(self, phone_number: str = DEFAULT_PHONE, headless: bool = True):
         super().__init__(daemon=True)
         self.phone_number = phone_number.replace("+", "").replace(" ", "").replace("-", "")
         if self.phone_number.startswith("880"):
@@ -80,8 +84,7 @@ class WhatsAppBrowserCaller(threading.Thread):
         """Dedicated Playwright thread worker."""
         logging.info(f"🌐 Launching Chrome with persistent profile at {PROFILE_DIR}...")
         
-        # Configure X11 and PulseAudio environment for Chrome
-        os.environ["DISPLAY"] = os.environ.get("DISPLAY", ":99")
+        # Configure PulseAudio environment for Chrome
         os.environ["PULSE_SERVER"] = "/var/run/pulse/native"
         os.environ["PULSE_SOURCE"] = "VirtualMicSource"
         os.environ["PULSE_SINK"] = "CallSpeaker"
@@ -90,25 +93,17 @@ class WhatsAppBrowserCaller(threading.Thread):
             launch_args = [
                 "--no-sandbox",
                 "--disable-dev-shm-usage",
+                "--disable-gpu",
                 "--disable-popup-blocking",
-                "--disable-blink-features=AutomationControlled",
                 "--use-fake-ui-for-media-stream",
                 "--autoplay-policy=no-user-gesture-required",
-                "--disable-features=AudioServiceOutOfProcess",
-                "--alsa-output-device=pulse",
-                "--alsa-input-device=pulse",
-                "--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
+                "--user-agent=Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36"
             ]
-
-            chrome_path = "/usr/bin/google-chrome"
-            if not os.path.exists(chrome_path):
-                chrome_path = None
 
             self.context = p.chromium.launch_persistent_context(
                 user_data_dir=PROFILE_DIR,
-                executable_path=chrome_path,
+                executable_path="/usr/bin/google-chrome",
                 headless=self.headless,
-                ignore_default_args=["--mute-audio"],
                 viewport={"width": 1440, "height": 1200},
                 args=launch_args,
                 env=os.environ
@@ -137,7 +132,6 @@ class WhatsAppBrowserCaller(threading.Thread):
                 self.pairing_code = None
                 logging.info("✅ WhatsApp Web already authenticated and logged in!")
             else:
-                self.is_connected = False
                 logging.info("🟡 WhatsApp Web login required. Ready for pairing.")
 
             self._ready_event.set()
@@ -176,15 +170,11 @@ class WhatsAppBrowserCaller(threading.Thread):
                         result_box[0] = path
                         result_event.set()
                 except queue.Empty:
-                    # Periodic heartbeat: sync login state dynamically
-                    logged_in = self._check_if_logged_in()
-                    if logged_in != self.is_connected:
-                        self.is_connected = logged_in
-                        if logged_in:
-                            self.pairing_code = None
-                            logging.info("🎉 Handshake complete! WhatsApp Web is now CONNECTED and saved to disk!")
-                        else:
-                            logging.info("⚠️ WhatsApp Web session disconnected or awaiting login scan.")
+                    # Periodic heartbeat: check if login completed
+                    if not self.is_connected and self._check_if_logged_in():
+                        self.is_connected = True
+                        self.pairing_code = None
+                        logging.info("🎉 Handshake complete! WhatsApp Web is now CONNECTED and saved to disk!")
                     
                     # Monitor active call
                     if self.call_state in ("calling", "ringing", "connected"):
@@ -238,70 +228,48 @@ class WhatsAppBrowserCaller(threading.Thread):
         """Automates the 'Log in with phone number' flow on the Playwright thread."""
         logging.info(f"🔑 Requesting 8-digit pairing code for +880 {self.local_number}...")
         try:
-            # 0. Dismiss any rate limit or error modal if present
-            self.page.evaluate("""() => {
-                const ok = Array.from(document.querySelectorAll('button, [role="button"]')).find(b => (b.innerText || '').trim() === 'OK');
-                if (ok) ok.click();
-            }""")
+            # Handle rate limit modal if present
+            ok_btn = self.page.locator("button:has-text(\"OK\")").first
+            if ok_btn.is_visible():
+                logging.info("Clicking OK on modal...")
+                ok_btn.click()
+                time.sleep(2)
+
+            btn = self.page.locator("text=Log in with phone number").first
+            if btn.is_visible():
+                box = btn.bounding_box()
+                if box:
+                    self.page.mouse.click(box["x"] + box["width"]/2, box["y"] + box["height"]/2)
+                else:
+                    btn.click(force=True)
+                time.sleep(3)
+
+            c_btn = self.page.locator("button, [role=\"button\"]").filter(has_text="Burma").first
+            if not c_btn.is_visible():
+                c_btn = self.page.locator("div").filter(has_text="Myanmar (Burma)").last
+            
+            c_box = c_btn.bounding_box()
+            if c_box:
+                self.page.mouse.click(c_box["x"] + c_box["width"]/2, c_box["y"] + c_box["height"]/2)
+            else:
+                c_btn.click(force=True)
+            time.sleep(1.5)
+
+            self.page.keyboard.type("Bangladesh", delay=40)
+            time.sleep(1)
+            bd_item = self.page.locator("text=Bangladesh").last
+            bd_item.click(force=True)
+            time.sleep(1.5)
+
+            inp = self.page.locator("[data-testid=\"phone-number-input\"]")
+            inp.click()
+            self.page.keyboard.type(self.local_number, delay=40)
             time.sleep(1)
 
-            # 1. Switch to 'Log in with phone number' screen if on QR screen
-            self.page.evaluate("""() => {
-                const all = Array.from(document.querySelectorAll('div[role="button"]'));
-                const btn = all.find(e => (e.innerText || '').includes('Log in with phone number'));
-                if (btn) btn.click();
-            }""")
-            time.sleep(2)
-
-            # 2. Open country selector if not already Bangladesh
-            needs_country = self.page.evaluate("""() => {
-                const all = Array.from(document.querySelectorAll('button'));
-                const btn = all.find(b => {
-                    const t = (b.innerText || '').trim();
-                    return t.length > 0 && !t.includes('Next') && !t.includes('Bangladesh');
-                });
-                if (btn) {
-                    btn.click();
-                    return true;
-                }
-                return false;
-            }""")
-            if needs_country:
-                time.sleep(1)
-                # Type Bangladesh in search input
-                self.page.evaluate("""() => {
-                    const search = document.querySelector('div[contenteditable="true"]');
-                    if (search) {
-                        search.focus();
-                        document.execCommand('insertText', false, 'Bangladesh');
-                    }
-                }""")
-                time.sleep(1)
-                # Click the option
-                self.page.evaluate("""() => {
-                    const opt = document.querySelector('button[role="option"]');
-                    if (opt) opt.click();
-                }""")
-                time.sleep(1)
-
-            # 3. Enter phone number
-            self.page.evaluate(f"""() => {{
-                const input = document.querySelector('[data-testid="phone-number-input"], input');
-                if (input) {{
-                    input.focus();
-                    document.execCommand('insertText', false, '{self.local_number}');
-                }}
-            }}""")
-            time.sleep(1)
-
-            # 4. Click Next button
-            self.page.evaluate("""() => {
-                const nextBtn = Array.from(document.querySelectorAll('button')).find(b => (b.innerText || '').trim() === 'Next');
-                if (nextBtn) nextBtn.click();
-            }""")
+            next_btn = self.page.locator("button:has-text(\"Next\")").first
+            next_btn.click(force=True)
             time.sleep(5)
 
-            # 5. Extract 8-character pairing code
             code = self.page.evaluate("""() => {
                 const all = Array.from(document.querySelectorAll('*'));
                 const matches = all.filter(el => {
@@ -311,18 +279,11 @@ class WhatsAppBrowserCaller(threading.Thread):
                 return matches.map(m => m.innerText.trim()).join('');
             }""")
 
-            modal_text = self.page.evaluate("""() => {
-                const m = document.querySelector('[data-animate-modal-popup="true"], div[role="dialog"]');
-                return m ? m.innerText : null;
-            }""")
-
             if code and len(code) >= 8:
                 formatted_code = f"{code[:4]}-{code[4:8]}"
                 self.pairing_code = formatted_code
                 logging.info(f"📱 WHATSAPP WEB 8-DIGIT PAIRING CODE: {formatted_code}")
                 return formatted_code
-            elif modal_text:
-                logging.warning(f"⚠️ WhatsApp modal popup: {modal_text}")
         except Exception as e:
             logging.error(f"❌ Error during pairing code request: {e}")
         return None
@@ -364,79 +325,50 @@ class WhatsAppBrowserCaller(threading.Thread):
                 pass
 
             main_header = None
-            target_short = clean_target[-8:]  # e.g. "17427815"
 
-            # 2. Check if chat is ALREADY open for target in #main
-            if self.page.locator("#main header").first.is_visible():
+            # 2. Check if target is already visible in chat list (#pane-side)
+            target_short = clean_target[-8:]  # e.g. "17427815"
+            try:
+                chat_row = self.page.locator(f'#pane-side [role="row"]').filter(has_text=target_short).first
+                if chat_row.is_visible():
+                    logging.info(f"Target +{clean_target} found directly in chat list! Clicking row...")
+                    chat_row.click()
+                    time.sleep(2)
+                    if self.page.locator("#main header").first.is_visible():
+                        main_header = self.page.locator("#main header").first
+            except Exception as e:
+                logging.warning(f"Chat list direct click error: {e}")
+
+            # 3. Check if chat is already open for target in #main
+            if not main_header and self.page.locator("#main header").first.is_visible():
                 header_text = self.page.locator("#main header").first.inner_text().replace(" ", "").replace("-", "")
                 if clean_target in header_text or target_short in header_text:
-                    logging.info(f"Chat with +{clean_target} is ALREADY OPEN in #main header! No navigation needed.")
                     main_header = self.page.locator("#main header").first
 
-            # 3. Check if target is directly visible in recent chat list (#pane-side)
+            # 4. Open chat via deep link if not opened yet
             if not main_header:
-                try:
-                    chat_row = self.page.locator(f'#pane-side [role="row"]').filter(has_text=target_short).first
-                    if chat_row.is_visible():
-                        logging.info(f"Target +{clean_target} found directly in chat list! Clicking row...")
-                        chat_row.click()
-                        time.sleep(1.5)
-                        if self.page.locator("#main header").first.is_visible():
-                            main_header = self.page.locator("#main header").first
-                except Exception as e:
-                    logging.warning(f"Chat list direct click error: {e}")
-
-            # 4. Search box in #side (instant in-page lookup, zero reload)
-            if not main_header:
-                try:
-                    logging.info(f"Searching for {clean_target} in WhatsApp search bar...")
-                    search = self.page.locator('div[contenteditable="true"][data-tab="3"], [aria-label*="Search" i], #side [role="textbox"]').first
-                    if search.is_visible():
-                        search.click()
-                        self.page.keyboard.press("Meta+A")
-                        self.page.keyboard.press("Control+A")
-                        self.page.keyboard.press("Backspace")
-                        self.page.keyboard.type(clean_target, delay=20)
-                        time.sleep(1.5)
-                        first_cell = self.page.locator('#pane-side [role="row"], #pane-side [data-testid="cell-frame-container"]').first
-                        if first_cell.is_visible():
-                            first_cell.click()
-                            time.sleep(1.5)
-                            if self.page.locator("#main header").first.is_visible():
-                                main_header = self.page.locator("#main header").first
-                except Exception as e:
-                    logging.warning(f"Search box error: {e}")
-
-            # 5. "New Chat" icon (instant in-page lookup, zero reload)
-            if not main_header:
-                try:
-                    logging.info("Trying 'New Chat' button...")
-                    new_chat_btn = self.page.locator('button[aria-label="New chat"], [data-icon="chat"], [data-icon="new-chat-outline"]').first
-                    if new_chat_btn.is_visible():
-                        new_chat_btn.click()
-                        time.sleep(1)
-                        inp = self.page.locator('div[contenteditable="true"]').last
-                        if inp.is_visible():
-                            inp.type(clean_target, delay=20)
-                            time.sleep(1.5)
-                            first_item = self.page.locator('#pane-side [role="row"], [data-testid="cell-frame-container"]').first
-                            if first_item.is_visible():
-                                first_item.click()
-                                time.sleep(1.5)
-                                if self.page.locator("#main header").first.is_visible():
-                                    main_header = self.page.locator("#main header").first
-                except Exception as e:
-                    logging.warning(f"New chat button error: {e}")
-
-            # 6. Fallback: only open URL if absolutely necessary
-            if not main_header:
-                logging.info(f"Fallback: opening chat via URL: https://web.whatsapp.com/send/?phone={clean_target}")
+                logging.info(f"Opening chat via URL: https://web.whatsapp.com/send/?phone={clean_target}")
                 self.page.goto(f"https://web.whatsapp.com/send/?phone={clean_target}", timeout=30000, wait_until="domcontentloaded")
                 for _ in range(12):
                     if self.page.locator("#main header").first.is_visible():
                         main_header = self.page.locator("#main header").first
                         break
                     time.sleep(1)
+
+            # 5. Fallback: Search box in #pane-side
+            if not main_header:
+                logging.info(f"Searching for {clean_target} in WhatsApp search bar...")
+                search = self.page.locator('div[contenteditable="true"][data-tab="3"], [aria-label*="Search" i], #side [role="textbox"]').first
+                if search.is_visible():
+                    search.click()
+                    self.page.keyboard.type(clean_target, delay=30)
+                    time.sleep(2)
+                    first_cell = self.page.locator('#pane-side [role="row"], #pane-side [data-testid="cell-frame-container"]').first
+                    if first_cell.is_visible():
+                        first_cell.click()
+                        time.sleep(2)
+                        if self.page.locator("#main header").first.is_visible():
+                            main_header = self.page.locator("#main header").first
 
             if not main_header:
                 self.call_state = "idle"
@@ -446,16 +378,14 @@ class WhatsAppBrowserCaller(threading.Thread):
             logging.info("Chat conversation loaded! Locating Voice Call button strictly inside #main header...")
             time.sleep(1)
 
-            # 7. Locate Voice Call button strictly inside #main header (avoiding video call)
+            # 5. Locate Voice Call button strictly inside #main header (avoiding video call)
             call_selectors = [
                 '#main header button[aria-label*="voice call" i]',
                 '#main header button[aria-label*="audio call" i]',
                 '#main header button[title*="voice call" i]',
                 '#main header button[title*="audio call" i]',
                 '#main header span[data-icon="phone"]',
-                '#main header span[data-icon="audio-call"]',
-                '#main header button:has(span[data-icon="phone"])',
-                '#main header button:has(span[data-icon="audio-call"])'
+                '#main header button:has(span[data-icon="phone"])'
             ]
 
             call_btn = None

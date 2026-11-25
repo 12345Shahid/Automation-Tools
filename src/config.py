@@ -59,13 +59,25 @@ def call_kie_deepseek(prompt: str) -> str:
 def get_llm():
     """
     Instantiate the appropriate LLM based on environment variables.
-    Supports Kie.ai, OpenAI, Anthropic Claude, and Google Gemini.
+    Supports Dahl Inference, Kie.ai, OpenAI, Anthropic Claude, and Google Gemini.
     """
+    dahl_key = os.getenv("DAHL_API_KEY")
     kie_key = os.getenv("KIE_API_KEY")
     openai_key = os.getenv("OPENAI_API_KEY")
     anthropic_key = os.getenv("ANTHROPIC_API_KEY")
     gemini_key = os.getenv("GEMINI_API_KEY")
     custom_model = os.getenv("LLM_MODEL")
+
+    # If Dahl key is set, use Dahl OpenAI-compatible client
+    if dahl_key:
+        from langchain_openai import ChatOpenAI
+        base_url = os.getenv("DAHL_BASE_URL", "https://inference.dahl.global/v1")
+        model_name = custom_model or os.getenv("DAHL_MODEL", "deepseek-ai/DeepSeek-V4-Flash-0731")
+        return ChatOpenAI(
+            model=model_name,
+            api_key=dahl_key,
+            base_url=base_url
+        )
 
     # If Kie.ai key is set, use OpenAI-compatible client
     if kie_key:

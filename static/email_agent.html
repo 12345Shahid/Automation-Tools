@@ -503,6 +503,7 @@ thetorresmetalroofing@gmail.com, Torres, INVigorate Roofing"></textarea>
         <div>
           <label class="block text-xs font-medium text-slate-300 mb-1.5">Select AI Provider</label>
           <select id="modalProviderSelect" onchange="onModalProviderChange()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-indigo-500 transition">
+            <option value="dahl">Dahl Inference — Decentralized AI (https://inference.dahl.global/v1)</option>
             <option value="moonmath">MoonMath Zro — Private Inference (https://zro.moonmath.ai/v1)</option>
             <option value="apinex">APInex — 20M Free Tokens (https://api.apinex.bond/v1)</option>
             <option value="openrouter">OpenRouter — Universal Gateway (https://openrouter.ai/api/v1)</option>
@@ -597,16 +598,32 @@ thetorresmetalroofing@gmail.com, Torres, INVigorate Roofing"></textarea>
       try {
         const res = await fetch('/api/email/status');
         const data = await res.json();
-        if (data.sender_email) document.getElementById('senderEmail').innerText = data.sender_email;
-
         const badge = document.getElementById('smtpBadge');
         const text = document.getElementById('smtpStatusText');
-        if (data.smtp_ok) {
-          badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium";
-          text.innerText = `Connected (${data.sender_email})`;
+        const accountSpan = document.getElementById('senderEmail');
+
+        if (data.senders_count && data.senders_count > 1) {
+          const totalLimit = (data.senders || []).reduce((acc, s) => acc + (s.daily_limit || 35), 0);
+          const totalSentToday = (data.senders || []).reduce((acc, s) => acc + (s.sent_today || 0), 0);
+          if (accountSpan) {
+            accountSpan.innerHTML = `<span class="text-emerald-400 font-semibold">${data.senders_count} Accounts Rotating</span> (${totalSentToday}/${totalLimit} sent today)`;
+          }
+          if (data.smtp_ok) {
+            badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium";
+            text.innerText = `Connected (${data.senders_count} Senders Pooled)`;
+          } else {
+            badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-medium";
+            text.innerText = "Some Accounts Need Check";
+          }
         } else {
-          badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium";
-          text.innerText = "SMTP Auth Issue";
+          if (data.sender_email && accountSpan) accountSpan.innerText = data.sender_email;
+          if (data.smtp_ok) {
+            badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium";
+            text.innerText = `Connected (${data.sender_email})`;
+          } else {
+            badge.className = "flex items-center gap-2 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium";
+            text.innerText = "SMTP Auth Issue";
+          }
         }
       } catch (e) {
         console.error(e);

@@ -1,0 +1,220 @@
+{
+  "8801917427815": {
+    "phone": "8801917427815",
+    "company_name": "Tech Team",
+    "contact_name": "Shahid",
+    "status": "called_unanswered",
+    "created_at": "2026-11-17T09:54:25.429955",
+    "last_interaction_at": "2026-11-17T16:51:20.155079",
+    "history": [
+      {
+        "id": "call_1794887665",
+        "timestamp": "2026-11-17T09:54:25.429972",
+        "channel": "browser_voice_call",
+        "direction": "outbound",
+        "type": "call",
+        "answered": true,
+        "duration_seconds": 28.0,
+        "pitch_summary": "Introduced Digital Growth Partners AI customer acquisition systems. Offered demo.",
+        "summary": "Sarah placed a WhatsApp voice call (Answered, duration: 28.0s). Pitch: Introduced Digital Growth Partners AI customer acquisition systems. Offered demo."
+      },
+      {
+        "id": "msg_1794887667_outbound",
+        "timestamp": "2026-11-17T09:54:27.688543",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hi! Sarah here from Digital Growth Partners following up on our call. Let me know if you have any questions!",
+        "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call. Let me know if you have any questions!"
+      },
+      {
+        "id": "call_1794887959",
+        "timestamp": "2026-11-17T09:59:19.228801",
+        "channel": "browser_voice_call",
+        "direction": "outbound",
+        "type": "call",
+        "answered": false,
+        "duration_seconds": 0.0,
+        "pitch_summary": "Sarah called and introduced Digital Growth Partners AI customer acquisition systems. Thanked lead and offered automated outreach demo.",
+        "summary": "Sarah placed a WhatsApp voice call (Unanswered, duration: 0.0s). Pitch: Sarah called and introduced Digital Growth Partners AI customer acquisition systems. Thanked lead and offered automated outreach demo."
+      },
+      {
+        "id": "msg_1794887962_outbound",
+        "timestamp": "2026-11-17T09:59:22.439223",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!",
+        "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!"
+      },
+      {
+        "id": "call_1794888391",
+        "timestamp": "2026-11-17T10:06:31.767435",
+        "channel": "browser_voice_call",
+        "direction": "outbound",
+        "type": "call",
+        "answered": false,
+        "duration_seconds": 0.0,
+        "pitch_summary": "Sarah called and introduced Digital Growth Partners AI customer acquisition systems. Thanked lead and offered automated outreach demo.",
+        "summary": "Sarah placed a WhatsApp voice call (Unanswered, duration: 0.0s). Pitch: Sarah called and introduced Digital Growth Partners AI customer acquisition systems. Thanked lead and offered automated outreach demo."
+      },
+      {
+        "id": "msg_1794888394_outbound",
+        "timestamp": "2026-11-17T10:06:34.124844",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!",
+        "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!"
+      },
+      {
+        "id": "call_1794889628",
+        "timestamp": "2026-11-17T10:27:08.170981",
+        "channel": "browser_voice_call",
+        "direction": "outbound",
+        "type": "call",
+        "answered": false,
+        "duration_seconds": 0.0,
+        "pitch_summary": "Sarah conducted a live conversational voice call via WhatsApp Web.",
+        "summary": "Sarah placed a WhatsApp voice call (Unanswered, duration: 0.0s). Pitch: Sarah conducted a live conversational voice call via WhatsApp Web."
+      },
+      {
+        "id": "msg_1794889632_outbound",
+        "timestamp": "2026-11-17T10:27:12.980926",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!",
+        "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!"
+      },
+      {
+        "id": "call_1794910871",
+        "timestamp": "2026-11-17T16:21:11.258849",
+        "channel": "browser_voice_call",
+        "direction": "outbound",
+        "type": "call",
+        "answered": false,
+        "duration_seconds": 0.0,
+        "pitch_summary": "Sarah conducted a live conversational voice call via WhatsApp Web.",
+        "summary": "Sarah placed a WhatsApp voice call (Unanswered, duration: 0.0s). Pitch: Sarah conducted a live conversational voice call via WhatsApp Web."
+      },
+      {
+        "id": "msg_1794910873_outbound",
+        "timestamp": "2026-11-17T16:21:13.478947",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!",
+        "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!"
+      },
+      {
+        "id": "call_1794911451",
+        "timestamp": "2026-11-17T16:30:51.996361",
+        "channel": "browser_voice_call",
+        "direction": "outbound",
+        "type": "call",
+        "answered": false,
+        "duration_seconds": 0.0,
+        "pitch_summary": "Sarah conducted a live conversational voice call via WhatsApp Web.",
+        "summary": "Sarah placed a WhatsApp voice call (Unanswered, duration: 0.0s). Pitch: Sarah conducted a live conversational voice call via WhatsApp Web."
+      },
+      {
+        "id": "msg_1794911454_outbound",
+        "timestamp": "2026-11-17T16:30:54.323027",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!",
+        "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!"
+      },
+      {
+        "id": "call_1794911587",
+        "timestamp": "2026-11-17T16:33:07.419784",
+        "channel": "browser_voice_call",
+        "direction": "outbound",
+        "type": "call",
+        "answered": false,
+        "duration_seconds": 0.0,
+        "pitch_summary": "Sarah conducted a live conversational voice call via WhatsApp Web.",
+        "summary": "Sarah placed a WhatsApp voice call (Unanswered, duration: 0.0s). Pitch: Sarah conducted a live conversational voice call via WhatsApp Web."
+      },
+      {
+        "id": "msg_1794911589_outbound",
+        "timestamp": "2026-11-17T16:33:09.404703",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!",
+        "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!"
+      },
+      {
+        "id": "call_1794912112",
+        "timestamp": "2026-11-17T16:41:52.467723",
+        "channel": "browser_voice_call",
+        "direction": "outbound",
+        "type": "call",
+        "answered": true,
+        "duration_seconds": 53,
+        "pitch_summary": "Assistant: Hi there! This is Sarah calling from Digital Growth Partners. I am reaching out because we help businesses scale customer acquisition and automate operations with AI. How are you doing today?",
+        "summary": "Sarah placed a WhatsApp voice call (Answered, duration: 53s). Pitch: Assistant: Hi there! This is Sarah calling from Digital Growth Partners. I am reaching out because we help businesses scale customer acquisition and automate operations with AI. How are you doing today?"
+      },
+      {
+        "id": "msg_1794912114_outbound",
+        "timestamp": "2026-11-17T16:41:54.287508",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!",
+        "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!"
+      },
+      {
+        "id": "call_1794912678",
+        "timestamp": "2026-11-17T16:51:18.444095",
+        "channel": "browser_voice_call",
+        "direction": "outbound",
+        "type": "call",
+        "answered": false,
+        "duration_seconds": 0.0,
+        "pitch_summary": "Sarah conducted a live conversational voice call via WhatsApp Web.",
+        "summary": "Sarah placed a WhatsApp voice call (Unanswered, duration: 0.0s). Pitch: Sarah conducted a live conversational voice call via WhatsApp Web."
+      },
+      {
+        "id": "msg_1794912680_outbound",
+        "timestamp": "2026-11-17T16:51:20.155079",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!",
+        "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!"
+      }
+    ]
+  },
+  "11798979805361": {
+    "phone": "11798979805361",
+    "company_name": "Target Business",
+    "contact_name": "Client",
+    "status": "in_conversation",
+    "created_at": "2026-11-17T10:47:57.007323",
+    "last_interaction_at": "2026-11-17T10:48:02.947317",
+    "history": [
+      {
+        "id": "msg_1794890877_inbound",
+        "timestamp": "2026-11-17T10:47:57.007487",
+        "channel": "whatsapp_line_1",
+        "direction": "inbound",
+        "type": "text",
+        "text": "It just called me and I kept saying hello hello and it was showing reconnecting and overall fully silent and then cut",
+        "summary": "[INBOUND TEXT] It just called me and I kept saying hello hello and it was showing reconnecting and overall fully silent and then cut"
+      },
+      {
+        "id": "msg_1794890882_outbound",
+        "timestamp": "2026-11-17T10:48:02.947317",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "That was me trying to reach you just now \u2014 sorry you got stuck with a silent, reconnecting call, that\u2019s frustrating. Sounds like the connection dropped on my end, but I\u2019m glad you messaged; happy to continue here or try again whenever works better for you.",
+        "summary": "[OUTBOUND TEXT] That was me trying to reach you just now \u2014 sorry you got stuck with a silent, reconnecting call, that\u2019s frustrating. Sounds like the connection dropped on my end, but I\u2019m glad you messaged; happy to continue here or try again whenever works better for you."
+      }
+    ]
+  }
+}

@@ -46,6 +46,16 @@ content_engine/outputs/work_*
 
 data/email_sent_history.json
 data/email_sent_history.json.*
+data/smtp_senders.json
+data/dahl_credentials.json
+
+# WhatsApp Browser Profile & Dumps
+**/whatsapp_browser_profile/
+whatsapp-caller/data/whatsapp_browser_profile/
+whatsapp-caller/data/*.png
+whatsapp-caller/data/*.wav
+whatsapp-caller/data/*.txt
+*.pid
 
 # IDE & OS Files
 .vscode/

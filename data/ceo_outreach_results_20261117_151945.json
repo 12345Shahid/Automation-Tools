@@ -1,0 +1,364 @@
+[
+  {
+    "lead_id": "lead_0001",
+    "lead": {
+      "lead_id": "lead_0001",
+      "first_name": "Marcus",
+      "last_name": "Vance",
+      "full_name": "Marcus Vance",
+      "title": "Chief Executive Officer",
+      "company": "Vance Premier Roofing",
+      "email": "marcus@vancepremierroofing.com",
+      "email_status": "verified",
+      "phone": "+1 (469) 555-8392",
+      "mobile_phone": "+1 (469) 555-8392",
+      "corporate_phone": "+1 (214) 555-0199",
+      "website": "https://vancepremierroofing.com",
+      "linkedin": "https://linkedin.com/in/marcus-vance-sample",
+      "company_linkedin": "",
+      "industry": "",
+      "location": "Dallas, TX, US",
+      "country": "US",
+      "annual_revenue": "",
+      "employee_count": "",
+      "technologies": "",
+      "keywords": "roofing, solar, gutters",
+      "raw_source": {
+        "First Name": "Marcus",
+        "Last Name": "Vance",
+        "Title": "Chief Executive Officer",
+        "Company": "Vance Premier Roofing",
+        "Email": "marcus@vancepremierroofing.com",
+        "Email Status": "verified",
+        "Mobile Phone": "+1 (469) 555-8392",
+        "Corporate Phone": "+1 (214) 555-0199",
+        "Website": "vancepremierroofing.com",
+        "LinkedIn Url": "https://linkedin.com/in/marcus-vance-sample",
+        "City": "Dallas",
+        "State": "TX",
+        "Country": "US",
+        "Keywords": "roofing, solar, gutters"
+      }
+    },
+    "contact_verification": {
+      "email_verification": {
+        "email": "marcus@vancepremierroofing.com",
+        "is_valid": false,
+        "score": 0,
+        "reason": "No active MX (Mail Exchange) servers found for domain 'vancepremierroofing.com'. Emails will bounce.",
+        "is_deliverable": false,
+        "is_disposable": false,
+        "is_role_based": false,
+        "mx_provider": "None",
+        "mx_records": []
+      },
+      "phone_verification": {
+        "phone_raw": "+1 (469) 555-8392",
+        "is_valid": true,
+        "e164": "+14695558392",
+        "national_format": "(469) 555-8392",
+        "international_format": "+1 469-555-8392",
+        "country_code": "1",
+        "phone_type": "MOBILE_OR_LANDLINE",
+        "is_mobile": true,
+        "whatsapp_ready": true,
+        "whatsapp_url": "https://wa.me/14695558392",
+        "reason": "Valid MOBILE_OR_LANDLINE formatted to +14695558392"
+      },
+      "is_contactable": true,
+      "channels_available": {
+        "email": false,
+        "whatsapp": true,
+        "phone_call": true
+      }
+    },
+    "company_audit": {
+      "primary_revenue_leak": "Dormant past customer leads sitting idle in CRM",
+      "has_ad_spend": false,
+      "ad_platforms": [],
+      "rating": "N/A",
+      "reviews_count": 0,
+      "top_insight": "Vance Premier Roofing's digital operations"
+    },
+    "pitches": {
+      "email_subject": "revenue leak audit & dormant leads for Vance Premier Roofing",
+      "email_body": "Hi Marcus,\n\nI was researching Vance Premier Roofing and put together a quick digital revenue leak audit for your team.\n\nMost businesses in your space sit on 200\u2013500 unclosed past leads from 2024\u20132025 that their sales reps gave up on. We set up a unified AI revenue engine that 1) revives your dormant lead database on a 100% performance commission (zero upfront cost), and 2) connects a 24/7 AI WhatsApp Speed-to-Lead assistant so new inquiries never get lost.\n\nWould you be open to seeing the 1-page leak breakdown to see if this could unlock an extra $5k\u2013$15k in recovered revenue this month?",
+      "whatsapp_text": "Hey Marcus, noticed Vance Premier Roofing's work and put together a quick revenue leak audit. We're helping companies revive their dead 2024\u20132025 leads over WhatsApp on a pure performance split (zero upfront cost). Open to seeing the 1-page overview?",
+      "voice_opening_script": "Hi Marcus, this is Sarah calling briefly from Digital Growth Partners. I'm reaching out because we ran a quick revenue audit on Vance Premier Roofing and noticed a massive opportunity to revive your past unclosed customer leads on a pure performance split. Do you have two minutes, or would you prefer I send the 1-page breakdown over WhatsApp?",
+      "generation_method": "performance_template"
+    },
+    "status": "ready"
+  },
+  {
+    "lead_id": "lead_0002",
+    "lead": {
+      "lead_id": "lead_0002",
+      "first_name": "Elena",
+      "last_name": "Rostova",
+      "full_name": "Elena Rostova",
+      "title": "Founder & CEO",
+      "company": "Nova Dental Care",
+      "email": "elena@novadentalclinic.com",
+      "email_status": "verified",
+      "phone": "+1 (512) 555-7721",
+      "mobile_phone": "+1 (512) 555-7721",
+      "corporate_phone": "+1 (512) 555-3300",
+      "website": "https://novadentalclinic.com",
+      "linkedin": "https://linkedin.com/in/elena-rostova-sample",
+      "company_linkedin": "",
+      "industry": "",
+      "location": "Austin, TX, US",
+      "country": "US",
+      "annual_revenue": "",
+      "employee_count": "",
+      "technologies": "",
+      "keywords": "dentistry, orthodontics, cosmetic",
+      "raw_source": {
+        "First Name": "Elena",
+        "Last Name": "Rostova",
+        "Title": "Founder & CEO",
+        "Company": "Nova Dental Care",
+        "Email": "elena@novadentalclinic.com",
+        "Email Status": "verified",
+        "Mobile Phone": "+1 (512) 555-7721",
+        "Corporate Phone": "+1 (512) 555-3300",
+        "Website": "novadentalclinic.com",
+        "LinkedIn Url": "https://linkedin.com/in/elena-rostova-sample",
+        "City": "Austin",
+        "State": "TX",
+        "Country": "US",
+        "Keywords": "dentistry, orthodontics, cosmetic"
+      }
+    },
+    "contact_verification": {
+      "email_verification": {
+        "email": "elena@novadentalclinic.com",
+        "is_valid": false,
+        "score": 0,
+        "reason": "No active MX (Mail Exchange) servers found for domain 'novadentalclinic.com'. Emails will bounce.",
+        "is_deliverable": false,
+        "is_disposable": false,
+        "is_role_based": false,
+        "mx_provider": "None",
+        "mx_records": []
+      },
+      "phone_verification": {
+        "phone_raw": "+1 (512) 555-7721",
+        "is_valid": true,
+        "e164": "+15125557721",
+        "national_format": "(512) 555-7721",
+        "international_format": "+1 512-555-7721",
+        "country_code": "1",
+        "phone_type": "MOBILE_OR_LANDLINE",
+        "is_mobile": true,
+        "whatsapp_ready": true,
+        "whatsapp_url": "https://wa.me/15125557721",
+        "reason": "Valid MOBILE_OR_LANDLINE formatted to +15125557721"
+      },
+      "is_contactable": true,
+      "channels_available": {
+        "email": false,
+        "whatsapp": true,
+        "phone_call": true
+      }
+    },
+    "company_audit": {
+      "primary_revenue_leak": "Dormant past customer leads sitting idle in CRM",
+      "has_ad_spend": false,
+      "ad_platforms": [],
+      "rating": "N/A",
+      "reviews_count": 0,
+      "top_insight": "Nova Dental Care's digital operations"
+    },
+    "pitches": {
+      "email_subject": "revenue leak audit & dormant leads for Nova Dental Care",
+      "email_body": "Hi Elena,\n\nI was researching Nova Dental Care and put together a quick digital revenue leak audit for your team.\n\nMost businesses in your space sit on 200\u2013500 unclosed past leads from 2024\u20132025 that their sales reps gave up on. We set up a unified AI revenue engine that 1) revives your dormant lead database on a 100% performance commission (zero upfront cost), and 2) connects a 24/7 AI WhatsApp Speed-to-Lead assistant so new inquiries never get lost.\n\nWould you be open to seeing the 1-page leak breakdown to see if this could unlock an extra $5k\u2013$15k in recovered revenue this month?",
+      "whatsapp_text": "Hey Elena, noticed Nova Dental Care's work and put together a quick revenue leak audit. We're helping companies revive their dead 2024\u20132025 leads over WhatsApp on a pure performance split (zero upfront cost). Open to seeing the 1-page overview?",
+      "voice_opening_script": "Hi Elena, this is Sarah calling briefly from Digital Growth Partners. I'm reaching out because we ran a quick revenue audit on Nova Dental Care and noticed a massive opportunity to revive your past unclosed customer leads on a pure performance split. Do you have two minutes, or would you prefer I send the 1-page breakdown over WhatsApp?",
+      "generation_method": "performance_template"
+    },
+    "status": "ready"
+  },
+  {
+    "lead_id": "lead_0003",
+    "lead": {
+      "lead_id": "lead_0003",
+      "first_name": "David",
+      "last_name": "Chen",
+      "full_name": "David Chen",
+      "title": "Managing Director",
+      "company": "Chen Global Logistics",
+      "email": "david@chengloballogistics.com",
+      "email_status": "verified",
+      "phone": "+1 (415) 555-9012",
+      "mobile_phone": "+1 (415) 555-9012",
+      "corporate_phone": "+1 (415) 555-4000",
+      "website": "https://chengloballogistics.com",
+      "linkedin": "https://linkedin.com/in/david-chen-sample",
+      "company_linkedin": "",
+      "industry": "",
+      "location": "San Francisco, CA, US",
+      "country": "US",
+      "annual_revenue": "",
+      "employee_count": "",
+      "technologies": "",
+      "keywords": "freight, supply chain, warehousing",
+      "raw_source": {
+        "First Name": "David",
+        "Last Name": "Chen",
+        "Title": "Managing Director",
+        "Company": "Chen Global Logistics",
+        "Email": "david@chengloballogistics.com",
+        "Email Status": "verified",
+        "Mobile Phone": "+1 (415) 555-9012",
+        "Corporate Phone": "+1 (415) 555-4000",
+        "Website": "chengloballogistics.com",
+        "LinkedIn Url": "https://linkedin.com/in/david-chen-sample",
+        "City": "San Francisco",
+        "State": "CA",
+        "Country": "US",
+        "Keywords": "freight, supply chain, warehousing"
+      }
+    },
+    "contact_verification": {
+      "email_verification": {
+        "email": "david@chengloballogistics.com",
+        "is_valid": false,
+        "score": 0,
+        "reason": "No active MX (Mail Exchange) servers found for domain 'chengloballogistics.com'. Emails will bounce.",
+        "is_deliverable": false,
+        "is_disposable": false,
+        "is_role_based": false,
+        "mx_provider": "None",
+        "mx_records": []
+      },
+      "phone_verification": {
+        "phone_raw": "+1 (415) 555-9012",
+        "is_valid": true,
+        "e164": "+14155559012",
+        "national_format": "(415) 555-9012",
+        "international_format": "+1 415-555-9012",
+        "country_code": "1",
+        "phone_type": "MOBILE_OR_LANDLINE",
+        "is_mobile": true,
+        "whatsapp_ready": true,
+        "whatsapp_url": "https://wa.me/14155559012",
+        "reason": "Valid MOBILE_OR_LANDLINE formatted to +14155559012"
+      },
+      "is_contactable": true,
+      "channels_available": {
+        "email": false,
+        "whatsapp": true,
+        "phone_call": true
+      }
+    },
+    "company_audit": {
+      "primary_revenue_leak": "Dormant past customer leads sitting idle in CRM",
+      "has_ad_spend": false,
+      "ad_platforms": [],
+      "rating": "N/A",
+      "reviews_count": 0,
+      "top_insight": "Chen Global Logistics's digital operations"
+    },
+    "pitches": {
+      "email_subject": "revenue leak audit & dormant leads for Chen Global Logistics",
+      "email_body": "Hi David,\n\nI was researching Chen Global Logistics and put together a quick digital revenue leak audit for your team.\n\nMost businesses in your space sit on 200\u2013500 unclosed past leads from 2024\u20132025 that their sales reps gave up on. We set up a unified AI revenue engine that 1) revives your dormant lead database on a 100% performance commission (zero upfront cost), and 2) connects a 24/7 AI WhatsApp Speed-to-Lead assistant so new inquiries never get lost.\n\nWould you be open to seeing the 1-page leak breakdown to see if this could unlock an extra $5k\u2013$15k in recovered revenue this month?",
+      "whatsapp_text": "Hey David, noticed Chen Global Logistics's work and put together a quick revenue leak audit. We're helping companies revive their dead 2024\u20132025 leads over WhatsApp on a pure performance split (zero upfront cost). Open to seeing the 1-page overview?",
+      "voice_opening_script": "Hi David, this is Sarah calling briefly from Digital Growth Partners. I'm reaching out because we ran a quick revenue audit on Chen Global Logistics and noticed a massive opportunity to revive your past unclosed customer leads on a pure performance split. Do you have two minutes, or would you prefer I send the 1-page breakdown over WhatsApp?",
+      "generation_method": "performance_template"
+    },
+    "status": "ready"
+  },
+  {
+    "lead_id": "lead_0004",
+    "lead": {
+      "lead_id": "lead_0004",
+      "first_name": "Sarah",
+      "last_name": "Jenkins",
+      "full_name": "Sarah Jenkins",
+      "title": "President & Owner",
+      "company": "Precision HVAC Services",
+      "email": "sarah@precisionhvacpros.com",
+      "email_status": "verified",
+      "phone": "+1 (713) 555-6611",
+      "mobile_phone": "+1 (713) 555-6611",
+      "corporate_phone": "+1 (713) 555-1212",
+      "website": "https://precisionhvacpros.com",
+      "linkedin": "https://linkedin.com/in/sarah-jenkins-sample",
+      "company_linkedin": "",
+      "industry": "",
+      "location": "Houston, TX, US",
+      "country": "US",
+      "annual_revenue": "",
+      "employee_count": "",
+      "technologies": "",
+      "keywords": "air conditioning, heating, heat pumps",
+      "raw_source": {
+        "First Name": "Sarah",
+        "Last Name": "Jenkins",
+        "Title": "President & Owner",
+        "Company": "Precision HVAC Services",
+        "Email": "sarah@precisionhvacpros.com",
+        "Email Status": "verified",
+        "Mobile Phone": "+1 (713) 555-6611",
+        "Corporate Phone": "+1 (713) 555-1212",
+        "Website": "precisionhvacpros.com",
+        "LinkedIn Url": "https://linkedin.com/in/sarah-jenkins-sample",
+        "City": "Houston",
+        "State": "TX",
+        "Country": "US",
+        "Keywords": "air conditioning, heating, heat pumps"
+      }
+    },
+    "contact_verification": {
+      "email_verification": {
+        "email": "sarah@precisionhvacpros.com",
+        "is_valid": true,
+        "score": 95,
+        "reason": "Verified deliverable via Domain Host Fallback MX servers",
+        "is_deliverable": true,
+        "is_disposable": false,
+        "is_role_based": false,
+        "mx_provider": "Domain Host Fallback",
+        "mx_records": [
+          "A-record-fallback (precisionhvacpros.com)"
+        ]
+      },
+      "phone_verification": {
+        "phone_raw": "+1 (713) 555-6611",
+        "is_valid": true,
+        "e164": "+17135556611",
+        "national_format": "(713) 555-6611",
+        "international_format": "+1 713-555-6611",
+        "country_code": "1",
+        "phone_type": "MOBILE_OR_LANDLINE",
+        "is_mobile": true,
+        "whatsapp_ready": true,
+        "whatsapp_url": "https://wa.me/17135556611",
+        "reason": "Valid MOBILE_OR_LANDLINE formatted to +17135556611"
+      },
+      "is_contactable": true,
+      "channels_available": {
+        "email": true,
+        "whatsapp": true,
+        "phone_call": true
+      }
+    },
+    "company_audit": {
+      "primary_revenue_leak": "Dormant past customer leads sitting idle in CRM",
+      "has_ad_spend": false,
+      "ad_platforms": [],
+      "rating": "N/A",
+      "reviews_count": 0,
+      "top_insight": "Precision HVAC Services's digital operations"
+    },
+    "pitches": {
+      "email_subject": "revenue leak audit & dormant leads for Precision HVAC Services",
+      "email_body": "Hi Sarah,\n\nI was researching Precision HVAC Services and put together a quick digital revenue leak audit for your team.\n\nMost businesses in your space sit on 200\u2013500 unclosed past leads from 2024\u20132025 that their sales reps gave up on. We set up a unified AI revenue engine that 1) revives your dormant lead database on a 100% performance commission (zero upfront cost), and 2) connects a 24/7 AI WhatsApp Speed-to-Lead assistant so new inquiries never get lost.\n\nWould you be open to seeing the 1-page leak breakdown to see if this could unlock an extra $5k\u2013$15k in recovered revenue this month?",
+      "whatsapp_text": "Hey Sarah, noticed Precision HVAC Services's work and put together a quick revenue leak audit. We're helping companies revive their dead 2024\u20132025 leads over WhatsApp on a pure performance split (zero upfront cost). Open to seeing the 1-page overview?",
+      "voice_opening_script": "Hi Sarah, this is Sarah calling briefly from Digital Growth Partners. I'm reaching out because we ran a quick revenue audit on Precision HVAC Services and noticed a massive opportunity to revive your past unclosed customer leads on a pure performance split. Do you have two minutes, or would you prefer I send the 1-page breakdown over WhatsApp?",
+      "generation_method": "performance_template"
+    },
+    "status": "ready"
+  }
+]
