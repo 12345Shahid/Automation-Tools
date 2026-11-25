@@ -45,6 +45,9 @@
         <button id="tabBtnInbox" onclick="switchTab('inbox')" class="px-3.5 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-white">
           <i class="fa-solid fa-inbox"></i> Inbox &amp; Search
         </button>
+        <button id="tabBtnSchedule" onclick="switchTab('schedule')" class="px-3.5 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-white">
+          <i class="fa-solid fa-calendar-days text-amber-400"></i> 7-Day Scheduler
+        </button>
         <button id="tabBtnCli" onclick="switchTab('cli')" class="px-3.5 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 text-slate-400 hover:text-white">
           <i class="fa-solid fa-terminal text-purple-400"></i> Coding Agents (CLI)
         </button>
@@ -478,6 +481,155 @@ thetorresmetalroofing@gmail.com, Torres, INVigorate Roofing"></textarea>
         </div>
       </div>
     </div>
+
+    <!-- TAB 5: 7-DAY SCHEDULER & CAMPAIGN QUEUE -->
+    <div id="tabSchedule" class="hidden flex-1 flex flex-col space-y-6">
+      <!-- Top Control Header -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div>
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg shadow-inner">
+              <i class="fa-solid fa-calendar-days"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                7-Day Outreach Scheduler &amp; Automation Queue
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Schedule autonomous lead scraping and cold outreach campaigns across the next 7 days. The engine fires automatically at your set times.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Engine Status Pill -->
+          <button id="engineStatusBtn" onclick="toggleSchedulerEngine()" class="px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-sm">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="engineStatusLabel">Engine: Active (20s Tick)</span>
+          </button>
+
+          <!-- Run Due Now Button -->
+          <button onclick="triggerCheckDueNow()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition text-xs font-medium flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-bolt text-amber-400"></i> Check &amp; Fire Due
+          </button>
+
+          <!-- Refresh Button -->
+          <button onclick="loadScheduleCalendar()" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition text-xs cursor-pointer" title="Refresh Schedule">
+            <i class="fa-solid fa-arrows-rotate"></i>
+          </button>
+
+          <!-- Schedule New Task Button -->
+          <button onclick="openScheduleModal()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-bold text-xs flex items-center gap-2 transition shadow-lg cursor-pointer">
+            <i class="fa-solid fa-plus text-sm"></i>
+            <span>Schedule Campaign</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Metrics Bar -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Next 7 Days Planned</div>
+            <div id="statTotalPlanned" class="text-2xl font-bold text-white mt-1">0 Emails</div>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-paper-plane"></i>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Active Tasks</div>
+            <div id="statPendingTasks" class="text-2xl font-bold text-amber-400 mt-1">0 Tasks</div>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-clock"></i>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Dispatched Today</div>
+            <div id="statSentToday" class="text-2xl font-bold text-emerald-400 mt-1">0 Sent</div>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-circle-check"></i>
+          </div>
+        </div>
+
+        <div class="bg-slate-900/90 border border-slate-800/80 rounded-xl p-4 flex items-center justify-between">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Pooled Accounts</div>
+            <div class="text-2xl font-bold text-purple-400 mt-1">4 Inboxes <span class="text-xs font-normal text-slate-400">(140/day)</span></div>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-400 flex items-center justify-center text-sm">
+            <i class="fa-solid fa-layer-group"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 7-Day Visual Calendar Grid -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <div class="text-sm font-semibold text-slate-300 flex items-center gap-2">
+            <i class="fa-solid fa-calendar text-slate-400"></i>
+            <span>7-Day Schedule Board</span>
+          </div>
+          <div id="nextDueIndicator" class="text-xs text-amber-300/90 font-mono bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/20">
+            Next fire: None pending
+          </div>
+        </div>
+
+        <!-- 7 Column Dynamic Grid -->
+        <div id="scheduleCalendarGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-3.5">
+          <!-- Populated dynamically via renderScheduleCalendar() -->
+          <div class="p-8 text-center text-slate-500 col-span-full">
+            <i class="fa-solid fa-spinner animate-spin text-2xl text-slate-400"></i>
+            <p class="mt-2 text-xs">Loading 7-Day Calendar...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scheduled Tasks Execution History & Logs -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-800/80 pb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-slate-800 flex items-center justify-center text-slate-300">
+              <i class="fa-solid fa-list-check"></i>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-white">Execution Activity &amp; Dispatch Logs</h3>
+              <p class="text-[11px] text-slate-400">Real-time log of tasks fired by the automated scheduler</p>
+            </div>
+          </div>
+          <button onclick="loadScheduleLogs()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-rotate-right"></i> Refresh Logs
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400 font-semibold bg-slate-950/40">
+                <th class="py-3 px-3">Executed At</th>
+                <th class="py-3 px-3">Campaign / Title</th>
+                <th class="py-3 px-3">Scheduled Slot</th>
+                <th class="py-3 px-3 text-center">Status</th>
+                <th class="py-3 px-3 text-center">Sent / Failed</th>
+                <th class="py-3 px-3 text-right">Duration</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleLogsTableBody" class="divide-y divide-slate-800/50">
+              <tr>
+                <td colspan="6" class="py-8 text-center text-slate-500">No scheduled tasks have fired yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </main>
 
   <!-- AI Provider & Model Settings Modal -->
@@ -555,15 +707,192 @@ thetorresmetalroofing@gmail.com, Torres, INVigorate Roofing"></textarea>
     </div>
   </div>
 
+  <!-- 7-DAY SCHEDULER: CREATE / EDIT TASK MODAL -->
+  <div id="scheduleModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <!-- Modal Header -->
+      <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950 flex-shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center border border-amber-500/20">
+            <i class="fa-solid fa-calendar-plus"></i>
+          </div>
+          <div>
+            <h3 id="schedModalHeaderTitle" class="text-sm font-semibold text-white">Schedule 7-Day Campaign Task</h3>
+            <p class="text-[11px] text-slate-400">Set day, time, and target leads or autonomous prompt</p>
+          </div>
+        </div>
+        <button onclick="closeScheduleModal()" class="text-slate-400 hover:text-white p-1 transition cursor-pointer">
+          <i class="fa-solid fa-xmark text-sm"></i>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <form id="schedTaskForm" onsubmit="handleScheduleFormSubmit(event)" class="p-6 space-y-4 overflow-y-auto flex-1 text-xs">
+        <input type="hidden" id="schedEditTaskId" value="">
+
+        <!-- Day & Time Row -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
+              <i class="fa-solid fa-calendar-day text-amber-400"></i> Target Schedule Day
+            </label>
+            <select id="schedDaySelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 transition">
+              <!-- Populated dynamically via JS with 7 days -->
+            </select>
+          </div>
+
+          <div>
+            <label class="block font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
+              <i class="fa-solid fa-clock text-amber-400"></i> Dispatch Time (24h)
+            </label>
+            <div class="flex items-center gap-2">
+              <input type="time" id="schedTimeInput" value="09:30" required class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition">
+              <button type="button" onclick="setSchedTimePreset('09:30')" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-[10px] text-slate-300">09:30</button>
+              <button type="button" onclick="setSchedTimePreset('13:00')" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-[10px] text-slate-300">13:00</button>
+              <button type="button" onclick="setSchedTimePreset('17:00')" class="px-2 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-[10px] text-slate-300">17:00</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Task Title -->
+        <div>
+          <label class="block font-medium text-slate-300 mb-1.5">Campaign Title</label>
+          <input type="text" id="schedTitleInput" placeholder="e.g. Dallas Roofers Free Demo Outreach" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 transition">
+        </div>
+
+        <!-- Task Type Switcher -->
+        <div>
+          <label class="block font-medium text-slate-300 mb-1.5">Task Execution Mode</label>
+          <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            <button type="button" id="btnSchedModeAutonomous" onclick="setSchedMode('autonomous')" class="py-2 px-3 rounded-lg font-medium transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 font-bold shadow-sm">
+              <i class="fa-solid fa-robot"></i> 🤖 Autonomous AI Campaign
+            </button>
+            <button type="button" id="btnSchedModeLeads" onclick="setSchedMode('leads_list')" class="py-2 px-3 rounded-lg font-medium transition flex items-center justify-center gap-2 text-slate-400 hover:text-white">
+              <i class="fa-solid fa-list-check"></i> 📋 Lead List / CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- Mode 1: Autonomous Container -->
+        <div id="schedAutonomousContainer" class="space-y-3 bg-slate-950/70 p-4 rounded-xl border border-slate-800/80">
+          <div>
+            <label class="block font-medium text-slate-300 mb-1">
+              Autonomous Campaign Prompt
+              <span class="text-[11px] text-slate-400 font-normal ml-1">(Natural English, Bengali, or any language)</span>
+            </label>
+            <textarea id="schedPromptInput" rows="3" placeholder="e.g. Find 10 roofing contractors in Dallas, TX with no website and send them our free mobile demo pitch" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500 transition"></textarea>
+            <div class="flex items-center gap-2 mt-1.5">
+              <span class="text-[11px] text-slate-400">Quick ideas:</span>
+              <button type="button" onclick="setSchedPrompt('Find 10 roofers in Dallas with no website and pitch free demo website')" class="text-[10px] text-amber-400 hover:underline">Dallas Roofers</button>
+              <span class="text-slate-600">•</span>
+              <button type="button" onclick="setSchedPrompt('Find 10 IT & software agencies in Bangladesh and pitch subcontracting dev partnership')" class="text-[10px] text-amber-400 hover:underline">BD Agencies</button>
+              <span class="text-slate-600">•</span>
+              <button type="button" onclick="setSchedPrompt('Find 10 halal restaurants in Tokyo with no website and offer custom online menu')" class="text-[10px] text-amber-400 hover:underline">Tokyo Halal</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block font-medium text-slate-300 mb-1">Max Leads to Discover &amp; Email</label>
+              <select id="schedTargetCountSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="5">5 Leads (Quick sprint)</option>
+                <option value="10" selected>10 Leads (Recommended daily)</option>
+                <option value="15">15 Leads</option>
+                <option value="25">25 Leads (Multi-inbox rotation)</option>
+                <option value="35">35 Leads (Full single inbox quota)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-300 mb-1">Offer Pitch Preset</label>
+              <select id="schedCampaignTypeSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="contractor" selected>Local Contractor (Free Demo Website)</option>
+                <option value="agency">IT Agency (Subcontractor Dev Partnership)</option>
+                <option value="review">$1 Website Review Offer</option>
+                <option value="custom">Custom Synthesis from Prompt</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 2: Lead List Container (Hidden by default) -->
+        <div id="schedLeadsContainer" class="hidden space-y-3 bg-slate-950/70 p-4 rounded-xl border border-slate-800/80">
+          <div>
+            <label class="block font-medium text-slate-300 mb-1">Recipients List (CSV or Line-by-Line)</label>
+            <textarea id="schedRecipientsInput" rows="3" placeholder="email, company, name&#10;contact@acmeroofing.com, Acme Roofing, John&#10;info@dallasbuilds.com, Dallas Builds, Sarah" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-white font-mono focus:outline-none focus:border-amber-500 transition"></textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-slate-300 mb-1">Subject Template</label>
+              <input type="text" id="schedSubjectInput" placeholder="Quick question for {company}" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+              <label class="block font-medium text-slate-300 mb-1">Pitch Formula</label>
+              <select id="schedLeadsPitchSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="contractor">Contractor Free Demo Pitch</option>
+                <option value="agency">IT Subcontracting Pitch</option>
+                <option value="review">$1 Website Review Pitch</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Multi-Account Pool & Safety Settings -->
+        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-medium text-slate-300 flex items-center gap-1.5">
+              <i class="fa-solid fa-layer-group text-purple-400"></i> Dispatch Sender Strategy
+            </span>
+            <span class="text-[11px] text-emerald-400 font-mono">4 Inboxes Active (140/day Safe)</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Sender Selection</label>
+              <select id="schedSenderSelect" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
+                <option value="">Auto-Rotate 4 Inboxes (Round-Robin with Quota Safety)</option>
+                <option value="shahidhasanpollob@gmail.com">shahidhasanpollob@gmail.com only</option>
+                <option value="pshahidhasan@gmail.com">pshahidhasan@gmail.com only</option>
+                <option value="sh8309774@gmail.com">sh8309774@gmail.com only</option>
+                <option value="s.hasan.p.369@gmail.com">s.hasan.p.369@gmail.com only</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Test Recipient Override (Optional)</label>
+              <input type="email" id="schedTestRecipInput" placeholder="Leave empty to send to real leads" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-purple-500">
+            </div>
+          </div>
+        </div>
+
+        <!-- Modal Actions -->
+        <div class="pt-3 border-t border-slate-800 flex items-center justify-end gap-3 flex-shrink-0">
+          <button type="button" onclick="closeScheduleModal()" class="py-2.5 px-4 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 font-medium transition cursor-pointer">
+            Cancel
+          </button>
+          <button type="submit" id="btnSubmitSchedule" class="py-2.5 px-5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-bold transition flex items-center gap-2 shadow-lg cursor-pointer">
+            <i class="fa-solid fa-check"></i>
+            <span id="btnSubmitScheduleText">Schedule Task</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script>
     let currentDrafts = [];
     let chatHistory = [];
     let currentScrapedLeads = [];
     let globalAiConfig = null;
+    let currentActiveTab = 'chat';
+    let scheduleCalendarData = null;
+    let scheduleStatusData = null;
 
     // Tab Switching
     function switchTab(tab) {
-      ['chat', 'leads', 'bulk', 'inbox', 'cli'].forEach(t => {
+      currentActiveTab = tab;
+      ['chat', 'leads', 'bulk', 'inbox', 'schedule', 'cli'].forEach(t => {
         const el = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
         const btn = document.getElementById('tabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
         if (el) el.classList.add('hidden');
@@ -576,6 +905,10 @@ thetorresmetalroofing@gmail.com, Torres, INVigorate Roofing"></textarea>
       if (activeBtn) activeBtn.className = "px-3.5 py-1.5 rounded-lg font-medium transition flex items-center gap-1.5 bg-blue-600 text-white shadow-sm";
 
       if (tab === 'inbox') refreshInbox();
+      if (tab === 'schedule') {
+        loadScheduleCalendar();
+        loadScheduleLogs();
+      }
     }
 
     function reloadTerminalFrame() {
@@ -1398,11 +1731,471 @@ acoroofing.gutters@gmail.com, ACO, ACO Roofing & Gutters`;
       return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
 
+    // ==========================================
+    // 7-DAY SCHEDULER & AUTOMATION QUEUE LOGIC
+    // ==========================================
+    let activeSchedMode = 'autonomous';
+
+    async function loadScheduleCalendar() {
+      try {
+        const res = await fetch('/api/schedule/calendar');
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        scheduleCalendarData = data.calendar || [];
+        scheduleStatusData = data.status || {};
+        renderScheduleCalendar(scheduleCalendarData, scheduleStatusData);
+      } catch (err) {
+        console.error("Failed to load schedule calendar:", err);
+      }
+    }
+
+    function renderScheduleCalendar(calendar, status) {
+      const grid = document.getElementById('scheduleCalendarGrid');
+      if (!grid) return;
+
+      // Update Top Metrics
+      let totalPlanned = 0;
+      let totalPending = 0;
+      let sentToday = 0;
+
+      calendar.forEach((day, idx) => {
+        totalPlanned += (day.stats?.planned_emails || 0);
+        totalPending += (day.stats?.pending_count || 0);
+        if (day.is_today) {
+          sentToday = (day.stats?.sent_emails || 0);
+        }
+      });
+
+      const statPlannedEl = document.getElementById('statTotalPlanned');
+      if (statPlannedEl) statPlannedEl.innerText = `${totalPlanned} Emails`;
+
+      const statPendingEl = document.getElementById('statPendingTasks');
+      if (statPendingEl) statPendingEl.innerText = `${totalPending} Tasks`;
+
+      const statSentEl = document.getElementById('statSentToday');
+      if (statSentEl) statSentEl.innerText = `${sentToday} Sent`;
+
+      // Update Engine Status Label
+      const engineLabel = document.getElementById('engineStatusLabel');
+      const engineBtn = document.getElementById('engineStatusBtn');
+      if (engineLabel && engineBtn && status) {
+        if (status.enabled) {
+          engineBtn.className = "px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 hover:bg-emerald-500/20 transition text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-sm";
+          engineLabel.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span> Engine: Active (20s Tick)`;
+        } else {
+          engineBtn.className = "px-3.5 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 hover:bg-rose-500/20 transition text-xs font-semibold flex items-center gap-2 cursor-pointer shadow-sm";
+          engineLabel.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span> Engine: Paused`;
+        }
+      }
+
+      // Next due task indicator
+      const nextDueEl = document.getElementById('nextDueIndicator');
+      if (nextDueEl) {
+        if (status?.next_task) {
+          const t = status.next_task;
+          const secs = status.seconds_to_next;
+          let timeText = "";
+          if (secs !== null && secs !== undefined) {
+            const h = Math.floor(secs / 3600);
+            const m = Math.floor((secs % 3600) / 60);
+            timeText = (h > 0 ? `${h}h ${m}m` : `${m}m`);
+          }
+          nextDueEl.innerHTML = `Next fire: <b>${escapeHtml(t.title)}</b> on <b>${t.date} ${t.time}</b> (${timeText ? 'in ' + timeText : 'soon'})`;
+        } else {
+          nextDueEl.innerHTML = `Next fire: None pending`;
+        }
+      }
+
+      // Render 7 Days
+      grid.innerHTML = calendar.map((day, idx) => {
+        const isToday = day.is_today;
+        const isTomorrow = (day.day_index === 1);
+        
+        let borderClass = "border-slate-800 bg-slate-900/80";
+        let badgeClass = "bg-slate-800 text-slate-400 border border-slate-700";
+        let badgeText = day.day_name.slice(0, 3);
+
+        if (isToday) {
+          borderClass = "border-blue-500/60 bg-slate-900 shadow-lg shadow-blue-950/40 ring-1 ring-blue-500/30";
+          badgeClass = "bg-blue-500/20 text-blue-400 border border-blue-500/40 font-bold";
+          badgeText = "TODAY";
+        } else if (isTomorrow) {
+          borderClass = "border-amber-500/40 bg-slate-900/90";
+          badgeClass = "bg-amber-500/20 text-amber-400 border border-amber-500/30 font-bold";
+          badgeText = "TOMORROW";
+        }
+
+        const tasksHtml = (day.tasks && day.tasks.length > 0) ? day.tasks.map(t => {
+          let statusBadge = "";
+          if (t.status === 'completed') {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"><i class="fa-solid fa-check mr-1"></i>${t.sent_count} Sent</span>`;
+          } else if (t.status === 'running') {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/30 animate-pulse"><i class="fa-solid fa-spinner animate-spin mr-1"></i>Running</span>`;
+          } else if (t.paused) {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700"><i class="fa-solid fa-pause mr-1"></i>Paused</span>`;
+          } else if (t.status === 'failed') {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30"><i class="fa-solid fa-xmark mr-1"></i>Failed</span>`;
+          } else {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/30"><i class="fa-regular fa-clock mr-1"></i>Pending</span>`;
+          }
+
+          const typeIcon = t.type === 'autonomous' ? '🤖' : '📋';
+
+          return `
+            <div class="bg-slate-950/80 border border-slate-800/90 hover:border-slate-700 rounded-xl p-3 space-y-2 transition shadow-sm">
+              <div class="flex items-center justify-between gap-1 text-[11px]">
+                <span class="font-mono font-semibold text-slate-300 flex items-center gap-1">
+                  <i class="fa-regular fa-clock text-slate-500"></i> ${t.time}
+                </span>
+                ${statusBadge}
+              </div>
+
+              <div>
+                <div class="font-semibold text-white text-xs line-clamp-1" title="${escapeHtml(t.title)}">
+                  ${typeIcon} ${escapeHtml(t.title)}
+                </div>
+                ${t.prompt ? `<p class="text-[10px] text-slate-400 line-clamp-2 mt-0.5 leading-relaxed">${escapeHtml(t.prompt)}</p>` : ''}
+              </div>
+
+              <div class="pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
+                <span class="text-[10px] text-slate-400 font-mono">
+                  ${t.target_count || t.daily_limit || 10} emails
+                </span>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="runScheduleTaskNow('${t.id}')" title="Run Task Now" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-amber-400 transition cursor-pointer">
+                    <i class="fa-solid fa-play text-[11px]"></i>
+                  </button>
+                  <button onclick="toggleScheduleTask('${t.id}')" title="${t.paused ? 'Resume Task' : 'Pause Task'}" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-blue-400 transition cursor-pointer">
+                    <i class="fa-solid ${t.paused ? 'fa-play' : 'fa-pause'} text-[11px]"></i>
+                  </button>
+                  <button onclick="deleteScheduleTask('${t.id}')" title="Delete Task" class="p-1 rounded hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition cursor-pointer">
+                    <i class="fa-solid fa-trash-can text-[11px]"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') : `
+          <div class="py-6 px-3 rounded-xl border border-dashed border-slate-800/80 text-center text-slate-400">
+            <i class="fa-regular fa-calendar-xmark text-lg text-slate-500"></i>
+            <p class="text-[11px] mt-1 text-slate-400">No campaigns</p>
+          </div>
+        `;
+
+        return `
+          <div class="rounded-2xl border ${borderClass} p-3.5 flex flex-col justify-between min-h-[340px] space-y-3">
+            <div>
+              <!-- Day Card Header -->
+              <div class="flex items-center justify-between border-b border-slate-800/70 pb-2.5">
+                <div>
+                  <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">${day.day_name}</div>
+                  <div class="text-sm font-bold text-white mt-0.5">${day.display_label.replace(/^[^(]+/, '').replace(/[()]/g, '') || day.date}</div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] ${badgeClass}">${badgeText}</span>
+              </div>
+
+              <!-- Day Meta -->
+              <div class="flex items-center justify-between text-[10px] text-slate-400 py-1.5 font-mono">
+                <span>${day.tasks?.length || 0} task(s)</span>
+                <span>${day.stats?.planned_emails || 0} planned</span>
+              </div>
+
+              <!-- Tasks List -->
+              <div class="space-y-2 mt-1">
+                ${tasksHtml}
+              </div>
+            </div>
+
+            <!-- Bottom Add Button -->
+            <button onclick="openScheduleModal(${day.day_index}, '${day.date}')" class="w-full py-2 px-3 rounded-xl bg-slate-800/70 hover:bg-slate-800 border border-slate-700/60 hover:border-amber-500/40 text-slate-300 hover:text-amber-300 transition text-[11px] font-medium flex items-center justify-center gap-1.5 cursor-pointer mt-auto">
+              <i class="fa-solid fa-plus text-[10px]"></i>
+              <span>Add Campaign</span>
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openScheduleModal(dayIndex, targetDate) {
+      const modal = document.getElementById('scheduleModal');
+      const daySelect = document.getElementById('schedDaySelect');
+      if (!modal || !daySelect) return;
+
+      // Populate 7 days into select
+      const now = new Date();
+      daySelect.innerHTML = '';
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(now);
+        d.setDate(now.getDate() + i);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+        const dayName = d.toLocaleDateString('en-US', { weekday: 'long' });
+        const monthDay = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+        let label = `Day ${i}: ${dayName} (${monthDay})`;
+        if (i === 0) label = `Day 0: Today - ${dayName} (${monthDay})`;
+        if (i === 1) label = `Day 1: Tomorrow - ${dayName} (${monthDay})`;
+
+        const opt = document.createElement('option');
+        opt.value = dateStr;
+        opt.innerText = label;
+        if (targetDate && targetDate === dateStr) {
+          opt.selected = true;
+        } else if (!targetDate && dayIndex !== undefined && dayIndex === i) {
+          opt.selected = true;
+        }
+        daySelect.appendChild(opt);
+      }
+
+      // Default fields
+      document.getElementById('schedEditTaskId').value = '';
+      document.getElementById('schedTitleInput').value = '';
+      document.getElementById('schedTimeInput').value = '09:30';
+      setSchedMode('autonomous');
+      modal.classList.remove('hidden');
+    }
+
+    function closeScheduleModal() {
+      const modal = document.getElementById('scheduleModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function setSchedMode(mode) {
+      activeSchedMode = mode;
+      const btnAuto = document.getElementById('btnSchedModeAutonomous');
+      const btnLeads = document.getElementById('btnSchedModeLeads');
+      const containerAuto = document.getElementById('schedAutonomousContainer');
+      const containerLeads = document.getElementById('schedLeadsContainer');
+
+      if (mode === 'autonomous') {
+        btnAuto.className = "py-2 px-3 rounded-lg font-medium transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 font-bold shadow-sm";
+        btnLeads.className = "py-2 px-3 rounded-lg font-medium transition flex items-center justify-center gap-2 text-slate-400 hover:text-white";
+        containerAuto.classList.remove('hidden');
+        containerLeads.classList.add('hidden');
+      } else {
+        btnLeads.className = "py-2 px-3 rounded-lg font-medium transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 font-bold shadow-sm";
+        btnAuto.className = "py-2 px-3 rounded-lg font-medium transition flex items-center justify-center gap-2 text-slate-400 hover:text-white";
+        containerLeads.classList.remove('hidden');
+        containerAuto.classList.add('hidden');
+      }
+    }
+
+    function setSchedTimePreset(timeStr) {
+      document.getElementById('schedTimeInput').value = timeStr;
+    }
+
+    function setSchedPrompt(text) {
+      document.getElementById('schedPromptInput').value = text;
+      const titleInput = document.getElementById('schedTitleInput');
+      if (!titleInput.value) {
+        titleInput.value = text.slice(0, 40) + "...";
+      }
+    }
+
+    async function handleScheduleFormSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmitSchedule');
+      const btnText = document.getElementById('btnSubmitScheduleText');
+      btn.disabled = true;
+      btnText.innerText = "Scheduling...";
+
+      try {
+        const dateStr = document.getElementById('schedDaySelect').value;
+        const timeStr = document.getElementById('schedTimeInput').value;
+        const title = document.getElementById('schedTitleInput').value.trim();
+        const preferredSender = document.getElementById('schedSenderSelect').value || null;
+        const testRecipient = document.getElementById('schedTestRecipInput').value.trim() || null;
+
+        let payload = {
+          title: title,
+          date: dateStr,
+          time: timeStr,
+          type: activeSchedMode,
+          preferred_sender: preferredSender,
+          test_recipient: testRecipient
+        };
+
+        if (activeSchedMode === 'autonomous') {
+          payload.prompt = document.getElementById('schedPromptInput').value.trim();
+          payload.target_count = parseInt(document.getElementById('schedTargetCountSelect').value, 10);
+          payload.campaign_type = document.getElementById('schedCampaignTypeSelect').value;
+        } else {
+          // Parse lines from lead list
+          const rawText = document.getElementById('schedRecipientsInput').value.trim();
+          const lines = rawText.split('\n').filter(l => l.trim().length > 0);
+          const recips = [];
+          lines.forEach(line => {
+            const parts = line.split(',').map(p => p.trim());
+            if (parts[0] && parts[0].includes('@')) {
+              recips.push({
+                email: parts[0],
+                company: parts[1] || "",
+                name: parts[2] || ""
+              });
+            }
+          });
+          payload.recipients = recips;
+          payload.subject = document.getElementById('schedSubjectInput').value.trim();
+          payload.campaign_type = document.getElementById('schedLeadsPitchSelect').value;
+          payload.target_count = recips.length;
+        }
+
+        const res = await fetch('/api/schedule/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          closeScheduleModal();
+          await loadScheduleCalendar();
+          await loadScheduleLogs();
+        } else {
+          alert("Failed to schedule: " + (data.error || "Unknown error"));
+        }
+      } catch (err) {
+        alert("Network error scheduling task: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btnText.innerText = "Schedule Task";
+      }
+    }
+
+    async function toggleScheduleTask(taskId) {
+      try {
+        const res = await fetch(`/api/schedule/${taskId}/toggle`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          await loadScheduleCalendar();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function deleteScheduleTask(taskId) {
+      if (!confirm("Are you sure you want to remove this scheduled campaign task?")) return;
+      try {
+        const res = await fetch(`/api/schedule/${taskId}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) {
+          await loadScheduleCalendar();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function runScheduleTaskNow(taskId) {
+      if (!confirm("Execute this scheduled task immediately in background?")) return;
+      try {
+        const res = await fetch(`/api/schedule/${taskId}/run-now`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          alert("⚡ Task execution triggered! Check logs and status as emails are sent.");
+          await loadScheduleCalendar();
+          setTimeout(loadScheduleCalendar, 3000);
+          setTimeout(loadScheduleLogs, 5000);
+        }
+      } catch (err) {
+        alert("Error executing task: " + err.message);
+      }
+    }
+
+    async function triggerCheckDueNow() {
+      try {
+        await loadScheduleCalendar();
+        await loadScheduleLogs();
+        alert("Checked scheduled queue against current time.");
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function toggleSchedulerEngine() {
+      if (!scheduleStatusData) return;
+      const newState = !scheduleStatusData.enabled;
+      try {
+        const res = await fetch('/api/schedule/toggle-engine', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: newState })
+        });
+        const data = await res.json();
+        if (data.success) {
+          await loadScheduleCalendar();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function loadScheduleLogs() {
+      try {
+        const res = await fetch('/api/schedule/logs?limit=30');
+        const logs = await res.json();
+        const tbody = document.getElementById('scheduleLogsTableBody');
+        if (!tbody) return;
+
+        if (!logs || logs.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-slate-400">No scheduled tasks have fired yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = logs.map(l => {
+          let statusBadge = "";
+          if (l.status === 'completed') {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">Completed</span>`;
+          } else if (l.status === 'running') {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-500/15 text-blue-400 border border-blue-500/30">Running</span>`;
+          } else {
+            statusBadge = `<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30" title="${escapeHtml(l.error || '')}">Failed</span>`;
+          }
+
+          const executedTime = l.executed_at ? new Date(l.executed_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-3 px-3 font-mono text-slate-400 text-[11px]">${executedTime}</td>
+              <td class="py-3 px-3">
+                <div class="font-medium text-white">${escapeHtml(l.title || 'Outreach Campaign')}</div>
+                ${l.error ? `<div class="text-[10px] text-rose-400 line-clamp-1 mt-0.5">${escapeHtml(l.error)}</div>` : ''}
+              </td>
+              <td class="py-3 px-3 text-slate-400 font-mono text-[11px]">${l.date} ${l.time}</td>
+              <td class="py-3 px-3 text-center">${statusBadge}</td>
+              <td class="py-3 px-3 text-center font-mono">
+                <span class="text-emerald-400">${l.sent_count || 0}</span> / <span class="text-rose-400">${l.failed_count || 0}</span>
+              </td>
+              <td class="py-3 px-3 text-right font-mono text-slate-400">${l.duration_seconds || 0}s</td>
+            </tr>
+          `;
+        }).join('');
+      } catch (err) {
+        console.error("Failed to load schedule logs:", err);
+      }
+    }
+
     // Init
     loadAiConfig();
     checkStatus();
     loadHistory();
     updateRecipientCount();
+
+    // Check if ?tab=schedule is passed in URL
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('tab') === 'schedule') {
+      switchTab('schedule');
+    }
+
+    // Auto-refresh schedule view every 20 seconds when on schedule tab
+    setInterval(() => {
+      if (currentActiveTab === 'schedule') {
+        loadScheduleCalendar();
+      }
+    }, 20000);
   </script>
 </body>
 </html>

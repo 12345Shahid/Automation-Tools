@@ -6,10 +6,11 @@ from typing import Any, Dict, Optional
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
-
 logger = logging.getLogger("ai_provider")
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+load_dotenv(BASE_DIR.parent / ".env")
+load_dotenv()
 CONFIG_FILE = BASE_DIR / "data" / "ai_provider_config.json"
 
 PROVIDERS = {
@@ -45,11 +46,11 @@ PROVIDERS = {
     "moonmath": {
         "name": "MoonMath Zro (Private Inference)",
         "base_url": "https://zro.moonmath.ai/v1",
-        "default_model": "deepseek-v4.1-flash",
+        "default_model": "deepseek-v4-flash-0731",
         "available_models": [
-            "deepseek-v4.1-flash",
             "deepseek-v4-flash-0731",
-            "glm-5.3-flash"
+            "deepseek-v4.1-flash",
+            "zro/deepseek-v4-flash-0731"
         ],
         "env_key": "MOONMATH_API_KEY",
         "docs_url": "https://zro.moonmath.ai",
@@ -218,9 +219,10 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
         headers["HTTP-Referer"] = "https://github.com/12345Shahid/Automation-Tools"
         headers["X-Title"] = "Outreach Automation Agent"
 
-    # Multi-model retry list if using Dahl
+    # Multi-model retry list if using Dahl (in live voice mode, try primary once before sticky MoonMath failover)
+    voice_mode = os.getenv("VOICE_CALL_MODE", "").strip() == "1"
     models_to_try = [model]
-    if provider_name == "dahl":
+    if provider_name == "dahl" and not (voice_mode and os.getenv("MOONMATH_API_KEY")):
         for fallback_m in ["deepseek-ai/DeepSeek-V4-Flash-0731", "zai-org/GLM-5.3-Flash", "MiniMaxAI/MiniMax-M2.7"]:
             if fallback_m not in models_to_try:
                 models_to_try.append(fallback_m)
@@ -237,8 +239,10 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
             url = f"{meta['base_url'].rstrip('/')}/chat/completions"
             headers["Authorization"] = f"Bearer {api_key}"
             models_to_try = [meta["default_model"]]
+            if override_provider == "moonmath":
+                models_to_try.append("deepseek-v4.1-flash")
 
-    req_timeout = 6 if provider_name in ("dahl", "moonmath") else 18
+    req_timeout = 8 if provider_name == "moonmath" else ((3.5 if voice_mode else 5) if provider_name == "dahl" else 18)
     last_error = None
     for attempt_model in models_to_try:
         payload = {
@@ -256,12 +260,14 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
                 choices = data.get("choices", [])
                 if choices and "message" in choices[0]:
                     msg = choices[0]["message"]
-                    content = msg.get("content", "").strip()
+                    content = (msg.get("content") or "").strip()
                     if content:
                         return content
-                    if msg.get("reasoning"):
-                        return msg["reasoning"].strip()
-                last_error = f"Unexpected response payload from {meta['name']}: {data}"
+                    reasoning = (msg.get("reasoning") or "").strip()
+                    if reasoning.startswith("{") and "reply_text" in reasoning:
+                        return reasoning
+                last_error = f"Empty or unparsable content from {meta['name']}: {data}"
+                continue
             elif resp.status_code == 429 or "concurrency" in resp.text:
                 logger.warning(f"Model {attempt_model} at concurrency limit, trying alternative model...")
                 continue
@@ -294,6 +300,8 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
                 mm_data = mm_resp.json()
                 mm_content = mm_data.get("choices", [{}])[0].get("message", {}).get("content", "").strip()
                 if mm_content:
+                    if voice_mode:
+                        os.environ["FAST_VOICE_LLM_PROVIDER"] = "moonmath"
                     return mm_content
         except Exception as e:
             logger.debug(f"MoonMath failover error: {e}")
@@ -314,7 +322,7 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
     raise RuntimeError(last_error or f"Failed to complete request via {meta['name']}")
 
 
-def test_provider_connection(provider: str, api_key: str, model: Optional[str] = None) -> Dict[str, Any]:
+def test_provider_connection(provider: str, api_key: str, model: Optional[str] = None, timeout: float = 15) -> Dict[str, Any]:
     """Test connection and return latency / verification status."""
     if provider == "offline":
         return {"status": "ok", "provider": "offline", "message": "Offline dynamic fallback is active. Zero API tokens required."}
@@ -343,7 +351,7 @@ def test_provider_connection(provider: str, api_key: str, model: Optional[str] =
     }
 
     models_to_test = [test_model]
-    if provider == "dahl":
+    if provider == "dahl" and timeout >= 10:
         for fallback_m in ["deepseek-ai/DeepSeek-V4-Flash-0731", "zai-org/GLM-5.3-Flash", "MiniMaxAI/MiniMax-M2.7"]:
             if fallback_m not in models_to_test:
                 models_to_test.append(fallback_m)
@@ -354,7 +362,7 @@ def test_provider_connection(provider: str, api_key: str, model: Optional[str] =
         try:
             import time
             start_t = time.time()
-            resp = requests.post(url, headers=headers, json=payload, timeout=15)
+            resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
             elapsed = round((time.time() - start_t) * 1000, 1)
 
             if resp.status_code == 200:

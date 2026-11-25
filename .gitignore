@@ -48,10 +48,14 @@ data/email_sent_history.json
 data/email_sent_history.json.*
 data/smtp_senders.json
 data/dahl_credentials.json
+data/email_schedule.json
+data/email_schedule.json.*
 
 # WhatsApp Browser Profile & Dumps
 **/whatsapp_browser_profile/
 whatsapp-caller/data/whatsapp_browser_profile/
+whatsapp-caller/data/call_recordings/
+whatsapp-caller/data/listen_state.json
 whatsapp-caller/data/*.png
 whatsapp-caller/data/*.wav
 whatsapp-caller/data/*.txt

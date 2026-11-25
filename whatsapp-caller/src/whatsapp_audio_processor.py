@@ -69,7 +69,7 @@ def transcribe_voice_message_bytes(audio_bytes: bytes) -> Optional[str]:
         return None
 
     rms = float(np.sqrt(np.mean(pcm ** 2)))
-    if rms < 0.012:
+    if rms < 0.015:
         logger.debug(f"Skipping ultra-quiet pulse before STT (RMS={rms:.4f})")
         return None
 
@@ -80,11 +80,16 @@ def transcribe_voice_message_bytes(audio_bytes: bytes) -> Optional[str]:
     try:
         segments, _ = model.transcribe(
             pcm,
-            beam_size=1,
+            beam_size=5,
             condition_on_previous_text=False,
-            initial_prompt="WhatsApp phone call: Hello, yes, continue saying, tell me how this works."
+            vad_filter=True,
         )
-        text = " ".join([s.text.strip() for s in segments]).strip()
+        valid_parts = [
+            s.text.strip()
+            for s in segments
+            if s.text and s.text.strip() and getattr(s, "no_speech_prob", 0.0) <= 0.65
+        ]
+        text = " ".join(valid_parts).strip()
 
         # Filter out trivial audio glitches or empty strings
         if len(text) < 2:
@@ -100,7 +105,7 @@ def transcribe_voice_message_bytes(audio_bytes: bytes) -> Optional[str]:
 def synthesize_speech_wav(
     text: str,
     voice: str = "en-US-JennyNeural",
-    rate: str = "+10%",
+    rate: str = "+12%",
     sample_rate: int = 16000
 ) -> Optional[str]:
     """
@@ -141,7 +146,12 @@ def synthesize_speech_wav(
             )
 
         # 2. Convert & master to telephony-matched 16kHz mono 16-bit PCM WAV
-        af_chain = "highpass=f=90,lowpass=f=7400,acompressor=threshold=-20dB:ratio=3.5:attack=5:release=60,volume=2.0,alimiter=limit=0.89"
+        af_chain = (
+            "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-45dB,"
+            "highpass=f=90,lowpass=f=7400,"
+            "acompressor=threshold=-22dB:ratio=4:attack=3:release=50:makeup=2dB,"
+            "volume=2.2,alimiter=limit=0.92"
+        )
         subprocess.run(
             ["ffmpeg", "-y", "-i", mp3_file, "-af", af_chain, "-ar", str(sample_rate), "-ac", "1", wav_file],
             check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL

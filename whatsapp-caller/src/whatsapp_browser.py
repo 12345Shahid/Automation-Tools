@@ -232,6 +232,9 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
                         node.port.postMessage = function(...args) {
                             const msg = args[0];
                             if ((msg && typeof msg === 'object' && msg.type === 'stop') || msg === 'stop') {
+                                if (window.__flushVadAudio) {
+                                    try { window.__flushVadAudio('worklet_stop'); } catch(err) {}
+                                }
                                 window.__voipCallEnded = true;
                                 window.__voipCallEndedAt = Date.now();
                                 window.__callEndedEvent = {
@@ -313,14 +316,23 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
     }
 
     // 5. Shared Sample-Level RMS VAD Graph Builder (Same-AudioContext when possible)
+    window.__vadFlushCallbacks = window.__vadFlushCallbacks || [];
+    window.__flushVadAudio = function(reason) {
+        const list = window.__vadFlushCallbacks || [];
+        for (const fn of list) {
+            try { fn(reason || 'manual_flush'); } catch(e) {}
+        }
+    };
+
     function attachVadProcessor(sourceNode, vadCtx, sourceTag) {
         const sr = vadCtx.sampleRate || 48000;
         const bufferSize = 4096;
         const processor = vadCtx.createScriptProcessor(bufferSize, 1, 1);
 
-        // ~500ms pre-roll blocks
+        // ~500ms pre-roll blocks, max 7.5s continuous utterance chunk before flush
         const preRollBlocks = Math.max(2, Math.round((0.5 * sr) / bufferSize));
         const minSpeechSamples = Math.round(0.35 * sr);
+        const maxSpeechSamples = Math.round(7.5 * sr);
         const preRollBuffer = [];
 
         let isSpeaking = false;
@@ -330,17 +342,41 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
         let dynamicNoiseFloor = 0.005;
         let strongSpeechFrames = 0;
 
+        function flushSpeech(reason) {
+            if (speechSamples.length > minSpeechSamples) {
+                const durationSec = (speechSamples.length / sr).toFixed(2);
+                console.log('[WhatsAppCallBridge] 🛑 Caller finished speaking (' + (reason || 'pause') + ')! Duration: ' + durationSec + 's');
+                try {
+                    const wavBuffer = encodeWav(speechSamples, sr);
+                    const wavB64 = arrayBufferToBase64(wavBuffer);
+                    console.log('[WhatsAppCallBridge] 🚀 Dispatching audio WAV (' + wavB64.length + ' bytes b64 @ ' + sr + 'Hz) to Python...');
+                    if (window.pythonBridgeCallerSpeech) {
+                        window.pythonBridgeCallerSpeech(wavB64);
+                    }
+                } catch(err) {
+                    console.error('[WhatsAppCallBridge] Error encoding WAV:', err);
+                }
+            }
+            speechSamples = [];
+            isSpeaking = false;
+            silenceStartTime = null;
+            strongSpeechFrames = 0;
+        }
+        window.__vadFlushCallbacks.push(flushSpeech);
+
         processor.onaudioprocess = function(e) {
             const inputData = e.inputBuffer.getChannelData(0);
 
-            // Gate speech capture until call is connected so dial/ringback tones never trigger Whisper
+            // Gate speech capture until call is connected; flush any captured speech on hangup/disconnect
             if (!window.__callConnected) {
-                if (isSpeaking) {
+                if (isSpeaking || speechSamples.length > minSpeechSamples) {
+                    flushSpeech('call_disconnected');
+                } else {
+                    speechSamples = [];
                     isSpeaking = false;
                     silenceStartTime = null;
-                    speechSamples = [];
+                    strongSpeechFrames = 0;
                 }
-                strongSpeechFrames = 0;
                 return;
             }
 
@@ -351,7 +387,10 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
             }
             const rms = Math.sqrt(sumSquares / inputData.length);
 
-            dynamicNoiseFloor = 0.95 * dynamicNoiseFloor + 0.05 * Math.min(rms, 0.05);
+            // Only adapt ambient floor when idle so loud caller speech never ratchets threshold up
+            if (!isSpeaking) {
+                dynamicNoiseFloor = 0.95 * dynamicNoiseFloor + 0.05 * Math.min(rms, 0.03);
+            }
             const speechThreshold = Math.max(0.025, dynamicNoiseFloor * 2.4);
 
             const now = Date.now();
@@ -388,6 +427,9 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
                 for (let i = 0; i < blockCopy.length; i++) {
                     speechSamples.push(blockCopy[i]);
                 }
+                if (speechSamples.length >= maxSpeechSamples) {
+                    flushSpeech('max_chunk');
+                }
             } else {
                 strongSpeechFrames = 0;
                 if (isSpeaking) {
@@ -397,26 +439,8 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
 
                     if (!silenceStartTime) {
                         silenceStartTime = now;
-                    } else if (now - silenceStartTime > 700) {
-                        isSpeaking = false;
-                        silenceStartTime = null;
-
-                        const durationSec = (speechSamples.length / sr).toFixed(2);
-                        console.log('[WhatsAppCallBridge] 🛑 Caller finished speaking! Duration: ' + durationSec + 's');
-
-                        if (speechSamples.length > minSpeechSamples) {
-                            try {
-                                const wavBuffer = encodeWav(speechSamples, sr);
-                                const wavB64 = arrayBufferToBase64(wavBuffer);
-                                console.log('[WhatsAppCallBridge] 🚀 Dispatching audio WAV (' + wavB64.length + ' bytes b64 @ ' + sr + 'Hz) to Python...');
-                                if (window.pythonBridgeCallerSpeech) {
-                                    window.pythonBridgeCallerSpeech(wavB64);
-                                }
-                            } catch(err) {
-                                console.error('[WhatsAppCallBridge] Error encoding WAV:', err);
-                            }
-                        }
-                        speechSamples = [];
+                    } else if (now - silenceStartTime > 520 || speechSamples.length >= maxSpeechSamples) {
+                        flushSpeech(speechSamples.length >= maxSpeechSamples ? 'max_chunk' : 'pause');
                     }
                 } else {
                     preRollBuffer.push(blockCopy);
@@ -490,9 +514,34 @@ class WhatsAppBrowser:
         self.is_logged_in = False
         self.on_caller_speech_callback = None
 
+    def _cleanup_stale_profile_lock(self):
+        """Removes orphaned Chrome Singleton* locks only if the locking PID is no longer alive."""
+        lock_path = Path(self.profile_dir) / "SingletonLock"
+        if not lock_path.is_symlink() and not lock_path.exists():
+            return
+        try:
+            target = os.readlink(lock_path) if lock_path.is_symlink() else ""
+            pid = int(target.rsplit("-", 1)[-1]) if "-" in target else None
+            if pid:
+                try:
+                    os.kill(pid, 0)
+                    return  # Locking Chrome process is still alive
+                except ProcessLookupError:
+                    pass
+                except PermissionError:
+                    return
+            for name in ("SingletonLock", "SingletonCookie", "SingletonSocket"):
+                p = Path(self.profile_dir) / name
+                if p.is_symlink() or p.exists():
+                    p.unlink(missing_ok=True)
+            logger.info("🧹 Cleared stale Chrome Singleton lock from prior exited session.")
+        except Exception as e:
+            logger.debug(f"Lock check skipped: {e}")
+
     def start(self):
         """Launches Playwright persistent browser context and navigates to WhatsApp Web."""
         logger.info(f"🌐 Launching Google Chrome with persistent profile at: {self.profile_dir}")
+        self._cleanup_stale_profile_lock()
         self.playwright = sync_playwright().start()
 
         launch_args = [
@@ -525,7 +574,11 @@ class WhatsAppBrowser:
         self.page.expose_function("pythonBridgeCallerSpeech", self._handle_caller_speech)
 
         logger.info("⏳ Navigating to https://web.whatsapp.com...")
-        self.page.goto("https://web.whatsapp.com", wait_until="domcontentloaded", timeout=60000)
+        try:
+            self.page.goto("https://web.whatsapp.com", wait_until="commit", timeout=45000)
+            self.page.wait_for_load_state("domcontentloaded", timeout=25000)
+        except Exception as nav_err:
+            logger.debug(f"Initial wait note on WhatsApp Web load: {nav_err}")
         if not self.headless:
             try:
                 self.page.bring_to_front()
@@ -802,69 +855,183 @@ class WhatsAppBrowser:
             return False
 
     def _get_message_input_locator(self):
-        """Locates the message typing area across WhatsApp Web DOM variations."""
+        """Locates the message typing area strictly inside the active chat footer (#main)."""
         return self.page.locator(
-            "footer div[contenteditable=\"true\"], "
-            "div[contenteditable=\"true\"][data-tab=\"10\"], "
-            "div[contenteditable=\"true\"][aria-placeholder*=\"message\" i], "
-            "div[data-testid=\"conversation-compose-box-input\"]"
+            "#main footer div[contenteditable=\"true\"][data-tab=\"10\"], "
+            "#main footer div[contenteditable=\"true\"][aria-placeholder*=\"message\" i], "
+            "#main footer div[contenteditable=\"true\"], "
+            "#main div[data-testid=\"conversation-compose-box-input\"]"
         ).first
 
     def send_text_message(self, message: str) -> bool:
-        """Types message with human-like keystroke delays and dispatches it."""
+        """Types message cleanly in the active chat composer with human pacing and verifies dispatch."""
+        if not message or not message.strip():
+            return False
         try:
             inp = self._get_message_input_locator()
+            inp.wait_for(state="visible", timeout=8000)
             inp.click()
-            time.sleep(0.5)
+            time.sleep(0.35)
 
             # Split message into lines to handle multi-line formatting with Shift+Enter
-            lines = message.split("\n")
+            lines = message.strip().split("\n")
             for idx, line in enumerate(lines):
                 if line:
-                    self.page.keyboard.type(line, delay=25)
+                    self.page.keyboard.type(line, delay=18)
                 if idx < len(lines) - 1:
                     self.page.keyboard.down("Shift")
                     self.page.keyboard.press("Enter")
                     self.page.keyboard.up("Shift")
-                    time.sleep(0.1)
+                    time.sleep(0.08)
 
-            time.sleep(0.8)
-            # Press enter to send
+            time.sleep(0.4)
             self.page.keyboard.press("Enter")
-            time.sleep(1.5)
+            time.sleep(0.6)
+
+            # Verify composer cleared; if not, click the Send button explicitly
+            try:
+                remaining = (inp.inner_text() or "").strip()
+                if remaining:
+                    send_btn = self.page.locator('#main footer button[aria-label="Send"], #main footer button:has(span[data-icon="send"])').first
+                    if send_btn.is_visible():
+                        send_btn.click()
+                        time.sleep(0.6)
+            except Exception:
+                pass
+
+            time.sleep(0.5)
             logger.info("📤 WhatsApp message dispatched.")
             return True
         except Exception as e:
             logger.error(f"Failed to send text message: {e}")
             return False
 
-    def get_conversation_history(self, max_messages: int = 10) -> List[Dict[str, Any]]:
+    def open_chat_by_id(self, chat_id: str, phone: str = "") -> bool:
+        """Switches instantaneously in-page to a chat via WAWebCmd (preserving JS bridge/session)."""
+        if not self.page:
+            return False
+        try:
+            switched = self.page.evaluate("""async ({ chatId }) => {
+                if (!window.require) return { ok: false, reason: 'no_require' };
+                try {
+                    const cc = window.require('WAWebChatCollection').ChatCollection;
+                    const cmd = window.require('WAWebCmd').Cmd;
+                    const chats = cc.getModelsArray();
+                    const chat = chats.find(c => (c.id?._serialized || String(c.id)) === chatId);
+                    if (!chat) return { ok: false, reason: 'chat_not_found' };
+                    if (!chat.active || !document.querySelector('#main footer div[contenteditable="true"]')) {
+                        if (typeof cmd.openChatBottom === 'function') {
+                            await cmd.openChatBottom({ chat });
+                        } else if (typeof cmd.openChatAt === 'function') {
+                            await cmd.openChatAt(chat);
+                        } else {
+                            return { ok: false, reason: 'no_cmd_open' };
+                        }
+                        await new Promise(r => setTimeout(r, 650));
+                    }
+                    try {
+                        if ((chat.unreadCount || 0) > 0 && typeof cmd.sendSeen === 'function') {
+                            await cmd.sendSeen(chat);
+                        }
+                    } catch(e) {}
+                    return { ok: true, msgs: chat.msgs?.getModelsArray?.().length || 0 };
+                } catch(e) {
+                    return { ok: false, reason: String(e) };
+                }
+            }""", {"chatId": chat_id})
+            if switched and switched.get("ok"):
+                try:
+                    self._get_message_input_locator().wait_for(state="visible", timeout=6000)
+                    return True
+                except Exception:
+                    pass
+        except Exception as e:
+            logger.debug(f"In-page open_chat_by_id error: {e}")
+
+        if phone:
+            return self.open_chat(phone)
+        return False
+
+    def get_conversation_history(self, max_messages: int = 16, chat_id: str = "") -> List[Dict[str, Any]]:
         """
-        Extracts recent conversation turns from the open chat pane.
-        Identifies text content, incoming vs outgoing, and voice note indicators.
+        Extracts recent chronological messages from WAWebChatCollection (with DOM fallback).
+        Distinguishes text, PTT voice notes, and audio files accurately by message ID.
         """
+        if not self.page:
+            return []
+        try:
+            internal_msgs = self.page.evaluate("""({ maxMessages, chatId }) => {
+                if (!window.require) return null;
+                try {
+                    const cc = window.require('WAWebChatCollection').ChatCollection;
+                    const models = cc.getModelsArray();
+                    const chat = chatId
+                        ? models.find(c => (c.id?._serialized || String(c.id)) === chatId)
+                        : models.find(c => c.active);
+                    if (!chat || !chat.msgs) return null;
+                    const msgs = chat.msgs.getModelsArray();
+                    const allowed = new Set(['chat', 'ptt', 'audio', 'image', 'video', 'document']);
+                    const out = [];
+                    for (const m of msgs) {
+                        if (!m || !allowed.has(m.type)) continue;
+                        if (m.type === 'revoked' || m.isRevoked) continue;
+                        const fromMe = !!(m.id && m.id.fromMe);
+                        const isVoice = (m.type === 'ptt' || m.type === 'audio');
+                        let text = '';
+                        if (typeof m.body === 'string' && m.body.trim()) {
+                            text = m.body.trim();
+                        } else if (typeof m.caption === 'string' && m.caption.trim()) {
+                            text = m.caption.trim();
+                        }
+                        if (!text && !isVoice && (m.type === 'image' || m.type === 'video' || m.type === 'document')) {
+                            text = '[Sent ' + m.type + ']';
+                        }
+                        if (!text && !isVoice) continue;
+                        const msgId = (m.id && (m.id.id || m.id.$1 || m.id._serialized)) || '';
+                        const serializedId = (m.id && (m.id.$1 || m.id._serialized || m.id.id)) || msgId;
+                        out.push({
+                            id: String(msgId),
+                            serialized_id: String(serializedId),
+                            sender: fromMe ? 'assistant' : 'lead',
+                            type: m.type,
+                            text: text,
+                            is_voice_note: isVoice,
+                            duration: m.duration ? Number(m.duration) || 0 : 0,
+                            timestamp: m.t ? Number(m.t) : 0,
+                        });
+                    }
+                    return out.slice(-maxMessages);
+                } catch(e) {
+                    return null;
+                }
+            }""", {"maxMessages": max_messages, "chatId": chat_id or ""})
+            if isinstance(internal_msgs, list):
+                return internal_msgs
+        except Exception as e:
+            logger.debug(f"Internal get_conversation_history error: {e}")
+
+        # DOM fallback
         try:
             eval_js = """
             (() => {
                 const results = [];
-                const rows = document.querySelectorAll('div[data-testid^="msg-container"], div.message-in, div.message-out');
-                
+                const rows = document.querySelectorAll('#main [data-id]');
                 rows.forEach(r => {
-                    const isOut = r.classList.contains('message-out') || r.querySelector('[data-testid="msg-check"]') !== null;
+                    const dataId = r.getAttribute('data-id') || '';
+                    const isOut = r.classList.contains('message-out') || dataId.startsWith('true_') || r.querySelector('[data-icon*="check"]') !== null;
                     const textEl = r.querySelector('.selectable-text, span[dir="ltr"], div.copyable-text');
                     const text = textEl ? textEl.innerText.trim() : '';
-                    
-                    // Check for audio / voice message element
-                    const hasAudio = r.querySelector('audio, [data-testid="audio-play"], span[data-icon="audio-play"]') !== null;
-                    const audioEl = r.querySelector('audio');
-                    const audioSrc = audioEl ? audioEl.src : '';
-                    
+                    const hasAudio = r.querySelector('audio, [data-testid="audio-play"], button[aria-label*="voice message" i], span[data-icon*="audio"]') !== null;
                     if (text || hasAudio) {
                         results.push({
-                            sender: isOut ? "assistant" : "lead",
+                            id: dataId,
+                            serialized_id: dataId,
+                            sender: isOut ? 'assistant' : 'lead',
+                            type: hasAudio ? 'ptt' : 'chat',
                             text: text,
                             is_voice_note: hasAudio,
-                            audio_src: audioSrc
+                            duration: 0,
+                            timestamp: 0,
                         });
                     }
                 });
@@ -877,49 +1044,92 @@ class WhatsAppBrowser:
             logger.debug(f"Error fetching conversation history: {e}")
             return []
 
-    def extract_latest_incoming_voice_note_bytes(self) -> Optional[bytes]:
+    def extract_voice_note_bytes_by_id(self, msg_id: str = "", chat_id: str = "") -> Optional[bytes]:
         """
-        Extracts the audio payload of the most recent incoming voice note in the open chat.
-        Downloads the media blob from the browser memory.
+        Downloads and decrypts an incoming WhatsApp PTT/audio voice note directly in browser
+        memory via WebCrypto HKDF-SHA256 + AES-256-CBC (zero UI audio playback side effects).
         """
+        if not self.page:
+            return None
         try:
-            extract_js = """
-            (async () => {
-                // Find latest incoming audio element in DOM
-                const inMessages = Array.from(document.querySelectorAll('div.message-in, div[data-testid*="msg-container"]'));
-                let latestAudio = null;
-                
-                for (let i = inMessages.length - 1; i >= 0; i--) {
-                    const r = inMessages[i];
-                    const aud = r.querySelector('audio');
-                    if (aud && aud.src) {
-                        latestAudio = aud;
-                        break;
-                    }
-                }
-                
-                if (!latestAudio) return null;
-                
+            b64_audio = self.page.evaluate("""async ({ msgId, chatId }) => {
+                if (!window.require) return null;
                 try {
-                    const resp = await fetch(latestAudio.src);
-                    const blob = await resp.blob();
-                    return new Promise((resolve) => {
-                        const reader = new FileReader();
-                        reader.onloadend = () => resolve(reader.result.split(',')[1]);
-                        reader.readAsDataURL(blob);
-                    });
+                    const cc = window.require('WAWebChatCollection').ChatCollection;
+                    const models = cc.getModelsArray();
+                    const chat = chatId
+                        ? models.find(c => (c.id?._serialized || String(c.id)) === chatId)
+                        : models.find(c => c.active);
+                    if (!chat || !chat.msgs) return null;
+                    const msgs = chat.msgs.getModelsArray();
+
+                    let target = null;
+                    if (msgId) {
+                        target = msgs.find(m => m && m.id && (m.id.id === msgId || m.id.$1 === msgId || m.id._serialized === msgId));
+                    }
+                    if (!target) {
+                        const candidates = msgs.filter(m => m && !m.id?.fromMe && (m.type === 'ptt' || m.type === 'audio'));
+                        target = candidates[candidates.length - 1] || null;
+                    }
+                    if (!target) return null;
+
+                    const e0 = target.mediaObject?.entries?.entries?.[0];
+                    const directPath = target.directPath || e0?.directPath || '';
+                    const deprecatedUrl = target.deprecatedMms3Url || e0?.deprecatedMms3Url || '';
+                    const mediaKey = target.mediaKey || (typeof e0?.getMediaKey === 'function' ? e0.getMediaKey() : e0?.mediaKey);
+                    if (!mediaKey || (!directPath && !deprecatedUrl)) return null;
+
+                    const fetchUrl = directPath ? ('https://mmg.whatsapp.net' + directPath) : deprecatedUrl;
+                    let resp = await fetch(fetchUrl);
+                    if (!resp.ok && deprecatedUrl && fetchUrl !== deprecatedUrl) {
+                        resp = await fetch(deprecatedUrl);
+                    }
+                    if (!resp.ok) return null;
+
+                    const encBuf = new Uint8Array(await resp.arrayBuffer());
+                    if (encBuf.length <= 16) return null;
+
+                    const mkBin = atob(mediaKey);
+                    const mkBytes = new Uint8Array(mkBin.length);
+                    for (let i = 0; i < mkBin.length; i++) mkBytes[i] = mkBin.charCodeAt(i);
+
+                    const baseKey = await crypto.subtle.importKey('raw', mkBytes, 'HKDF', false, ['deriveBits']);
+                    const info = new TextEncoder().encode('WhatsApp Audio Keys');
+                    const expanded = new Uint8Array(await crypto.subtle.deriveBits({
+                        name: 'HKDF',
+                        hash: 'SHA-256',
+                        salt: new Uint8Array(32),
+                        info
+                    }, baseKey, 112 * 8));
+
+                    const iv = expanded.slice(0, 16);
+                    const cipherKey = expanded.slice(16, 48);
+                    const ciphertext = encBuf.slice(0, encBuf.length - 10);
+                    const aesKey = await crypto.subtle.importKey('raw', cipherKey, { name: 'AES-CBC' }, false, ['decrypt']);
+                    const decAb = await crypto.subtle.decrypt({ name: 'AES-CBC', iv }, aesKey, ciphertext);
+
+                    const u8 = new Uint8Array(decAb);
+                    let bin = '';
+                    const chunk = 0x8000;
+                    for (let i = 0; i < u8.length; i += chunk) {
+                        bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+                    }
+                    return btoa(bin);
                 } catch(e) {
+                    console.error('[WhatsAppCallBridge] PTT decrypt error:', e);
                     return null;
                 }
-            })()
-            """
-            base64_audio = self.page.evaluate(extract_js)
-            if base64_audio:
-                return base64.b64decode(base64_audio)
+            }""", {"msgId": msg_id or "", "chatId": chat_id or ""})
+            if b64_audio:
+                return base64.b64decode(b64_audio)
             return None
         except Exception as e:
             logger.error(f"Error extracting voice note audio: {e}")
             return None
+
+    def extract_latest_incoming_voice_note_bytes(self) -> Optional[bytes]:
+        """Extracts decrypted audio payload of the latest incoming voice note in the active chat."""
+        return self.extract_voice_note_bytes_by_id()
 
     def click_voice_call_button(self) -> bool:
         """
@@ -1019,13 +1229,142 @@ class WhatsAppBrowser:
                 continue
         return False
 
+    def get_dm_chats_snapshot(self) -> List[Dict[str, Any]]:
+        """
+        Scans all 1-on-1 DM chats via WAWebChatCollection (filtering out groups, channels,
+        broadcasts, official system notices, and self-chat), resolving real phone numbers
+        and live unread / active / typing presence state.
+        """
+        if not self.page:
+            return []
+        try:
+            chats = self.page.evaluate("""() => {
+                if (!window.require) return null;
+                try {
+                    const cc = window.require('WAWebChatCollection').ChatCollection;
+                    const apiContact = window.require('WAWebApiContact');
+                    let meLid = null;
+                    let mePn = null;
+                    try {
+                        const meMod = window.require('WAWebUserPrefsMeUser');
+                        meLid = meMod.getMaybeMeLidUser?.()?._serialized || null;
+                        mePn = meMod.getMaybeMeUser?.()?._serialized || null;
+                    } catch(e) {}
+
+                    const allowedMsgTypes = new Set(['chat', 'ptt', 'audio', 'image', 'video', 'document']);
+                    const results = [];
+                    for (const c of cc.getModelsArray()) {
+                        const id = (c.id && (c.id._serialized || String(c.id))) || '';
+                        if (!id) continue;
+                        if (c.isGroup || c.isNewsletter || c.isPSA) continue;
+                        if (id.endsWith('@g.us') || id.endsWith('@newsletter') || id.endsWith('@broadcast')) continue;
+                        if (id === '0@c.us' || id === 'status@broadcast') continue;
+                        if ((meLid && id === meLid) || (mePn && id === mePn)) continue;
+
+                        let resolvedPn = null;
+                        try {
+                            resolvedPn = apiContact?.getPhoneNumber?.(c.id)?._serialized || null;
+                        } catch(e) {}
+                        if (!resolvedPn && c.contact?.phoneNumber?.user) {
+                            resolvedPn = c.contact.phoneNumber.user + '@c.us';
+                        }
+                        const rawPhone = (resolvedPn || id).split('@')[0];
+                        const cleanPhone = rawPhone.replace(/\\D/g, '');
+                        const title = (c.formattedTitle || c.name || cleanPhone || id).trim();
+
+                        let latestMsgId = '';
+                        let latestFromMe = false;
+                        let latestMsgT = Number(c.t || 0);
+                        let latestMsgType = '';
+                        const msgs = c.msgs?.getModelsArray?.() || [];
+                        for (let i = msgs.length - 1; i >= 0; i--) {
+                            const m = msgs[i];
+                            if (!m || !allowedMsgTypes.has(m.type) || m.isRevoked) continue;
+                            latestMsgId = String((m.id && (m.id.id || m.id.$1 || m.id._serialized)) || '');
+                            latestFromMe = !!(m.id && m.id.fromMe);
+                            latestMsgT = Number(m.t || latestMsgT || 0);
+                            latestMsgType = m.type || '';
+                            break;
+                        }
+
+                        const presenceType = c.presence?.chatstate?.type || null;
+                        results.push({
+                            chat_id: id,
+                            phone: cleanPhone,
+                            title: title,
+                            unread_count: Number(c.unreadCount || 0),
+                            active: !!c.active,
+                            last_msg_t: latestMsgT,
+                            latest_msg_id: latestMsgId,
+                            latest_from_me: latestFromMe,
+                            latest_msg_type: latestMsgType,
+                            presence_type: presenceType,
+                            is_typing_or_recording: (presenceType === 'composing' || presenceType === 'recording_audio'),
+                        });
+                    }
+                    results.sort((a, b) => (b.last_msg_t || 0) - (a.last_msg_t || 0));
+                    return results;
+                } catch(e) {
+                    return null;
+                }
+            }""")
+            if isinstance(chats, list):
+                return chats
+        except Exception as e:
+            logger.debug(f"Internal get_dm_chats_snapshot error: {e}")
+
+        # DOM fallback
+        return [
+            {
+                "chat_id": item.get("title", ""),
+                "phone": "",
+                "title": item.get("title", ""),
+                "unread_count": 1,
+                "active": False,
+                "last_msg_t": 0,
+                "latest_msg_id": "",
+                "latest_from_me": False,
+                "latest_msg_type": "",
+                "presence_type": None,
+                "is_typing_or_recording": False,
+            }
+            for item in self.get_unread_conversations()
+        ]
+
     def get_unread_conversations(self) -> List[Dict[str, str]]:
-        """Scans the left chat sidebar for incoming unread messages."""
+        """Scans DM chats for incoming unread messages (internal WAWebChatCollection + DOM fallback)."""
+        try:
+            internal = self.page.evaluate("""() => {
+                if (!window.require) return null;
+                try {
+                    const cc = window.require('WAWebChatCollection').ChatCollection;
+                    const out = [];
+                    for (const c of cc.getModelsArray()) {
+                        const id = (c.id && (c.id._serialized || String(c.id))) || '';
+                        if (!id || c.isGroup || c.isNewsletter || c.isPSA || id.endsWith('@g.us') || id === '0@c.us') continue;
+                        if ((c.unreadCount || 0) > 0) {
+                            out.push({
+                                title: (c.formattedTitle || c.name || id).trim(),
+                                unread_count: String(c.unreadCount),
+                                chat_id: id,
+                            });
+                        }
+                    }
+                    return out;
+                } catch(e) {
+                    return null;
+                }
+            }""")
+            if isinstance(internal, list):
+                return internal
+        except Exception:
+            pass
+
         try:
             eval_js = """
             (() => {
                 const results = [];
-                const chatItems = document.querySelectorAll('div[data-testid="cell-frame-container"], div[role="listitem"]');
+                const chatItems = document.querySelectorAll('div[data-testid="cell-frame-container"], div[role="listitem"], div[role="row"]');
                 chatItems.forEach(item => {
                     const badge = item.querySelector('span[aria-label*="unread" i], span.unread');
                     const titleEl = item.querySelector('span[title], div[data-testid="cell-frame-title"] span');

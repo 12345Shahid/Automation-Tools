@@ -1,11 +1,11 @@
 {
   "8801917427815": {
     "phone": "8801917427815",
-    "company_name": "Tech Team",
+    "company_name": "+880 1917-427815",
     "contact_name": "Shahid",
-    "status": "called_unanswered",
+    "status": "in_conversation",
     "created_at": "2026-11-17T09:54:25.429955",
-    "last_interaction_at": "2026-11-17T16:51:20.155079",
+    "last_interaction_at": "2026-11-25T11:26:20.676517",
     "history": [
       {
         "id": "call_1794887665",
@@ -186,6 +186,69 @@
         "type": "text",
         "text": "Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!",
         "summary": "[OUTBOUND TEXT] Hi! Sarah here from Digital Growth Partners following up on our call just now. We help local businesses scale client acquisition and automate lead follow-ups with AI. Feel free to reply here if you have any questions or want to check out a quick demo!"
+      },
+      {
+        "id": "msg_1795584304_inbound",
+        "timestamp": "2026-11-25T11:25:04.736028",
+        "channel": "whatsapp_line_1",
+        "direction": "inbound",
+        "type": "text",
+        "text": "It just called me and I kept saying hello hello and it was showing reconnecting and overall fully silent and then cut",
+        "summary": "[INBOUND TEXT] It just called me and I kept saying hello hello and it was showing reconnecting and overall fully silent and then cut"
+      },
+      {
+        "id": "msg_1795584304_inbound",
+        "timestamp": "2026-11-25T11:25:04.737765",
+        "channel": "whatsapp_line_1",
+        "direction": "inbound",
+        "type": "text",
+        "text": "Hi",
+        "summary": "[INBOUND TEXT] Hi"
+      },
+      {
+        "id": "msg_1795584316_outbound",
+        "timestamp": "2026-11-25T11:25:16.065335",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hey! So sorry about that — that call was glitchy on our end and you got total silence, not fair to you. I've paused the calling for now, so happy to just keep things here in text. How's your week going?",
+        "summary": "[OUTBOUND TEXT] Hey! So sorry about that — that call was glitchy on our end and you got total silence, not fair to you. I've paused the calling for now, so happy to just keep things here in text. How's your week going?"
+      },
+      {
+        "id": "msg_1795584333_inbound",
+        "timestamp": "2026-11-25T11:25:33.386797",
+        "channel": "whatsapp_line_1",
+        "direction": "inbound",
+        "type": "text",
+        "text": "It's quite good and who are you",
+        "summary": "[INBOUND TEXT] It's quite good and who are you"
+      },
+      {
+        "id": "msg_1795584346_outbound",
+        "timestamp": "2026-11-25T11:25:46.143359",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "I'm Sarah from Digital Growth Partners — sorry for the confusion, I know I've been popping up in your chats a bit randomly! We build AI assistants that answer calls and WhatsApp messages for businesses so leads don't slip through. What kind of work do you do?",
+        "summary": "[OUTBOUND TEXT] I'm Sarah from Digital Growth Partners — sorry for the confusion, I know I've been popping up in your chats a bit randomly! We build AI assistants that answer calls and WhatsApp messages for businesses so leads don't slip through. What kind of work do you do?"
+      },
+      {
+        "id": "msg_1795584366_inbound",
+        "timestamp": "2026-11-25T11:26:06.155971",
+        "channel": "whatsapp_line_1",
+        "direction": "inbound",
+        "type": "voice_note",
+        "text": "Hey, I'm a roofer and how can I help you or how can you help me?",
+        "summary": "[INBOUND VOICE_NOTE] Hey, I'm a roofer and how can I help you or how can you help me?"
+      },
+      {
+        "id": "msg_1795584380_outbound",
+        "timestamp": "2026-11-25T11:26:20.676517",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "A roofer, perfect — that's exactly the kind of business this helps with, since missed calls usually mean lost jobs. We can set up an AI assistant that answers your calls and WhatsApps 24/7, qualifies the job, and books it straight into your calendar. Want me to send a quick 2-minute demo so you can see how it'd look for your business?",
+        "summary": "[OUTBOUND TEXT] A roofer, perfect — that's exactly the kind of business this helps with, since missed calls usually mean lost jobs. We can set up an AI assistant that answers your calls and WhatsApps 24/7, qualifies the job, and books it straight into your calendar. Want me to send a quick 2-minute demo so you can see how it'd look for your business?"
       }
     ]
   },
@@ -212,8 +275,8 @@
         "channel": "whatsapp_line_1",
         "direction": "outbound",
         "type": "text",
-        "text": "That was me trying to reach you just now \u2014 sorry you got stuck with a silent, reconnecting call, that\u2019s frustrating. Sounds like the connection dropped on my end, but I\u2019m glad you messaged; happy to continue here or try again whenever works better for you.",
-        "summary": "[OUTBOUND TEXT] That was me trying to reach you just now \u2014 sorry you got stuck with a silent, reconnecting call, that\u2019s frustrating. Sounds like the connection dropped on my end, but I\u2019m glad you messaged; happy to continue here or try again whenever works better for you."
+        "text": "That was me trying to reach you just now — sorry you got stuck with a silent, reconnecting call, that’s frustrating. Sounds like the connection dropped on my end, but I’m glad you messaged; happy to continue here or try again whenever works better for you.",
+        "summary": "[OUTBOUND TEXT] That was me trying to reach you just now — sorry you got stuck with a silent, reconnecting call, that’s frustrating. Sounds like the connection dropped on my end, but I’m glad you messaged; happy to continue here or try again whenever works better for you."
       }
     ]
   }

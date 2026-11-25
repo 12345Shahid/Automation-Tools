@@ -27,6 +27,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.on_event("startup")
+def startup_event():
+    try:
+        from src.email_scheduler import scheduler
+        scheduler.start()
+    except Exception as e:
+        print(f"Failed to start scheduler on startup: {e}")
+
+@app.on_event("shutdown")
+def shutdown_event():
+    try:
+        from src.email_scheduler import scheduler
+        scheduler.stop()
+    except Exception:
+        pass
+
 @app.get("/")
 def root_redirect():
     return RedirectResponse(url="/autopilot")
@@ -525,6 +541,119 @@ def api_autopilot_history():
         except Exception:
             return []
     return []
+
+class ScheduleCreateRequest(BaseModel):
+    title: Optional[str] = None
+    date: Optional[str] = None
+    day_index: Optional[int] = None
+    time: Optional[str] = "09:30"
+    type: Optional[str] = "autonomous"
+    prompt: Optional[str] = ""
+    recipients: Optional[List[Dict[str, Any]]] = None
+    subject: Optional[str] = ""
+    body: Optional[str] = ""
+    campaign_type: Optional[str] = "contractor"
+    target_count: Optional[int] = 10
+    daily_limit: Optional[int] = 35
+    preferred_sender: Optional[str] = None
+    test_recipient: Optional[str] = None
+
+class ScheduleUpdateRequest(BaseModel):
+    title: Optional[str] = None
+    date: Optional[str] = None
+    time: Optional[str] = None
+    prompt: Optional[str] = None
+    recipients: Optional[List[Dict[str, Any]]] = None
+    subject: Optional[str] = None
+    body: Optional[str] = None
+    campaign_type: Optional[str] = None
+    target_count: Optional[int] = None
+    preferred_sender: Optional[str] = None
+    test_recipient: Optional[str] = None
+    status: Optional[str] = None
+    paused: Optional[bool] = None
+
+class ScheduleToggleEngineRequest(BaseModel):
+    enabled: bool
+
+@app.get("/api/schedule/calendar")
+def api_schedule_calendar():
+    from src.email_scheduler import scheduler
+    try:
+        cal = scheduler.get_7_day_calendar()
+        status = scheduler.get_status()
+        return {"calendar": cal, "status": status}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/api/schedule/status")
+def api_schedule_status():
+    from src.email_scheduler import scheduler
+    return scheduler.get_status()
+
+@app.post("/api/schedule/create")
+def api_schedule_create(req: ScheduleCreateRequest):
+    from src.email_scheduler import scheduler
+    try:
+        task = scheduler.create_task(req.dict())
+        return {"success": True, "task": task}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.put("/api/schedule/{task_id}")
+def api_schedule_update(task_id: str, req: ScheduleUpdateRequest):
+    from src.email_scheduler import scheduler
+    try:
+        # Filter non-None fields
+        updates = {k: v for k, v in req.dict().items() if v is not None}
+        task = scheduler.update_task(task_id, updates)
+        if not task:
+            raise HTTPException(status_code=404, detail="Task not found")
+        return {"success": True, "task": task}
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.delete("/api/schedule/{task_id}")
+def api_schedule_delete(task_id: str):
+    from src.email_scheduler import scheduler
+    ok = scheduler.delete_task(task_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return {"success": True, "deleted": task_id}
+
+@app.post("/api/schedule/{task_id}/toggle")
+def api_schedule_toggle(task_id: str):
+    from src.email_scheduler import scheduler
+    task = scheduler.toggle_pause_task(task_id)
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return {"success": True, "task": task}
+
+@app.post("/api/schedule/{task_id}/run-now")
+def api_schedule_run_now(task_id: str):
+    from src.email_scheduler import scheduler
+    import threading
+    # Fire in background thread so API responds immediately
+    threading.Thread(
+        target=scheduler.execute_task,
+        args=(task_id,),
+        kwargs={"force": True},
+        daemon=True
+    ).start()
+    return {"success": True, "message": f"Execution started for task {task_id}"}
+
+@app.get("/api/schedule/logs")
+def api_schedule_logs(limit: int = 50):
+    from src.email_scheduler import scheduler
+    return scheduler.get_logs(limit=limit)
+
+@app.post("/api/schedule/toggle-engine")
+def api_schedule_toggle_engine(req: ScheduleToggleEngineRequest):
+    from src.email_scheduler import scheduler
+    new_state = scheduler.set_enabled(req.enabled)
+    return {"success": True, "enabled": new_state}
 
 if __name__ == "__main__":
     import uvicorn
