@@ -31,6 +31,12 @@ env/
 .env
 .env.local
 .env.*.local
+art-engine/.env
+art-engine/.env.local
+art-engine/output/
+art-engine/logs/*.log
+art-engine/logs/niche_history.json
+art-engine/logs/job_history.json
 *.secret
 *.pem
 *.key
@@ -47,6 +53,7 @@ content_engine/outputs/work_*
 data/email_sent_history.json
 data/email_sent_history.json.*
 data/smtp_senders.json
+data/smtp_senders*.json
 data/dahl_credentials.json
 data/email_schedule.json
 data/email_schedule.json.*
@@ -56,6 +63,7 @@ data/email_schedule.json.*
 whatsapp-caller/data/whatsapp_browser_profile/
 whatsapp-caller/data/call_recordings/
 whatsapp-caller/data/listen_state.json
+whatsapp-caller/data/*.db*
 whatsapp-caller/data/*.png
 whatsapp-caller/data/*.wav
 whatsapp-caller/data/*.txt

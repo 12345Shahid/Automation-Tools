@@ -1,0 +1,66 @@
+{
+  "daily_count": 5,
+  "max_qc_retries": 3,
+  "min_qc_score": 7,
+  "default_orientation": "portrait",
+  "image_generation": {
+    "primary_provider": "auto",
+    "replicate_model": "black-forest-labs/flux-schnell",
+    "pollinations_model": "flux",
+    "pollinations_cooldown_seconds": 46,
+    "timeout_seconds": 75,
+    "raw_width_portrait": 1024,
+    "raw_height_portrait": 1280,
+    "raw_width_landscape": 1280,
+    "raw_height_landscape": 1024
+  },
+  "upscaling": {
+    "backend": "auto",
+    "apply_canvas_texture": false,
+    "jpeg_quality": 95,
+    "dpi": 300
+  },
+  "seo": {
+    "tag_generative_ai": true,
+    "max_title_length": 140,
+    "keyword_count": 50
+  },
+  "platforms": {
+    "adobe_stock": true,
+    "freepik": true,
+    "creative_fabrica": true,
+    "design_bundles": true
+  },
+  "niche_pool": [
+    "Misty Countryside",
+    "Vintage Christmas",
+    "Japanese Zen Garden",
+    "Boho Wildflowers",
+    "Abstract Gold Geometric",
+    "Coastal Seascape",
+    "Autumn Forest Path",
+    "Nordic Minimalist",
+    "Victorian Botanical",
+    "Celestial Moon Phase",
+    "Desert Landscape",
+    "Mountain at Sunrise",
+    "Tropical Palm Leaf",
+    "Vintage World Map",
+    "Abstract Fluid Art",
+    "Cherry Blossom",
+    "Scandinavian Folk Art",
+    "Farmhouse Rooster",
+    "Rustic Barn Scene",
+    "Art Deco Architecture",
+    "Watercolor Butterfly",
+    "Vintage Mushroom Illustration",
+    "Retro Typewriter",
+    "Geometric Wildlife Portrait",
+    "Underwater Coral Reef",
+    "Night Sky Milky Way",
+    "French Countryside Lavender",
+    "Antique Botanical Fern",
+    "Peony Floral Study",
+    "Impressionist Paris Street"
+  ]
+}

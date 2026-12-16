@@ -1,8 +1,8 @@
 """
 Ad Pitch & Outreach Synthesis Module
-Generates high-converting, personalized cold email and WhatsApp messages.
-Implements the proven 'Free First UGC Video Offer' (Diptimai Sahoo Playbook)
-specifically tailored to e-commerce & DTC brands running active Meta ads.
+Generates high-converting, personalized cold email and WhatsApp/Instagram messages.
+Implements the exact 'Free First UGC Video Offer' (Diptimai Sahoo Playbook)
+with the user's active Google Drive portfolio folder.
 """
 
 import json
@@ -20,7 +20,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 logger = logging.getLogger("ad_outreach_generator")
 
-DEFAULT_PORTFOLIO_URL = "https://drive.google.com/drive/folders/1ugc-portfolio-samples"
+DEFAULT_PORTFOLIO_URL = "https://drive.google.com/drive/folders/1rMVB4Kl3ezgsrIUoAt7JjZQDHTnpveVA?usp=drive_link"
 
 
 def generate_free_ugc_pitch(
@@ -29,84 +29,53 @@ def generate_free_ugc_pitch(
     portfolio_url: str = DEFAULT_PORTFOLIO_URL
 ) -> Dict[str, Any]:
     """
-    Synthesizes the 'Free First UGC Video' pitch based on Diptimai Sahoo's $900/72h challenge.
+    Synthesizes the exact Diptimai Sahoo 'Free First UGC Video' pitch with the verified Drive portfolio link.
     """
     company = firmographics.get("company_name") or ad.get("page_name") or "your brand"
-    product = ad.get("product_name") or f"{company} product"
+    product = ad.get("product_name") or f"{company} products"
     contact = firmographics.get("primary_contact", {})
     
-    first_name = "there"
+    first_name = "Team"
     if contact.get("name"):
         parts = contact["name"].split()
         if parts:
             first_name = parts[0]
             
-    media_type = ad.get("media_type", "IMAGE")
-    ad_id = ad.get("ad_id", "")
+    sender_name = os.getenv("SENDER_NAME", "Shahid Hasan")
 
-    # Template version (100% reliable fallback)
-    default_email_subject = f"Quick video idea for {company}'s {product}"
-    default_email_body = f"""Hi {first_name},
+    # The exact Diptimai Sahoo high-converting email template
+    subject_line = f"Quick video idea for {company}'s {product}"
+    email_body = f"""Hi {company} Team,
 
-Came across your active Facebook ad for the {product} (ID: {ad_id}) and really loved the product presentation.
+We create AI-powered UGC video ads that help brands showcase their products through engaging, realistic content.
 
-Noticed you are currently running {media_type.lower()} creatives. For e-commerce brands, high-energy UGC (User Generated Content) video ads consistently deliver 2.5x higher click-through rates and significantly cheaper customer acquisition costs.
-
-We specialize in producing high-converting 15-30s product UGC video ads. Here is a quick folder of our recent portfolio samples:
+Here's a sample of our work:
 👉 {portfolio_url}
 
-We would love to create 1 custom product UGC video for {company} completely for FREE. 
+We'd love to create one AI UGC video for your brand completely free. If you like the final result, you can pay for it — no upfront commitment.
 
-If you love the quality, we can discuss ongoing packages. If not, you keep the video with zero strings attached.
+Would you be open to trying this for your brand?
 
-Would it be okay if I put together a quick draft concept for {company} this week?
+Looking forward to hearing from you!
 
-Best,
-Shahid"""
+Best regards,
+{sender_name}
+AI UGC Video Creator"""
 
-    default_whatsapp = f"Hey {first_name}, loved your active {company} ad on Meta! We specialize in high-converting product UGC video ads and would love to make 1 custom 15s UGC video for {company} completely for FREE (portfolio: {portfolio_url}). Mind if I send over a quick draft?"
+    # The exact Diptimai Sahoo Instagram DM template
+    instagram_message = f"""Hey! 👋 We create AI-powered UGC ads for brands to showcase their products through engaging, realistic videos.
 
-    sender_name = os.getenv("SENDER_NAME", "Shahid Hasan")
-    # Use LLM for enhanced organic flow
-    prompt = f"""You are a high-converting B2B outreach specialist offering AI UGC Product Video Ads to e-commerce brands.
-Sender Name: {sender_name}
+Here’s a sample of our work: {portfolio_url}
 
-Write a personalized 'Free First Video' cold email and a 2-sentence WhatsApp message to:
-- Brand Name: {company}
-- Product Featured: {product}
-- Recipient Name: {first_name}
-- Live Ad Format: {media_type}
-- Portfolio Link: {portfolio_url}
-- Sign Off Name: {sender_name}
+We’d love to create one video for your brand for FREE. If you like the final result, you can pay us for it — no upfront commitment!
 
-Core Offer:
-We will make 1 custom UGC product video for them 100% for FREE. If they love it, we can discuss ongoing monthly packages. If not, they keep the free video with zero obligation.
-
-Format strictly as JSON:
-{{
-  "subject_line": "Quick video idea for {company}'s {product}",
-  "cold_email_body": "<complete email text with linebreaks, signed with {sender_name}>",
-  "whatsapp_message": "<complete 2-sentence WhatsApp message>"
-}}
-JSON ONLY:"""
-
-    try:
-        raw = call_active_llm(prompt)
-        m = re.search(r"\{.*\}", raw, re.DOTALL)
-        if m:
-            data = json.loads(m.group(0))
-            return {
-                "subject_line": data.get("subject_line", default_email_subject),
-                "cold_email_body": data.get("cold_email_body", default_email_body),
-                "whatsapp_message": data.get("whatsapp_message", default_whatsapp)
-            }
-    except Exception as e:
-        logger.debug(f"LLM pitch generation fallback: {e}")
+Would you be open to trying one? 😊"""
 
     return {
-        "subject_line": default_email_subject,
-        "cold_email_body": default_email_body,
-        "whatsapp_message": default_whatsapp
+        "subject_line": subject_line,
+        "cold_email_body": email_body,
+        "instagram_message": instagram_message,
+        "whatsapp_message": instagram_message
     }
 
 
@@ -124,3 +93,4 @@ if __name__ == "__main__":
     res = generate_free_ugc_pitch(sample_ad, sample_firmo)
     print("Subject:", res["subject_line"])
     print("\nBody:\n", res["cold_email_body"])
+    print("\nInstagram DM:\n", res["instagram_message"])

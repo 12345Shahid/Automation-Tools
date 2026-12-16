@@ -1,0 +1,132 @@
+{
+  "living_room": {
+    "filename": "frame_living_room.png",
+    "corners": [
+      [
+        625,
+        235
+      ],
+      [
+        1175,
+        235
+      ],
+      [
+        1175,
+        995
+      ],
+      [
+        625,
+        995
+      ]
+    ],
+    "art_size": [
+      550,
+      760
+    ],
+    "aspect_ratio": 0.7237
+  },
+  "bedroom": {
+    "filename": "frame_bedroom.png",
+    "corners": [
+      [
+        627,
+        237
+      ],
+      [
+        1173,
+        237
+      ],
+      [
+        1173,
+        983
+      ],
+      [
+        627,
+        983
+      ]
+    ],
+    "art_size": [
+      546,
+      746
+    ],
+    "aspect_ratio": 0.7319
+  },
+  "office": {
+    "filename": "frame_office.png",
+    "corners": [
+      [
+        643,
+        228
+      ],
+      [
+        1157,
+        228
+      ],
+      [
+        1157,
+        987
+      ],
+      [
+        643,
+        987
+      ]
+    ],
+    "art_size": [
+      514,
+      759
+    ],
+    "aspect_ratio": 0.6772
+  },
+  "hallway": {
+    "filename": "frame_hallway.png",
+    "corners": [
+      [
+        642,
+        227
+      ],
+      [
+        1158,
+        227
+      ],
+      [
+        1158,
+        963
+      ],
+      [
+        642,
+        963
+      ]
+    ],
+    "art_size": [
+      516,
+      736
+    ],
+    "aspect_ratio": 0.7011
+  },
+  "gallery_wall": {
+    "filename": "frame_gallery_wall.png",
+    "corners": [
+      [
+        623,
+        233
+      ],
+      [
+        1177,
+        233
+      ],
+      [
+        1177,
+        987
+      ],
+      [
+        623,
+        987
+      ]
+    ],
+    "art_size": [
+      554,
+      754
+    ],
+    "aspect_ratio": 0.7347
+  }
+}

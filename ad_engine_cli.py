@@ -34,7 +34,7 @@ def run_pipeline(
     media_type: str = "ALL",
     min_days: int = 0,
     limit: int = 5,
-    portfolio_url: str = "https://drive.google.com/drive/folders/1ugc-portfolio-samples",
+    portfolio_url: str = "https://drive.google.com/drive/folders/1rMVB4Kl3ezgsrIUoAt7JjZQDHTnpveVA?usp=drive_link",
     headless: bool = True
 ):
     print("=" * 80)
@@ -147,7 +147,7 @@ if __name__ == "__main__":
     parser.add_argument("--media-type", "-m", type=str, default="IMAGE", choices=["ALL", "IMAGE", "VIDEO"], help="Filter (IMAGE is ideal for pitching video upgrades)")
     parser.add_argument("--min-days", "-d", type=int, default=0, help="Min days active")
     parser.add_argument("--limit", "-l", type=int, default=3, help="Number of prospects to find")
-    parser.add_argument("--portfolio", "-p", type=str, default="https://drive.google.com/drive/folders/1ugc-portfolio-samples", help="Your public Google Drive portfolio link")
+    parser.add_argument("--portfolio", "-p", type=str, default="https://drive.google.com/drive/folders/1rMVB4Kl3ezgsrIUoAt7JjZQDHTnpveVA?usp=drive_link", help="Your public Google Drive portfolio link")
     parser.add_argument("--headed", action="store_true", help="Run browser visibly")
 
     args = parser.parse_args()

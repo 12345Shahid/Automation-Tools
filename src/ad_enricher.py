@@ -19,8 +19,112 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from src.email_verifier import verify_email
+
 load_dotenv()
 logger = logging.getLogger("ad_enricher")
+
+
+def classify_schedule(country: Optional[str], state: Optional[str], city: Optional[str], raw_address: Optional[str], domain: Optional[str]) -> Dict[str, Any]:
+    """
+    Classifies company location into an actionable sending timezone & scheduling slot.
+    Calculates recipient local time and optimal dispatch window in Bangladesh Time (BST, UTC+6).
+    """
+    country_str = (country or "").strip().upper()
+    state_str = (state or "").strip().upper()
+    city_str = (city or "").strip().upper()
+    raw_str = (raw_address or "").strip().upper()
+    domain_str = (domain or "").strip().lower()
+
+    # 1. UK / Europe
+    if any(c in country_str for c in ["UNITED KINGDOM", "UK", "ENGLAND", "GREAT BRITAIN", "IRELAND", "GERMANY", "FRANCE", "NETHERLANDS", "SWEDEN", "SPAIN", "ITALY"]) or domain_str.endswith((".uk", ".co.uk", ".de", ".fr", ".ie")):
+        return {
+            "region_slot": "Slot 1: UK / Europe (Prime Afternoon Window)",
+            "timezone": "Europe/London (GMT/CET)",
+            "local_window": "09:00 AM – 12:00 PM Local",
+            "optimal_bst_window": "03:00 PM – 06:30 PM BST (Current window)",
+            "slot_id": "UK_EUROPE",
+            "sort_order": 1
+        }
+
+    # 2. Canada
+    if country_str in ["CANADA", "CA"] or domain_str.endswith(".ca"):
+        if any(p in state_str or p in raw_str for p in ["BC", "BRITISH COLUMBIA", "VANCOUVER"]):
+            return {
+                "region_slot": "Slot 5: US & Canada Pacific (Late Night Window)",
+                "timezone": "America/Vancouver (PST)",
+                "local_window": "09:00 AM – 11:30 AM PST",
+                "optimal_bst_window": "11:00 PM – 01:30 AM BST (Tonight)",
+                "slot_id": "PACIFIC",
+                "sort_order": 5
+            }
+        else:
+            return {
+                "region_slot": "Slot 2: US & Canada Eastern (Prime Evening Window)",
+                "timezone": "America/Toronto (EST)",
+                "local_window": "09:00 AM – 11:30 AM EST",
+                "optimal_bst_window": "08:00 PM – 10:30 PM BST (Tonight)",
+                "slot_id": "EASTERN",
+                "sort_order": 2
+            }
+
+    # 3. Australia / New Zealand
+    if country_str in ["AUSTRALIA", "NEW ZEALAND", "AU", "NZ"] or domain_str.endswith((".au", ".com.au", ".nz")):
+        return {
+            "region_slot": "Slot 6: Australia / NZ (Early Morning Window)",
+            "timezone": "Australia/Sydney (AEST)",
+            "local_window": "09:00 AM – 11:30 AM AEST",
+            "optimal_bst_window": "05:00 AM – 07:30 AM BST (Tomorrow Morning)",
+            "slot_id": "AUSTRALIA",
+            "sort_order": 6
+        }
+
+    # 4. US Regions
+    pacific_exact = {"CA", "WA", "OR"}
+    pacific_words = ["CALIFORNIA", "WASHINGTON", "OREGON", "LOS ANGELES", "SAN FRANCISCO", "SEATTLE", "PORTLAND", "SAN DIEGO"]
+    if state_str in pacific_exact or any(w in state_str or w in city_str or w in raw_str for w in pacific_words):
+        return {
+            "region_slot": "Slot 5: US Pacific (Late Night Window)",
+            "timezone": "America/Los_Angeles (PST)",
+            "local_window": "09:00 AM – 11:30 AM PST",
+            "optimal_bst_window": "11:00 PM – 01:30 AM BST (Tonight)",
+            "slot_id": "PACIFIC",
+            "sort_order": 5
+        }
+
+    mountain_exact = {"CO", "AZ", "UT", "NM", "NV", "ID", "MT", "WY"}
+    mountain_words = ["COLORADO", "ARIZONA", "UTAH", "NEW MEXICO", "NEVADA", "IDAHO", "MONTANA", "WYOMING", "DENVER", "PHOENIX", "SALT LAKE", "LAS VEGAS"]
+    if state_str in mountain_exact or any(w in state_str or w in city_str or w in raw_str for w in mountain_words):
+        return {
+            "region_slot": "Slot 4: US Mountain (Night Window)",
+            "timezone": "America/Denver (MST)",
+            "local_window": "09:00 AM – 11:30 AM MST",
+            "optimal_bst_window": "10:00 PM – 12:30 AM BST (Tonight)",
+            "slot_id": "MOUNTAIN",
+            "sort_order": 4
+        }
+
+    central_exact = {"TX", "IL", "MO", "TN", "MN", "WI", "AL", "LA", "OK", "KS", "IA", "MS", "AR", "NE", "ND", "SD"}
+    central_words = ["TEXAS", "ILLINOIS", "MISSOURI", "TENNESSEE", "MINNESOTA", "WISCONSIN", "ALABAMA", "LOUISIANA", "OKLAHOMA", "KANSAS", "IOWA", "CHICAGO", "HOUSTON", "DALLAS", "AUSTIN", "NASHVILLE", "MINNEAPOLIS"]
+    if state_str in central_exact or any(w in state_str or w in city_str or w in raw_str for w in central_words):
+        return {
+            "region_slot": "Slot 3: US Central (Evening Window)",
+            "timezone": "America/Chicago (CST)",
+            "local_window": "09:00 AM – 11:30 AM CST",
+            "optimal_bst_window": "09:00 PM – 11:30 PM BST (Tonight)",
+            "slot_id": "CENTRAL",
+            "sort_order": 3
+        }
+
+    # Default to US Eastern (covers NY, FL, GA, NC, SC, VA, PA, MA, NJ, etc. and general US advertisers)
+    return {
+        "region_slot": "Slot 2: US Eastern (Prime Evening Window)",
+        "timezone": "America/New_York (EST)",
+        "local_window": "09:00 AM – 11:30 AM EST",
+        "optimal_bst_window": "08:00 PM – 10:30 PM BST (Tonight)",
+        "slot_id": "EASTERN",
+        "sort_order": 2
+    }
 
 
 def crawl_brand_emails(domain: str) -> List[str]:
@@ -50,6 +154,14 @@ def crawl_brand_emails(domain: str) -> List[str]:
         except Exception:
             continue
 
+    verified_emails: Set[str] = set()
+    for raw_em in found_emails:
+        is_valid, reason, clean_em = verify_email(raw_em)
+        if is_valid:
+            verified_emails.add(clean_em)
+        else:
+            logger.debug(f"Filtered out invalid email '{raw_em}': {reason}")
+
     # Priority sort: partnerships / collabs / founder > hello / contact / info > support / help
     def email_priority(email: str) -> int:
         if any(email.startswith(p) for p in ["partnerships", "collabs", "marketing", "founder", "ceo"]):
@@ -60,7 +172,7 @@ def crawl_brand_emails(domain: str) -> List[str]:
             return 3
         return 4
 
-    return sorted(list(found_emails), key=email_priority)
+    return sorted(list(verified_emails), key=email_priority)
 
 
 def calculate_estimated_ad_spend(active_ads_count: int) -> Dict[str, Any]:
@@ -194,6 +306,17 @@ class AdLeadEnricher:
                 result["best_email"] = f"{first}@{domain}"
                 result["email_source"] = "Executive Pattern Match"
                 result["primary_contact"]["likely_email"] = f"{first}@{domain}"
+
+        # 5. Location & Timezone Scheduling Classification
+        c_country = org.get("country") if "org" in locals() and org else None
+        c_state = org.get("state") if "org" in locals() and org else None
+        c_city = org.get("city") if "org" in locals() and org else None
+        c_raw = org.get("raw_address") if "org" in locals() and org else None
+
+        result["country"] = c_country or "United States"
+        result["state"] = c_state or "Unknown"
+        result["city"] = c_city or "Unknown"
+        result["schedule"] = classify_schedule(c_country, c_state, c_city, c_raw, domain)
 
         return result
 

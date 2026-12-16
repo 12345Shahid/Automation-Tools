@@ -1,0 +1,11 @@
+{
+  "status": "scheduled",
+  "preset": "dubai_dental",
+  "scheduled_start_local": "2026-12-17 11:00:00",
+  "target_sends": 25,
+  "ready_verified_in_csv": 33,
+  "sent_so_far": 0,
+  "inbound_replied": 0,
+  "csv_path": "/Users/shahidhasan/createHalal/browser-agent/whatsapp-caller/data/master_leads.csv",
+  "updated_at": "2026-12-16T17:19:54"
+}

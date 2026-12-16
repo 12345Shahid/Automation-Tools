@@ -5,7 +5,7 @@
     "contact_name": "Shahid",
     "status": "in_conversation",
     "created_at": "2026-11-17T09:54:25.429955",
-    "last_interaction_at": "2026-11-25T11:26:20.676517",
+    "last_interaction_at": "2026-11-25T21:15:46.947758",
     "history": [
       {
         "id": "call_1794887665",
@@ -249,6 +249,60 @@
         "type": "text",
         "text": "A roofer, perfect — that's exactly the kind of business this helps with, since missed calls usually mean lost jobs. We can set up an AI assistant that answers your calls and WhatsApps 24/7, qualifies the job, and books it straight into your calendar. Want me to send a quick 2-minute demo so you can see how it'd look for your business?",
         "summary": "[OUTBOUND TEXT] A roofer, perfect — that's exactly the kind of business this helps with, since missed calls usually mean lost jobs. We can set up an AI assistant that answers your calls and WhatsApps 24/7, qualifies the job, and books it straight into your calendar. Want me to send a quick 2-minute demo so you can see how it'd look for your business?"
+      },
+      {
+        "id": "msg_1795618710_inbound",
+        "timestamp": "2026-11-25T20:58:30.417117",
+        "channel": "whatsapp_line_1",
+        "direction": "inbound",
+        "type": "voice_note",
+        "text": "No, no baby I'm really sorry I had a lot of problems No one wants to be me No one will tell me No, please, no one will tell me Please take care, no one will tell me And when I look at it I will make sure I see it I'm going to buy you a light and I'm going to take a photo I'm going to give you a light Please take care No, you'll never let me",
+        "summary": "[INBOUND VOICE_NOTE] No, no baby I'm really sorry I had a lot of problems No one wants to be me No one will tell me No, please, no one will tell me Please take care, no one will tell me And when I look at it I will make sure I see it I'm going to buy you a light and I'm going to take a photo I'm going to give you a light Please take care No, you'll never let me"
+      },
+      {
+        "id": "msg_1795618710_inbound",
+        "timestamp": "2026-11-25T20:58:30.418962",
+        "channel": "whatsapp_line_1",
+        "direction": "inbound",
+        "type": "text",
+        "text": "hi",
+        "summary": "[INBOUND TEXT] hi"
+      },
+      {
+        "id": "msg_1795618725_outbound",
+        "timestamp": "2026-11-25T20:58:45.378045",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hey, no worries at all — sounds like things have been a lot lately. Hope you're doing okay. I'll keep it light: if you ever want that quick demo for your roofing jobs, just say the word and I'll send it over. Otherwise, take care of yourself!",
+        "summary": "[OUTBOUND TEXT] Hey, no worries at all — sounds like things have been a lot lately. Hope you're doing okay. I'll keep it light: if you ever want that quick demo for your roofing jobs, just say the word and I'll send it over. Otherwise, take care of yourself!"
+      },
+      {
+        "id": "msg_1795619157_inbound",
+        "timestamp": "2026-11-25T21:05:57.861499",
+        "channel": "whatsapp_line_1",
+        "direction": "inbound",
+        "type": "text",
+        "text": "Hey",
+        "summary": "[INBOUND TEXT] Hey"
+      },
+      {
+        "id": "msg_1795619724_inbound",
+        "timestamp": "2026-11-25T21:15:24.039700",
+        "channel": "whatsapp_line_1",
+        "direction": "inbound",
+        "type": "text",
+        "text": "hi",
+        "summary": "[INBOUND TEXT] hi"
+      },
+      {
+        "id": "msg_1795619746_outbound",
+        "timestamp": "2026-11-25T21:15:46.947758",
+        "channel": "whatsapp_line_1",
+        "direction": "outbound",
+        "type": "text",
+        "text": "Hey! Hope you're having a good one. Still happy to send that quick demo for your roofing jobs whenever you want it — just say the word.",
+        "summary": "[OUTBOUND TEXT] Hey! Hope you're having a good one. Still happy to send that quick demo for your roofing jobs whenever you want it — just say the word."
       }
     ]
   },

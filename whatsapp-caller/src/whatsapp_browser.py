@@ -8,6 +8,7 @@ Automates WhatsApp Web in Google Chrome with persistent session state:
 """
 
 import os
+import re
 import sys
 import time
 import base64
@@ -38,6 +39,12 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
     window.__callConnected = false;
     window.__protectGreetingUntil = 0;
     window.__vadCtx = null;
+    window.__liveStreamMode = false;
+    window.__aiNextPlayTime = 0;
+    window.__aiScheduledSources = [];
+    window.__liveChunksSent = 0;
+    window.__liveChunksGated = 0;
+    window.__aiChunksPlayed = 0;
 
     window.__setCallState = function(connected, protectGreetingMs) {
         window.__callConnected = !!connected;
@@ -60,7 +67,7 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
             return window.__aiAudioCtx;
         }
         const AudioContext = window.AudioContext || window.webkitAudioContext;
-        const ctx = new AudioContext({ sampleRate: 16000 });
+        const ctx = new AudioContext({ sampleRate: 24000 });
         if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 
         const masterGain = ctx.createGain();
@@ -140,6 +147,104 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
             console.log('[WhatsAppCallBridge] AI speech stopped (user barge-in).');
         }
     };
+
+    window.__setLiveStreamMode = function(enabled) {
+        window.__liveStreamMode = !!enabled;
+        if (enabled) {
+            ensureAiAudioGraph();
+        }
+        console.log('[WhatsAppCallBridge] Live PCM stream mode -> ' + window.__liveStreamMode);
+    };
+
+    window.__clearAiStreamQueue = function() {
+        const list = window.__aiScheduledSources || [];
+        for (const src of list) {
+            try { src.onended = null; } catch(e) {}
+            try { src.stop(); } catch(e) {}
+            try { src.disconnect(); } catch(e) {}
+        }
+        window.__aiScheduledSources = [];
+        window.__aiNextPlayTime = 0;
+        window.__aiSpeakingUntil = 0;
+        if (window.__stopAiSpeech) {
+            window.__stopAiSpeech();
+        }
+        console.log('[WhatsAppCallBridge] Cleared queued AI stream audio (barge-in/interrupted).');
+    };
+
+    window.__enqueueAiPcm24k = function(base64Pcm16) {
+        try {
+            const ctx = ensureAiAudioGraph();
+            const binary = atob(base64Pcm16);
+            const sampleCount = Math.floor(binary.length / 2);
+            if (sampleCount <= 0) return { ok: true, samples: 0 };
+
+            const samples = new Float32Array(sampleCount);
+            for (let i = 0; i < sampleCount; i++) {
+                const lo = binary.charCodeAt(i * 2);
+                const hi = binary.charCodeAt(i * 2 + 1);
+                let val = lo | (hi << 8);
+                if (val >= 0x8000) val -= 0x10000;
+                samples[i] = val / 32768.0;
+            }
+
+            const buffer = ctx.createBuffer(1, sampleCount, 24000);
+            buffer.copyToChannel(samples, 0);
+
+            const src = ctx.createBufferSource();
+            src.buffer = buffer;
+            src.connect(window.__aiMasterGain);
+
+            const startAt = Math.max(ctx.currentTime + 0.02, window.__aiNextPlayTime || 0);
+            window.__aiNextPlayTime = startAt + buffer.duration;
+            window.__aiSpeakingUntil = Date.now() + Math.ceil(Math.max(0, window.__aiNextPlayTime - ctx.currentTime) * 1000) + 150;
+
+            window.__aiScheduledSources = window.__aiScheduledSources || [];
+            window.__aiScheduledSources.push(src);
+            src.onended = () => {
+                window.__aiScheduledSources = (window.__aiScheduledSources || []).filter(s => s !== src);
+                if (window.__aiScheduledSources.length === 0 && Date.now() >= (window.__aiSpeakingUntil || 0) - 100) {
+                    window.__aiNextPlayTime = 0;
+                }
+            };
+
+            src.start(startAt);
+            window.__aiChunksPlayed = (window.__aiChunksPlayed || 0) + 1;
+            return { ok: true, samples: sampleCount, duration: buffer.duration };
+        } catch(err) {
+            console.error('[WhatsAppCallBridge] enqueueAiPcm24k error:', err);
+            return { ok: false, error: String(err) };
+        }
+    };
+
+    function downsampleToPcm16kBase64(float32Input, inputSampleRate) {
+        const targetRate = 16000;
+        const srcLen = float32Input.length;
+        const ratio = (inputSampleRate || 48000) / targetRate;
+        const outLen = Math.max(1, Math.floor(srcLen / ratio));
+        const pcmBytes = new Uint8Array(outLen * 2);
+
+        for (let i = 0; i < outLen; i++) {
+            const pos = i * ratio;
+            const idx = Math.floor(pos);
+            const frac = pos - idx;
+            const s0 = float32Input[Math.min(idx, srcLen - 1)] || 0;
+            const s1 = float32Input[Math.min(idx + 1, srcLen - 1)] || s0;
+            let val = s0 + (s1 - s0) * frac;
+            val = Math.max(-1, Math.min(1, val));
+            const int16 = val < 0 ? Math.round(val * 0x8000) : Math.round(val * 0x7FFF);
+            pcmBytes[i * 2] = int16 & 0xFF;
+            pcmBytes[i * 2 + 1] = (int16 >> 8) & 0xFF;
+        }
+        return arrayBufferToBase64(pcmBytes.buffer);
+    }
+
+    function zeroPcm16kBase64(float32Len, inputSampleRate) {
+        const targetRate = 16000;
+        const ratio = (inputSampleRate || 48000) / targetRate;
+        const outLen = Math.max(1, Math.floor((float32Len || 4096) / ratio));
+        return arrayBufferToBase64(new Uint8Array(outLen * 2).buffer);
+    }
 
     // Pure 16-bit Mono WAV encoder in browser memory
     function encodeWav(samples, sampleRate) {
@@ -387,6 +492,24 @@ WEB_AUDIO_BRIDGE_SCRIPT = """
             }
             const rms = Math.sqrt(sumSquares / inputData.length);
 
+            if (window.__liveStreamMode) {
+                const aiSpeaking = Date.now() < ((window.__aiSpeakingUntil || 0) + 250);
+                // Acoustic echo gate: mute faint earpiece bleed while Sarah speaks, pass real barge-in immediately
+                if (aiSpeaking && rms < 0.035) {
+                    window.__liveChunksGated = (window.__liveChunksGated || 0) + 1;
+                    if (window.pythonBridgeLivePcmChunk) {
+                        window.pythonBridgeLivePcmChunk(zeroPcm16kBase64(inputData.length, sr));
+                    }
+                    return;
+                }
+                if (window.pythonBridgeLivePcmChunk) {
+                    const b64Pcm = downsampleToPcm16kBase64(inputData, sr);
+                    window.__liveChunksSent = (window.__liveChunksSent || 0) + 1;
+                    window.pythonBridgeLivePcmChunk(b64Pcm);
+                }
+                return;
+            }
+
             // Only adapt ambient floor when idle so loud caller speech never ratchets threshold up
             if (!isSpeaking) {
                 dynamicNoiseFloor = 0.95 * dynamicNoiseFloor + 0.05 * Math.min(rms, 0.03);
@@ -513,6 +636,7 @@ class WhatsAppBrowser:
         self.page: Optional[Page] = None
         self.is_logged_in = False
         self.on_caller_speech_callback = None
+        self.on_live_pcm_callback = None
 
     def _cleanup_stale_profile_lock(self):
         """Removes orphaned Chrome Singleton* locks only if the locking PID is no longer alive."""
@@ -548,6 +672,9 @@ class WhatsAppBrowser:
             "--no-sandbox",
             "--disable-dev-shm-usage",
             "--disable-gpu",
+            "--disable-background-timer-throttling",
+            "--disable-renderer-backgrounding",
+            "--disable-backgrounding-occluded-windows",
             "--use-fake-ui-for-media-stream",  # Auto-grants microphone web permissions without popups
             "--autoplay-policy=no-user-gesture-required",
         ]
@@ -572,6 +699,7 @@ class WhatsAppBrowser:
         self.page = self.context.pages[0] if self.context.pages else self.context.new_page()
         self.page.on("console", self._on_browser_console)
         self.page.expose_function("pythonBridgeCallerSpeech", self._handle_caller_speech)
+        self.page.expose_function("pythonBridgeLivePcmChunk", self._handle_live_pcm_chunk)
 
         logger.info("⏳ Navigating to https://web.whatsapp.com...")
         try:
@@ -601,6 +729,62 @@ class WhatsAppBrowser:
             except Exception as e:
                 logger.error(f"Error in caller speech callback: {e}")
                 print(f"\033[91m[PYTHON] Error in speech callback: {e}\033[0m", flush=True)
+
+    def _handle_live_pcm_chunk(self, base64_pcm16: str):
+        """Called asynchronously every ~85ms with 16kHz Int16 mono PCM caller audio during live mode."""
+        if self.on_live_pcm_callback:
+            try:
+                self.on_live_pcm_callback(base64.b64decode(base64_pcm16))
+            except Exception as e:
+                logger.debug(f"Live PCM callback error: {e}")
+
+    def set_live_stream_mode(self, enabled: bool):
+        """Toggles continuous 16kHz PCM audio streaming mode for Gemini Live calls."""
+        if not self.page:
+            return
+        try:
+            self.page.evaluate("(e) => { if (window.__setLiveStreamMode) window.__setLiveStreamMode(e); }", bool(enabled))
+        except Exception as e:
+            logger.debug(f"set_live_stream_mode error: {e}")
+
+    def enqueue_ai_pcm24k(self, pcm24k_b64: str) -> bool:
+        """Schedules a base64 24kHz Int16 mono PCM chunk gaplessly into the call microphone stream."""
+        if not self.page or not pcm24k_b64:
+            return False
+        try:
+            res = self.page.evaluate(
+                "(b64) => window.__enqueueAiPcm24k ? window.__enqueueAiPcm24k(b64) : { ok: false }",
+                pcm24k_b64,
+            )
+            return bool(res and res.get("ok"))
+        except Exception as e:
+            logger.debug(f"enqueue_ai_pcm24k error: {e}")
+            return False
+
+    def clear_ai_stream_queue(self):
+        """Immediately stops all scheduled AI audio playback on caller barge-in."""
+        if not self.page:
+            return
+        try:
+            self.page.evaluate("() => { if (window.__clearAiStreamQueue) window.__clearAiStreamQueue(); }")
+        except Exception as e:
+            logger.debug(f"clear_ai_stream_queue error: {e}")
+
+    def get_bridge_telemetry(self) -> Dict[str, Any]:
+        """Returns browser-side bridge telemetry for call debugging and tests."""
+        if not self.page:
+            return {}
+        try:
+            return self.page.evaluate("""() => ({
+                liveStreamMode: !!window.__liveStreamMode,
+                liveChunksSent: window.__liveChunksSent || 0,
+                liveChunksGated: window.__liveChunksGated || 0,
+                aiChunksPlayed: window.__aiChunksPlayed || 0,
+                scheduledQueueLen: (window.__aiScheduledSources || []).length,
+                aiSpeakingUntil: window.__aiSpeakingUntil || 0
+            })""")
+        except Exception:
+            return {}
 
     def set_call_connected(self, connected: bool, protect_greeting_ms: int = 0):
         """Signals browser VAD bridge whether call is live so ringtones never trigger STT."""
@@ -835,24 +1019,184 @@ class WhatsAppBrowser:
         logger.warning("⏱️ Timeout waiting for WhatsApp Web login.")
         return False
 
-    def open_chat(self, phone_number: str) -> bool:
-        """Navigates to direct chat with phone number formatted as clean digits."""
-        clean_num = phone_number.replace("+", "").replace(" ", "").replace("-", "").replace("(", "").replace(")", "")
-        chat_url = f"https://web.whatsapp.com/send?phone={clean_num}"
-        logger.info(f"💬 Opening chat with +{clean_num}...")
-
-        try:
-            self.page.goto(chat_url, wait_until="domcontentloaded", timeout=45000)
-            self._dismiss_modals()
-            # Wait for message input box
-            input_box = self._get_message_input_locator()
-            input_box.wait_for(state="visible", timeout=25000)
-            self._dismiss_modals()
-            time.sleep(1.5)
-            return True
-        except Exception as e:
-            logger.error(f"Failed to open chat with +{clean_num}: {e}")
+    def _detect_invalid_number_modal(self) -> bool:
+        """Checks if WhatsApp Web is showing an 'invalid phone number / not on WhatsApp' modal and dismisses it."""
+        if not self.page:
             return False
+        try:
+            invalid_detected = self.page.evaluate("""() => {
+                const dialogs = Array.from(document.querySelectorAll('div[role="dialog"], [data-animate-modal-popup="true"], [data-testid="popup-contents"]'));
+                const patterns = [
+                    'phone number shared via url is invalid',
+                    'not on whatsapp',
+                    "isn't on whatsapp",
+                    'is not registered on whatsapp',
+                    'invalid phone number'
+                ];
+                for (const d of dialogs) {
+                    const txt = (d.innerText || '').toLowerCase();
+                    if (patterns.some(p => txt.includes(p))) {
+                        return true;
+                    }
+                }
+                return false;
+            }""")
+            if invalid_detected:
+                for ok_sel in (
+                    'div[role="dialog"] button:has-text("OK")',
+                    'button:has-text("OK")',
+                    '[data-testid="popup-controls-ok"]',
+                ):
+                    try:
+                        btn = self.page.locator(ok_sel).first
+                        if btn.is_visible():
+                            btn.click()
+                            time.sleep(0.4)
+                            break
+                    except Exception:
+                        pass
+                return True
+        except Exception:
+            pass
+        return False
+
+    def _query_whatsapp_exists_inpage(self, clean_num: str) -> Optional[Dict[str, Any]]:
+        """
+        Attempts an instant (<1s) non-navigating WhatsApp registration lookup via
+        WhatsApp Web's internal WAWebQueryExistsJob module when available.
+        Returns None if the internal module isn't accessible so caller falls back to UI check.
+        """
+        if not self.page or not clean_num:
+            return None
+        try:
+            res = self.page.evaluate("""async (digits) => {
+                if (!window.require) return { available: false };
+                const modNames = ['WAWebQueryExistsJob', 'WAWebExistJob'];
+                let queryFn = null;
+                for (const name of modNames) {
+                    try {
+                        const m = window.require(name);
+                        if (m && typeof m.queryPhoneExists === 'function') { queryFn = (d) => m.queryPhoneExists(d); break; }
+                        if (m && typeof m.queryExist === 'function') { queryFn = (d) => m.queryExist(d + '@c.us'); break; }
+                        if (m && typeof m.queryWidExists === 'function') { queryFn = (d) => m.queryWidExists(d + '@c.us'); break; }
+                    } catch (e) {}
+                }
+                if (!queryFn) return { available: false };
+                try {
+                    const out = await Promise.race([
+                        Promise.resolve(queryFn(digits)),
+                        new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 5000))
+                    ]);
+                    if (!out) return { available: true, exists: false, wid: '' };
+                    const wid = (out.wid && (out.wid._serialized || String(out.wid))) || '';
+                    const exists = Boolean(wid) && out.biz !== null || Boolean(out.wid);
+                    return { available: true, exists: Boolean(out.wid), wid: wid };
+                } catch (err) {
+                    return { available: false, error: String(err) };
+                }
+            }""", clean_num)
+            if isinstance(res, dict) and res.get("available"):
+                return {
+                    "exists": bool(res.get("exists")),
+                    "wid": str(res.get("wid") or ""),
+                    "method": "inpage_query",
+                    "chat_open": False,
+                    "reason": "registered_inpage" if res.get("exists") else "not_on_whatsapp",
+                }
+        except Exception as e:
+            logger.debug(f"In-page WA exists lookup skipped: {e}")
+        return None
+
+    def verify_whatsapp_number(
+        self,
+        phone_number: str,
+        open_chat_if_valid: bool = False,
+        timeout_sec: float = 14.0,
+    ) -> Dict[str, Any]:
+        """
+        Verifies whether a phone number is registered on WhatsApp.
+        Uses fast in-page query when available (and open_chat_if_valid=False),
+        otherwise navigates to web.whatsapp.com/send?phone=... and fails fast
+        if WhatsApp displays the 'Phone number shared via url is invalid' modal.
+        """
+        clean_num = re.sub(r"\D", "", str(phone_number or ""))
+        if len(clean_num) < 7:
+            return {"exists": False, "phone": f"+{clean_num}", "reason": "invalid_format", "method": "local", "chat_open": False}
+
+        # 1. Fast in-page check when we don't immediately need the chat open
+        if not open_chat_if_valid:
+            inpage = self._query_whatsapp_exists_inpage(clean_num)
+            if inpage is not None:
+                inpage["phone"] = f"+{clean_num}"
+                return inpage
+
+        # 2. Authoritative WhatsApp Web /send?phone= verification with fast modal detection
+        chat_url = f"https://web.whatsapp.com/send?phone={clean_num}"
+        logger.info(f"🔎 Verifying WhatsApp number +{clean_num}...")
+        try:
+            self.page.goto(chat_url, wait_until="domcontentloaded", timeout=35000)
+            deadline = time.time() + max(6.0, float(timeout_sec))
+            input_box = self._get_message_input_locator()
+
+            while time.time() < deadline:
+                if self._detect_invalid_number_modal():
+                    logger.info(f"🚫 +{clean_num} is NOT registered on WhatsApp.")
+                    return {
+                        "exists": False,
+                        "phone": f"+{clean_num}",
+                        "reason": "not_on_whatsapp",
+                        "method": "web_url",
+                        "chat_open": False,
+                    }
+                try:
+                    if input_box.is_visible():
+                        self._dismiss_modals()
+                        time.sleep(0.8)
+                        return {
+                            "exists": True,
+                            "phone": f"+{clean_num}",
+                            "reason": "chat_opened",
+                            "method": "web_url",
+                            "chat_open": True,
+                        }
+                except Exception:
+                    pass
+                self._dismiss_modals()
+                time.sleep(0.35)
+
+            # Final invalid modal check on timeout
+            if self._detect_invalid_number_modal():
+                return {
+                    "exists": False,
+                    "phone": f"+{clean_num}",
+                    "reason": "not_on_whatsapp",
+                    "method": "web_url",
+                    "chat_open": False,
+                }
+            return {
+                "exists": None,
+                "phone": f"+{clean_num}",
+                "reason": "timeout",
+                "method": "web_url",
+                "chat_open": False,
+            }
+        except Exception as e:
+            logger.error(f"Error verifying WhatsApp number +{clean_num}: {e}")
+            return {
+                "exists": None,
+                "phone": f"+{clean_num}",
+                "reason": f"error: {e}",
+                "method": "web_url",
+                "chat_open": False,
+            }
+
+    def open_chat(self, phone_number: str) -> bool:
+        """Navigates to direct chat with phone number formatted as clean digits (fails fast if not on WhatsApp)."""
+        res = self.verify_whatsapp_number(phone_number, open_chat_if_valid=True, timeout_sec=20.0)
+        if res.get("exists") is True and res.get("chat_open"):
+            return True
+        logger.error(f"Failed to open chat with {phone_number}: {res.get('reason')}")
+        return False
 
     def _get_message_input_locator(self):
         """Locates the message typing area strictly inside the active chat footer (#main)."""
@@ -1208,25 +1552,400 @@ class WhatsAppBrowser:
         logger.warning("⚠️ Could not locate Voice Call button in current chat header.")
         return False
 
-    def hangup_call(self) -> bool:
-        """Clicks the red End Call button if an active call overlay exists."""
-        end_call_selectors = [
-            "button[aria-label*=\"End call\" i]",
-            "button[aria-label*=\"Leave call\" i]",
-            "span[data-icon=\"end-call\"]",
-            "span[data-icon=\"phone-down\"]",
-            "div[role=\"button\"][aria-label*=\"End call\" i]",
-            "div[data-testid=\"call-overlay\"] button"
+    def detect_incoming_call(self) -> Optional[Dict[str, Any]]:
+        """
+        Detects whether an incoming WhatsApp voice/video call is currently ringing on WhatsApp Web.
+        Checks BOTH internal WhatsApp Web VoIP collections (WAWebVoipIncomingCallCollection /
+        WAWebCallCollection) and visible DOM Accept/Decline call banners.
+        Returns None if no incoming call is ringing, else a dict:
+        {
+            "ringing": True,
+            "caller_name": str,
+            "caller_phone": str,
+            "call_id": str,
+            "is_video": bool,
+            "source": "internal" | "dom",
+        }
+        """
+        if not self.page:
+            return None
+        try:
+            info = self.page.evaluate("""() => {
+                // Helper: resolve phone number from a JID/WID object if WAWebApiContact is loaded
+                const resolvePhone = (wid) => {
+                    if (!wid) return '';
+                    try {
+                        if (window.require) {
+                            const apiContact = window.require('WAWebApiContact');
+                            const pn = apiContact?.getPhoneNumber?.(wid)?._serialized || '';
+                            if (pn) return pn.split('@')[0].replace(/\\D/g, '');
+                        }
+                    } catch(e) {}
+                    const raw = (wid._serialized || wid.user || String(wid) || '');
+                    const num = raw.split('@')[0].replace(/\\D/g, '');
+                    return num.length >= 7 ? num : '';
+                };
+
+                // 1. Check internal WhatsApp Web incoming / ongoing call collections
+                try {
+                    if (window.require) {
+                        const modNames = [
+                            ['WAWebVoipIncomingCallCollection', 'WAWebVoipIncomingCallCollection'],
+                            ['WAWebCallCollection', 'CallCollection'],
+                            ['WAWebVoipOngoingCallCollection', 'WAWebVoipOngoingCallCollection'],
+                        ];
+                        for (const [modName, exportName] of modNames) {
+                            try {
+                                const mod = window.require(modName);
+                                const coll = mod && (mod[exportName] || mod.default || mod);
+                                if (coll && typeof coll.getModelsArray === 'function') {
+                                    const models = coll.getModelsArray() || [];
+                                    for (const m of models) {
+                                        if (!m) continue;
+                                        const st = String(m.callState || m.state || m.status || '').toLowerCase();
+                                        const isIncoming = (
+                                            modName === 'WAWebVoipIncomingCallCollection' ||
+                                            m.isIncoming === true ||
+                                            m.outgoing === false ||
+                                            st.includes('incoming') ||
+                                            st === 'ringing_in' ||
+                                            st === 'offer'
+                                        );
+                                        if (!isIncoming) continue;
+                                        if (st.includes('end') || st.includes('term') || st.includes('reject') || st.includes('miss')) continue;
+                                        const peerWid = m.peerJid || m.from || m.callerJid || m.peer || m.chatId || null;
+                                        const phone = resolvePhone(peerWid);
+                                        let name = String(m.callerName || m.displayName || m.peerName || '').trim();
+                                        if (!name && peerWid) {
+                                            try {
+                                                const cc = window.require('WAWebContactCollection')?.ContactCollection;
+                                                const c = cc?.get?.(peerWid);
+                                                name = String(c?.formattedName || c?.name || c?.pushname || '').trim();
+                                            } catch(e) {}
+                                        }
+                                        return {
+                                            ringing: true,
+                                            caller_name: name || (phone ? '+' + phone : 'Unknown Caller'),
+                                            caller_phone: phone,
+                                            call_id: String(m.id || m.callId || ''),
+                                            is_video: !!(m.isVideo || m.videoEnabled),
+                                            source: 'internal',
+                                            state: st || 'incoming',
+                                        };
+                                    }
+                                }
+                            } catch(e) {}
+                        }
+                    }
+                } catch(e) {}
+
+                // 2. DOM check: incoming call toast / overlay with Accept or Answer call button
+                const isVisible = (el) => {
+                    if (!el) return false;
+                    const rect = el.getBoundingClientRect();
+                    if (rect.width < 12 || rect.height < 12) return false;
+                    const cs = window.getComputedStyle(el);
+                    return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.05;
+                };
+
+                const acceptSelectors = [
+                    'button[aria-label*="Accept voice call" i]',
+                    'button[aria-label*="Accept call" i]',
+                    'button[aria-label*="Answer call" i]',
+                    'button[aria-label*="Answer" i]',
+                    'div[role="button"][aria-label*="Accept call" i]',
+                    'div[role="button"][aria-label*="Answer" i]',
+                    '[data-testid*="accept-call" i]',
+                    '[data-testid*="call-accept" i]',
+                    '[data-icon="call-accept"]',
+                    '[data-icon="accept-call"]',
+                    '[data-icon="accept-voice-call"]',
+                ];
+                let acceptBtn = null;
+                for (const sel of acceptSelectors) {
+                    const el = document.querySelector(sel);
+                    if (el && isVisible(el)) {
+                        acceptBtn = el.closest('button, [role="button"]') || el;
+                        break;
+                    }
+                }
+
+                // Also inspect call banner/dialog containing "Incoming voice call" / "Incoming call" + Accept/Decline buttons
+                let container = null;
+                if (acceptBtn) {
+                    container = acceptBtn.closest('[role="dialog"], [data-testid*="call"], section, aside') || acceptBtn.parentElement?.parentElement;
+                } else {
+                    const candidates = Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"], [data-testid*="call" i], div'));
+                    for (const el of candidates) {
+                        if (!isVisible(el)) continue;
+                        if (el.closest('#pane-side, [data-testid="conversation-panel-messages"]')) continue;
+                        const txt = (el.innerText || '').trim();
+                        if (!txt || txt.length > 350) continue;
+                        if (/incoming\\s+(voice|audio|video)?\\s*call/i.test(txt)) {
+                            const btn = Array.from(el.querySelectorAll('button, [role="button"]')).find(b => {
+                                const lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.innerText || '')).toLowerCase();
+                                return /\\b(accept|answer)\\b/.test(lbl) && isVisible(b);
+                            });
+                            if (btn) {
+                                acceptBtn = btn;
+                                container = el;
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (!acceptBtn) return null;
+
+                const boxTxt = (container?.innerText || '').trim();
+                const isVideo = /incoming\\s+video\\s+call/i.test(boxTxt);
+                const lines = boxTxt.split(/\\r?\\n/).map(s => s.trim()).filter(Boolean).filter(s => {
+                    const low = s.toLowerCase();
+                    return !/^(incoming|voice call|video call|whatsapp|accept|decline|reject|answer|ignore|mute)/.test(low)
+                        && !/incoming\\s+(voice|audio|video)?\\s*call/i.test(low);
+                });
+                const callerLabel = lines[0] || 'Unknown Caller';
+                const digits = callerLabel.replace(/\\D/g, '');
+                return {
+                    ringing: true,
+                    caller_name: callerLabel,
+                    caller_phone: digits.length >= 7 ? digits : '',
+                    call_id: '',
+                    is_video: isVideo,
+                    source: 'dom',
+                    state: 'incoming',
+                };
+            }""")
+            if isinstance(info, dict) and info.get("ringing"):
+                return info
+        except Exception as e:
+            logger.debug(f"detect_incoming_call error: {e}")
+        return None
+
+    def accept_incoming_call(self) -> bool:
+        """
+        Accepts a ringing incoming WhatsApp voice call cleanly in WhatsApp Web.
+        Resets VoIP call-ended flags, clicks the Accept/Answer button (preferring audio/voice),
+        and verifies the call transitions to active/connected.
+        """
+        if not self.page:
+            return False
+
+        try:
+            self.page.evaluate(
+                "() => { window.__voipCallEnded = false; window.__voipCallEndedAt = null; window.__callEndedEvent = null; }"
+            )
+        except Exception:
+            pass
+
+        accept_selectors = [
+            'button[aria-label*="Accept voice call" i]',
+            'button[aria-label*="Accept call" i]',
+            'button[aria-label*="Answer call" i]',
+            'button[aria-label*="Answer" i]',
+            'div[role="button"][aria-label*="Accept call" i]',
+            'div[role="button"][aria-label*="Answer" i]',
+            '[data-testid*="accept-call" i]',
+            '[data-testid*="call-accept" i]',
+            'button:has(span[data-icon="call-accept"])',
+            'button:has(span[data-icon="accept-call"])',
+            'button:has(span[data-icon="accept-voice-call"])',
+            'span[data-icon="call-accept"]',
+            'span[data-icon="accept-call"]',
         ]
+
+        clicked = False
+        for sel in accept_selectors:
+            try:
+                btn = self.page.locator(sel).first
+                if btn.is_visible():
+                    box = btn.bounding_box()
+                    if box:
+                        self.page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                        time.sleep(0.08)
+                        self.page.mouse.down()
+                        time.sleep(0.06)
+                        self.page.mouse.up()
+                    else:
+                        btn.click(force=True)
+                    clicked = True
+                    logger.info(f"📞 Accepted incoming WhatsApp call via selector: {sel}")
+                    break
+            except Exception:
+                continue
+
+        # Fallback: JS scan inside incoming-call container for button text/aria-label Accept/Answer
+        if not clicked:
+            try:
+                clicked = bool(self.page.evaluate("""() => {
+                    const isVisible = (el) => {
+                        if (!el) return false;
+                        const r = el.getBoundingClientRect();
+                        return r.width >= 12 && r.height >= 12;
+                    };
+                    const containers = Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"], [data-testid*="call" i], div'));
+                    for (const c of containers) {
+                        if (!isVisible(c)) continue;
+                        if (c.closest('#pane-side, [data-testid="conversation-panel-messages"]')) continue;
+                        const txt = (c.innerText || '').trim();
+                        if (!txt || txt.length > 350) continue;
+                        if (/incoming\\s+(voice|audio|video)?\\s*call/i.test(txt)) {
+                            const btn = Array.from(c.querySelectorAll('button, [role="button"]')).find(b => {
+                                const lbl = ((b.getAttribute('aria-label') || '') + ' ' + (b.innerText || '')).toLowerCase();
+                                return /\\b(accept|answer)\\b/.test(lbl) && isVisible(b);
+                            });
+                            if (btn) {
+                                btn.click();
+                                return true;
+                            }
+                        }
+                    }
+                    // Optional internal VoIP fallback
+                    try {
+                        if (window.require) {
+                            const incMod = window.require('WAWebVoipIncomingCallCollection');
+                            const coll = incMod?.WAWebVoipIncomingCallCollection;
+                            const m = coll?.getModelsArray?.()?.[0];
+                            if (m && typeof m.accept === 'function') {
+                                m.accept();
+                                return true;
+                            }
+                        }
+                    } catch(e) {}
+                    return false;
+                }"""))
+                if clicked:
+                    logger.info("📞 Accepted incoming WhatsApp call via DOM/internal fallback.")
+            except Exception as e:
+                logger.debug(f"accept_incoming_call fallback error: {e}")
+
+        if not clicked:
+            logger.warning("⚠️ Could not find Accept button for incoming WhatsApp call.")
+            return False
+
+        # Wait briefly for call overlay/connection to stabilize
+        for _ in range(12):
+            time.sleep(0.25)
+            st = self.get_call_status()
+            if st.get("connected") or st.get("is_active"):
+                try:
+                    self.page.screenshot(path=str(BASE_DIR / "data" / "call_active.png"))
+                except Exception:
+                    pass
+                return True
+        return True
+
+    def hangup_call(self) -> bool:
+        """
+        Clicks the red End Call / Hang Up button if an active call overlay exists,
+        with SVG title, red-button DOM, and internal VoIP fallbacks.
+        Verifies the call transitions to ended.
+        """
+        if not self.page:
+            return False
+
+        end_call_selectors = [
+            'button[aria-label*="End call" i]',
+            'button[aria-label*="Leave call" i]',
+            'button[aria-label*="Hang up" i]',
+            'button[title*="End call" i]',
+            'div[role="button"][aria-label*="End call" i]',
+            'div[role="button"][aria-label*="Leave call" i]',
+            'button:has(span[data-icon="end-call"])',
+            'button:has(span[data-icon="phone-down"])',
+            'button:has(span[data-icon="call-end"])',
+            'span[data-icon="end-call"]',
+            'span[data-icon="phone-down"]',
+            'span[data-icon="call-end"]',
+            '[data-testid*="end-call" i]',
+            '[data-testid*="call-end" i]',
+        ]
+
+        clicked = False
         for sel in end_call_selectors:
             try:
                 btn = self.page.locator(sel).first
                 if btn.is_visible():
-                    btn.click(force=True)
-                    logger.info("📴 Hangup successful.")
-                    return True
+                    box = btn.bounding_box()
+                    if box:
+                        self.page.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+                        time.sleep(0.06)
+                        self.page.mouse.down()
+                        time.sleep(0.05)
+                        self.page.mouse.up()
+                    else:
+                        btn.click(force=True)
+                    clicked = True
+                    logger.info(f"📴 Hangup clicked via selector: {sel}")
+                    break
             except Exception:
                 continue
+
+        # Fallback: SVG <title> match, red end-call button inside call overlay, or internal VoIP endCall
+        if not clicked:
+            try:
+                clicked = bool(self.page.evaluate("""() => {
+                    const isVisible = (el) => {
+                        if (!el) return false;
+                        const r = el.getBoundingClientRect();
+                        return r.width >= 12 && r.height >= 12;
+                    };
+                    // 1. SVG title containing call-end / end-call / hangup / phone-down
+                    for (const t of Array.from(document.querySelectorAll('svg title'))) {
+                        if (/call-end|end-call|hangup|phone-down|leave-call/i.test(t.textContent || '')) {
+                            const btn = t.closest('button, [role="button"]');
+                            if (btn && isVisible(btn)) {
+                                btn.click();
+                                return true;
+                            }
+                        }
+                    }
+                    // 2. Red circular end-call button outside chat list/message pane
+                    const btns = Array.from(document.querySelectorAll('button, [role="button"]')).filter(b => {
+                        if (!isVisible(b)) return false;
+                        if (b.closest('#pane-side, [data-testid="conversation-panel-messages"]')) return false;
+                        const bg = (window.getComputedStyle(b).backgroundColor || '').toLowerCase();
+                        const m = bg.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+                        if (!m) return false;
+                        const r = parseInt(m[1], 10), g = parseInt(m[2], 10), bl = parseInt(m[3], 10);
+                        return r >= 190 && g <= 95 && bl <= 115;
+                    });
+                    if (btns.length > 0) {
+                        btns[btns.length - 1].click();
+                        return true;
+                    }
+                    // 3. Internal WhatsApp VoIP call end fallback
+                    try {
+                        if (window.require) {
+                            const oc = window.require('WAWebVoipOngoingCallCollection')?.WAWebVoipOngoingCallCollection;
+                            const m = oc?.getModelsArray?.()?.[0];
+                            if (m) {
+                                if (typeof m.endCall === 'function') { m.endCall(); return true; }
+                                if (typeof m.hangup === 'function') { m.hangup(); return true; }
+                                if (typeof m.terminate === 'function') { m.terminate(); return true; }
+                            }
+                        }
+                    } catch(e) {}
+                    return false;
+                }"""))
+                if clicked:
+                    logger.info("📴 Hangup clicked via DOM/VoIP fallback.")
+            except Exception as e:
+                logger.debug(f"hangup_call fallback error: {e}")
+
+        if clicked:
+            # Give WhatsApp Web a brief moment to emit end-of-call cleanup
+            for _ in range(8):
+                time.sleep(0.2)
+                st = self.get_call_status()
+                if not st.get("is_active") or st.get("status_text") == "ended":
+                    break
+            return True
+
+        # Check if call was already ended
+        st = self.get_call_status()
+        if not st.get("is_active") or st.get("status_text") == "ended":
+            return True
         return False
 
     def get_dm_chats_snapshot(self) -> List[Dict[str, Any]]:
@@ -1505,6 +2224,62 @@ class WhatsAppBrowser:
             }""", int(since_ms or 0))
         except Exception as e:
             return {"error": str(e)}
+
+    def check_and_recover_connection(self) -> str:
+        """
+        Verifies WhatsApp Web socket & UI stay alive across long runs:
+        - Reclaims session automatically if 'Use here' modal appears
+        - Reloads cleanly on transient page/socket stalls without touching saved profile
+        Returns: 'connected', 'recovered', 'reconnecting', 'unpaired', or 'closed'.
+        """
+        if not self.page or self.page.is_closed():
+            return "closed"
+
+        try:
+            self._dismiss_modals()
+            state = self.page.evaluate("""() => {
+                const hasPane = !!document.querySelector('#pane-side, [data-testid="chat-list"], [aria-label*="Chat list" i]');
+                const bodyText = (document.body && document.body.innerText) || '';
+                const hasQr = !!document.querySelector('canvas[aria-label*="Scan" i], [data-testid="qrcode"]');
+                const hasLinkPrompt = bodyText.includes('Link with phone number') || bodyText.includes('Log in with QR code');
+                let appState = '';
+                try {
+                    if (window.require) {
+                        const cs = window.require('WAWebSocketModel')?.Socket || window.require('WAWebConnModel')?.Conn;
+                        appState = String(cs?.state || cs?.__x_state || '');
+                    }
+                } catch(e) {}
+                return { hasPane, hasQr, hasLinkPrompt, appState };
+            }""")
+
+            if state.get("hasQr") or state.get("hasLinkPrompt") or "UNPAIRED" in state.get("appState", "").upper():
+                self.is_logged_in = False
+                return "unpaired"
+
+            if state.get("hasPane"):
+                self.is_logged_in = True
+                return "connected"
+
+            # Transient disconnect or blank tab -> attempt gentle reload without clearing profile
+            logger.warning("🔄 WhatsApp Web UI not visible; reloading session cleanly...")
+            self.page.goto("https://web.whatsapp.com", wait_until="commit", timeout=45000)
+            self.page.wait_for_load_state("domcontentloaded", timeout=25000)
+            time.sleep(2.0)
+            self._dismiss_modals()
+            if self._check_login_status():
+                return "recovered"
+
+            # Re-check whether reload revealed QR screen
+            unpaired = self.page.evaluate("""() => {
+                const txt = (document.body && document.body.innerText) || '';
+                return !!document.querySelector('canvas[aria-label*="Scan" i], [data-testid="qrcode"]') || txt.includes('Link with phone number');
+            }""")
+            if unpaired:
+                return "unpaired"
+            return "reconnecting"
+        except Exception as e:
+            logger.debug(f"Session health check note: {e}")
+            return "reconnecting"
 
     def close(self):
         """Closes browser session cleanly."""

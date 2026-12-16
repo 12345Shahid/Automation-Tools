@@ -1,0 +1,20 @@
+# Secrets
+.env
+.env.local
+
+# Generated outputs & logs
+output/raw/
+output/upscaled/
+output/mockups/
+output/packages/
+output/review/
+logs/*.log
+logs/niche_history.json
+logs/job_history.json
+
+# Python & virtualenvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store

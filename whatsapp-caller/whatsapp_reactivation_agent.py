@@ -20,6 +20,8 @@ import logging
 import os
 import queue
 import random
+import re
+import signal
 import sys
 import threading
 import time
@@ -38,11 +40,22 @@ from src.whatsapp_audio_processor import get_whisper, transcribe_voice_message_b
 from src.whatsapp_chat_brain import WhatsAppChatBrain
 from src.ai_provider import load_ai_config, test_provider_connection
 
+logger = logging.getLogger("whatsapp_agent")
 console = Console()
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 HISTORY_FILE = DATA_DIR / "whatsapp_sent_history.json"
+
+
+def _get_omni_memory():
+    """Returns shared SQLite-backed OmnichannelMemory instance if importable."""
+    try:
+        from omnichannel_memory import memory as omni_memory
+        return omni_memory
+    except Exception as e:
+        logger.debug(f"Omnichannel memory unavailable: {e}")
+        return None
 
 
 def load_sent_history() -> List[Dict[str, Any]]:
@@ -164,6 +177,7 @@ def run_outreach_campaign(
 
     sent_count = 0
     skipped_count = 0
+    omni_memory = _get_omni_memory()
 
     for idx, lead in enumerate(leads):
         name = lead.get("name") or lead.get("full_name") or lead.get("first_name", "there")
@@ -176,7 +190,12 @@ def run_outreach_campaign(
             skipped_count += 1
             continue
 
-        if is_already_messaged(phone):
+        if omni_memory and omni_memory.is_opted_out(phone):
+            console.print(f"[dim]⛔ Skipping +{phone} (opted out / not interested)[/dim]")
+            skipped_count += 1
+            continue
+
+        if is_already_messaged(phone) or (omni_memory and omni_memory.has_prior_outreach(phone)):
             console.print(f"[dim]⏩ Skipping +{phone} (already messaged previously)[/dim]")
             skipped_count += 1
             continue
@@ -195,6 +214,16 @@ def run_outreach_campaign(
             sent_ok = browser.send_text_message(pitch)
             if sent_ok:
                 record_sent_message(phone, name, pitch, campaign="ceo_outreach")
+                if omni_memory:
+                    omni_memory.record_message(
+                        phone,
+                        "outbound",
+                        pitch,
+                        msg_type="text",
+                        company_name=company,
+                        contact_name=name,
+                        campaign_source="ceo_outreach",
+                    )
                 console.print(f"[bold green]✔ Sent successfully to {name} (+{phone})[/bold green]")
                 sent_count += 1
             else:
@@ -257,17 +286,31 @@ def run_reactivation_campaign(
             browser.close()
             return
 
+    omni_memory = _get_omni_memory()
     for idx, r in enumerate(records):
         fname = r.get("first_name") or r.get("name", "there").split()[0]
+        full_name = r.get("name") or fname
         phone = r.get("phone", "")
         if not phone or is_already_messaged(phone):
+            continue
+        if omni_memory and (omni_memory.is_opted_out(phone) or omni_memory.has_prior_outreach(phone)):
             continue
 
         msg = f"Hi {fname}, are you still looking to get your {service_name} done this month?"
         console.print(f"[cyan]🔄 ({idx+1}/{len(records)}) Reactivating [bold]{fname}[/bold] (+{phone})...[/cyan]")
         if browser.open_chat(phone):
-            browser.send_text_message(msg)
-            record_sent_message(phone, fname, msg, campaign=f"reactivation_{company_name}")
+            if browser.send_text_message(msg):
+                record_sent_message(phone, fname, msg, campaign=f"reactivation_{company_name}")
+                if omni_memory:
+                    omni_memory.record_message(
+                        phone,
+                        "outbound",
+                        msg,
+                        msg_type="text",
+                        company_name=company_name,
+                        contact_name=full_name,
+                        campaign_source=f"reactivation_{company_name}",
+                    )
             wait_sec = random.randint(*delay_range)
             console.print(f"[dim]⏳ Pausing {wait_sec}s...[/dim]")
             time.sleep(wait_sec)
@@ -285,7 +328,7 @@ def _save_whatsapp_lead_csv(phone: str, title: str, capture: Dict[str, Any], int
         with open(leads_csv, "a", newline="", encoding="utf-8") as f:
             writer = csv.writer(f)
             if is_new:
-                writer.writerow(["Timestamp", "Phone", "DisplayName", "ContactName", "Company", "Email", "BusinessType", "PreferredTime", "Intent"])
+                writer.writerow(["Timestamp", "Phone", "DisplayName", "ContactName", "Company", "Email", "BusinessType", "PreferredTime", "MeetingPlatform", "Intent"])
             writer.writerow([
                 datetime.now().isoformat(),
                 phone,
@@ -295,6 +338,7 @@ def _save_whatsapp_lead_csv(phone: str, title: str, capture: Dict[str, Any], int
                 capture.get("email", ""),
                 capture.get("business_type", ""),
                 capture.get("preferred_time", ""),
+                capture.get("meeting_platform", ""),
                 intent,
             ])
         console.print(f"[bold green]💾 Saved captured lead details for {title or phone} -> {leads_csv.name}[/bold green]")
@@ -302,275 +346,748 @@ def _save_whatsapp_lead_csv(phone: str, title: str, capture: Dict[str, Any], int
         logger.debug(f"Failed saving lead CSV: {e}")
 
 
+def _normalize_inbound_sig(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", (text or "").lower())).strip()[:180]
+
+
+def _is_automated_bot_menu(text: str) -> bool:
+    """Detects WhatsApp Business automated greetings, IVR menus, and email-redirect auto-replies."""
+    low = (text or "").lower()
+    if not low.strip():
+        return False
+    bot_markers = (
+        "please select an option",
+        "from above given choices",
+        "given choices",
+        "reply with 1",
+        "press 1",
+        "type *",
+        "select an option",
+        "choose an option",
+        "automated message",
+        "this is an automated",
+        "away message",
+        "out of office",
+        "we are currently closed",
+        "outside our working hours",
+        "thank you for contacting",
+        "thanks for contacting",
+        "welcome to ",
+        "how can we help you today?",
+        "how may we assist you",
+        "reach out to our marketing team",
+        "marketingmanager@",
+    )
+    return any(m in low for m in bot_markers)
+
+
+def _should_trigger_online_audit(incoming_text: str) -> bool:
+    """
+    Returns True ONLY when an inbound prospect is actively talking / showing interest
+    in the free offers (never wasted on cold non-responders or opt-outs).
+    """
+    txt = (incoming_text or "").strip().lower()
+    if not txt or len(txt) < 2:
+        return False
+
+    opt_out_phrases = (
+        "stop", "not interested", "no thanks", "no thank you", "unsubscribe",
+        "wrong number", "spam", "remove me", "do not message", "don't message",
+        "leave me alone", "block", "fuck",
+    )
+    if any(p in txt for p in opt_out_phrases) or txt in ("no", "nah", "nope"):
+        return False
+
+    interest_signals = (
+        "yes", "yeah", "yep", "sure", "interested", "tell me", "how", "free",
+        "website", "site", "seo", "chatbot", "chatgpt", "google", "rank",
+        "more", "details", "info", "call", "meeting", "zoom", "meet",
+        "time", "price", "cost", "what", "sounds good", "send", "share",
+        "show", "ok", "okay", "alright", "let's", "lets", "talk", "when",
+        "available", "tomorrow", "today", "reactivat",
+    )
+    if any(sig in txt for sig in interest_signals):
+        return True
+    # Any substantive multi-word reply from a prospect chatting with us
+    return len(txt.split()) >= 4
+
+
+class WhatsAppInboundSession:
+    """
+    Reusable stateful inbound reply handler supporting:
+    - Multi-DM scanning, typing-settle debounce, voice note transcription
+    - On-demand Online Presence Quick Audit ONLY when a prospect is talking/interested
+    - Persistent OmnichannelMemory + master_leads.csv & whatsapp_leads.csv syncing
+    Used by both `run_listen_daemon()` and `one_click_agent.py` (during 6-hour runs).
+    """
+
+    def __init__(
+        self,
+        mode: str = "ceo_acquisition",
+        company_name: str = "",
+        service_name: str = "",
+        allow_calls: bool = False,
+        allow_incoming_calls: bool = True,
+        voice_model: Optional[str] = None,
+        master_csv_path: Optional[Path] = None,
+    ):
+        self.mode = mode
+        self.allow_calls = allow_calls
+        self.allow_incoming_calls = allow_incoming_calls
+        self.voice_model = voice_model
+        self.brain = WhatsAppChatBrain(mode=mode, company_name=company_name, service_name=service_name)
+        self.omni_memory = _get_omni_memory()
+        self.master_csv_path = master_csv_path
+        self.state_file = DATA_DIR / "listen_state.json"
+
+        state_data: Dict[str, Any] = {
+            "last_answered": {},
+            "voice_transcripts": {},
+            "recorded_ids": [],
+            "audited_contacts": {},
+            "bot_muted_chats": {},
+            "recent_inbound_sigs": {},
+            "auto_reply_counts": {},
+        }
+        if self.state_file.exists():
+            try:
+                loaded = json.loads(self.state_file.read_text(encoding="utf-8"))
+                if isinstance(loaded, dict):
+                    state_data["last_answered"] = loaded.get("last_answered", {}) or {}
+                    state_data["voice_transcripts"] = loaded.get("voice_transcripts", {}) or {}
+                    state_data["recorded_ids"] = loaded.get("recorded_ids", []) or []
+                    state_data["audited_contacts"] = loaded.get("audited_contacts", {}) or {}
+                    state_data["bot_muted_chats"] = loaded.get("bot_muted_chats", {}) or {}
+                    state_data["recent_inbound_sigs"] = loaded.get("recent_inbound_sigs", {}) or {}
+                    state_data["auto_reply_counts"] = loaded.get("auto_reply_counts", {}) or {}
+            except Exception:
+                pass
+
+        self.last_answered: Dict[str, str] = state_data["last_answered"]
+        self.voice_transcripts: Dict[str, str] = state_data["voice_transcripts"]
+        self.recorded_ids_list: List[str] = state_data["recorded_ids"][-500:]
+        self.recorded_ids = set(self.recorded_ids_list)
+        self.audited_contacts: Dict[str, str] = state_data["audited_contacts"]
+        self.bot_muted_chats: Dict[str, str] = state_data["bot_muted_chats"]
+        self.recent_inbound_sigs: Dict[str, List[str]] = state_data["recent_inbound_sigs"]
+        self.auto_reply_counts: Dict[str, int] = state_data["auto_reply_counts"]
+
+        self.startup_ts = time.time()
+        self.baseline_read_ids: Dict[str, str] = {}
+        self.baseline_read_ts: Dict[str, int] = {}
+
+    def persist_state(self):
+        try:
+            if len(self.voice_transcripts) > 400:
+                for k in list(self.voice_transcripts.keys())[:-300]:
+                    self.voice_transcripts.pop(k, None)
+            payload = {
+                "last_answered": self.last_answered,
+                "voice_transcripts": self.voice_transcripts,
+                "recorded_ids": self.recorded_ids_list[-500:],
+                "audited_contacts": self.audited_contacts,
+                "bot_muted_chats": self.bot_muted_chats,
+                "recent_inbound_sigs": self.recent_inbound_sigs,
+                "auto_reply_counts": self.auto_reply_counts,
+                "updated_at": datetime.now().isoformat(),
+            }
+            self.state_file.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception as e:
+            logger.debug(f"Failed persisting listen state: {e}")
+
+    def snapshot_read_baselines_and_aliases(self, chats_snapshot: List[Dict[str, Any]]):
+        for c in chats_snapshot:
+            cid = c.get("chat_id", "")
+            real_phone = c.get("phone") or ""
+            phone = real_phone or cid
+            title = c.get("title") or ""
+            clean_title = "" if (not title or title.strip().startswith("+") or title.replace(" ", "").isdigit()) else title.strip()
+            if self.omni_memory and phone and cid:
+                try:
+                    self.omni_memory.resolve_contact(
+                        phone,
+                        aliases=[cid, cid.split("@")[0]],
+                        display_name=clean_title,
+                    )
+                except Exception as e:
+                    logger.debug(f"Alias resolution skip for {cid}: {e}")
+            lid = c.get("latest_msg_id", "")
+            lt = int(c.get("last_msg_t", 0) or 0)
+            if cid and int(c.get("unread_count", 0)) == 0:
+                if lid:
+                    self.baseline_read_ids[cid] = lid
+                self.baseline_read_ts[cid] = lt
+
+    def _get_lead_store(self):
+        try:
+            from src.lead_store import DEFAULT_MASTER_CSV, LocalLeadStore
+            return LocalLeadStore(self.master_csv_path or DEFAULT_MASTER_CSV)
+        except Exception:
+            return None
+
+    def _maybe_run_on_demand_audit(
+        self,
+        phone: str,
+        cid: str,
+        title: str,
+        incoming_summary: str,
+        aliases: List[str],
+    ) -> str:
+        """
+        Runs a lightweight online presence audit ONCE when an engaged prospect is
+        actively talking about the free offers. Returns context note string for LLM.
+        """
+        if self.mode != "ceo_acquisition":
+            return ""
+
+        store = self._get_lead_store()
+        lead_row = store.find_by_phone(phone) if store else None
+        audit_key = (lead_row.get("lead_id") if lead_row else "") or phone or cid
+
+        # Return cached audit summary if already performed for this prospect
+        if lead_row and lead_row.get("online_audit_summary"):
+            return f"Online Presence Audit (already checked): {lead_row['online_audit_summary']}"
+        if audit_key in self.audited_contacts:
+            return f"Online Presence Audit (already checked): {self.audited_contacts[audit_key]}"
+
+        if not _should_trigger_online_audit(incoming_summary):
+            return ""
+
+        company = (lead_row.get("company_name") if lead_row else "") or ""
+        website = (lead_row.get("website") if lead_row else "") or ""
+        city = ((lead_row.get("location") if lead_row else "") or "Dubai").split(",")[0].strip()
+        category = (lead_row.get("category") if lead_row else "") or ""
+
+        if not company and self.omni_memory:
+            try:
+                rec = self.omni_memory.get_contact_record(phone, aliases=aliases)
+                company = (rec.get("company_name") or "").strip()
+                if company.lower() in ("unknown", "client", ""):
+                    company = ""
+            except Exception:
+                pass
+        if not company and title and not title.strip().startswith("+") and not title.replace(" ", "").isdigit():
+            company = title.strip()
+
+        if not company and not website:
+            return ""
+
+        try:
+            from src.online_presence_audit import run_online_presence_audit
+            console.print(f"[bold yellow]🔎 Prospect is engaged — running on-demand online presence check for {company or website}...[/bold yellow]")
+            audit = run_online_presence_audit(
+                company_name=company,
+                website=website,
+                city=city,
+                category=category,
+                check_rankings=True,
+                timeout=6.0,
+            )
+            summary = audit.get("summary", "")
+            if summary:
+                self.audited_contacts[audit_key] = summary
+                self.persist_state()
+                if store and lead_row:
+                    store.update_lead(lead_row["lead_id"], {
+                        "campaign_segment": audit.get("segment") or lead_row.get("campaign_segment", ""),
+                        "website": audit.get("website_url") or lead_row.get("website", ""),
+                        "online_audit_summary": summary,
+                    })
+                if self.omni_memory:
+                    self.omni_memory.update_contact_intel(
+                        phone,
+                        aliases=aliases,
+                        key_facts=[f"Segment: {audit.get('segment')}", summary],
+                    )
+                console.print(f"[green]✔ On-demand audit complete: {summary}[/green]")
+                return f"Online Presence Audit (just checked right now): {summary} (Segment: {audit.get('segment')})"
+        except Exception as e:
+            logger.debug(f"On-demand online presence audit skipped: {e}")
+        return ""
+
+    def check_and_answer_incoming_call(
+        self,
+        browser: WhatsAppBrowser,
+        stop_event: Optional[threading.Event] = None,
+    ) -> bool:
+        """
+        Checks WhatsApp Web for a ringing incoming call. If detected and
+        `allow_incoming_calls` is enabled with `GEMINI_API_KEY` set, picks up
+        the call automatically and runs Sarah via Gemini Live with autonomous hang-up.
+        """
+        if not self.allow_incoming_calls:
+            return False
+        if not os.getenv("GEMINI_API_KEY", "").strip():
+            return False
+        if not hasattr(browser, "detect_incoming_call"):
+            return False
+
+        try:
+            incoming = browser.detect_incoming_call()
+        except Exception as e:
+            logger.debug(f"Incoming call check error: {e}")
+            return False
+
+        if not isinstance(incoming, dict) or incoming.get("ringing") is not True:
+            return False
+
+        caller_name = (incoming.get("caller_name") or "Unknown Caller").strip()
+        caller_phone = (incoming.get("caller_phone") or "").strip()
+        call_kind = "video" if incoming.get("is_video") else "voice"
+        console.print(
+            f"\n[bold green]📲 Incoming WhatsApp {call_kind} call from {caller_name}"
+            f"{f' (+{caller_phone})' if caller_phone else ''} — picking up with Sarah (Gemini Live)![/bold green]"
+        )
+
+        if not browser.accept_incoming_call():
+            console.print("[bold red]❌ Failed clicking Accept on incoming WhatsApp call.[/bold red]")
+            return False
+
+        run_gemini_live_call_on_browser(
+            browser=browser,
+            phone=caller_phone or caller_name,
+            call_direction="inbound",
+            caller_name=caller_name,
+            model=self.voice_model,
+            already_connected=True,
+            chat_already_open=True,
+            stop_event=stop_event,
+            omni_memory=self.omni_memory,
+            master_csv_path=self.master_csv_path,
+        )
+        return True
+
+    def poll_once(self, browser: WhatsAppBrowser, stop_event: Optional[threading.Event] = None) -> int:
+        """
+        Polls WhatsApp Web once for:
+        1) Ringing incoming WhatsApp voice calls (auto-picked up via Gemini Live), and
+        2) Unread/new incoming DMs (text & voice notes), replying to each pending thread.
+        Returns number of calls/chats handled in this poll.
+        """
+        if self.check_and_answer_incoming_call(browser, stop_event=stop_event):
+            return 1
+
+        chats = browser.get_dm_chats_snapshot()
+        candidates = []
+        now_epoch = time.time()
+
+        for c in chats:
+            cid = c.get("chat_id", "")
+            if not cid:
+                continue
+            unread = int(c.get("unread_count", 0) or 0)
+            latest_id = c.get("latest_msg_id", "")
+            latest_from_me = bool(c.get("latest_from_me"))
+            last_t = int(c.get("last_msg_t", 0) or 0)
+
+            if latest_id and latest_id == self.last_answered.get(cid):
+                continue
+
+            c_phone = c.get("phone") or ""
+            if cid in self.bot_muted_chats or (c_phone and c_phone in self.bot_muted_chats):
+                if latest_id:
+                    self.last_answered[cid] = latest_id
+                    self.persist_state()
+                continue
+
+            if unread > 0:
+                if last_t == 0 or (now_epoch - last_t) < 86400 or last_t >= (self.startup_ts - 60):
+                    candidates.append(c)
+            elif (
+                latest_id
+                and not latest_from_me
+                and latest_id != self.baseline_read_ids.get(cid)
+                and last_t > self.baseline_read_ts.get(cid, int(self.startup_ts - 60))
+            ):
+                candidates.append(c)
+
+        candidates.sort(key=lambda x: x.get("last_msg_t") or 0)
+        replied_count = 0
+
+        for c in candidates:
+            if stop_event and stop_event.is_set():
+                break
+            cid = c["chat_id"]
+            real_phone = c.get("phone") or ""
+            phone = real_phone or cid
+            title = c.get("title") or real_phone or cid.split("@")[0]
+            aliases = [cid, cid.split("@")[0]]
+            clean_title = "" if (not title or title.strip().startswith("+") or title.replace(" ", "").isdigit()) else title.strip()
+            display_name = clean_title.split()[0] if clean_title else "there"
+
+            if self.omni_memory and display_name == "there":
+                try:
+                    rec = self.omni_memory.get_contact_record(phone, aliases=aliases)
+                    known_name = (rec.get("contact_name") or "").strip()
+                    if known_name and known_name not in ("Client", "there", "Unknown"):
+                        display_name = known_name.split()[0]
+                except Exception:
+                    pass
+
+            settle_start = time.time()
+            while time.time() - settle_start < 5.0 and not (stop_event and stop_event.is_set()):
+                fresh = next((x for x in browser.get_dm_chats_snapshot() if x.get("chat_id") == cid), c)
+                age = time.time() - float(fresh.get("last_msg_t") or 0)
+                if fresh.get("is_typing_or_recording") or (fresh.get("last_msg_t") and age < 2.0):
+                    try:
+                        browser.page.wait_for_timeout(1200)
+                    except Exception:
+                        break
+                else:
+                    break
+
+            console.print(f"\n[cyan]💬 Opening chat: [bold]{title}[/bold] ({'+' + real_phone if real_phone else cid})...[/cyan]")
+            if not browser.open_chat_by_id(cid, phone=real_phone):
+                console.print(f"[dim yellow]⚠️ Could not open chat for {title}, skipping this tick.[/dim yellow]")
+                continue
+
+            history = browser.get_conversation_history(max_messages=16, chat_id=cid)
+            if not history:
+                continue
+
+            for msg in history:
+                mid = msg.get("id", "")
+                if msg.get("is_voice_note") and mid in self.voice_transcripts and not msg.get("text"):
+                    msg["text"] = self.voice_transcripts[mid]
+
+            pending_incoming = []
+            last_ans_id = self.last_answered.get(cid, "")
+            for msg in reversed(history):
+                if msg.get("sender") == "assistant" or (last_ans_id and msg.get("id") == last_ans_id):
+                    break
+                pending_incoming.append(msg)
+            pending_incoming.reverse()
+
+            if not pending_incoming:
+                latest_hist_id = history[-1].get("id", "")
+                if latest_hist_id:
+                    self.last_answered[cid] = latest_hist_id
+                    self.persist_state()
+                continue
+
+            for msg in pending_incoming:
+                mid = msg.get("id", "")
+                if msg.get("is_voice_note"):
+                    if mid and mid in self.voice_transcripts:
+                        msg["text"] = self.voice_transcripts[mid]
+                    else:
+                        console.print(f"[bold magenta]🎙️ Incoming voice note ({msg.get('duration', '?')}s) from {title} — decrypting & transcribing...[/bold magenta]")
+                        audio_bytes = browser.extract_voice_note_bytes_by_id(mid, chat_id=cid)
+                        transcription = transcribe_voice_message_bytes(audio_bytes) if audio_bytes else None
+                        if transcription:
+                            msg["text"] = transcription
+                            if mid:
+                                self.voice_transcripts[mid] = transcription
+                            console.print(f"[bold green]🗣️ [Voice Note -> Text]:[/bold green] \"{transcription}\"")
+                        else:
+                            msg["text"] = "[Unintelligible voice note]"
+                            console.print("[dim yellow]⚠️ Could not transcribe voice note cleanly.[/dim yellow]")
+
+                if self.omni_memory and mid:
+                    self.omni_memory.record_message(
+                        phone,
+                        "inbound",
+                        msg.get("text", ""),
+                        msg_type="voice_note" if msg.get("is_voice_note") else "text",
+                        company_name=title if clean_title else "",
+                        wa_msg_id=mid,
+                        aliases=aliases,
+                        display_name=clean_title,
+                    )
+                    if mid not in self.recorded_ids:
+                        self.recorded_ids.add(mid)
+                        self.recorded_ids_list.append(mid)
+
+            summary_in = " | ".join(
+                (f"[Voice] {m.get('text')}" if m.get("is_voice_note") else m.get("text", ""))
+                for m in pending_incoming
+            )
+            console.print(f"[dim]📩 {title}: \"{summary_in}\"[/dim]")
+
+            # Anti-bot-loop & automated menu guard: never loop with another clinic's auto-responder
+            store = self._get_lead_store()
+            lead_row = store.find_by_phone(phone) if store else None
+            sig = _normalize_inbound_sig(summary_in)
+            prev_sigs = self.recent_inbound_sigs.get(cid, [])
+            is_repeat_loop = bool(sig and sig in prev_sigs[-4:])
+            is_bot_menu = _is_automated_bot_menu(summary_in)
+            cur_replies = int(self.auto_reply_counts.get(cid, 0) or 0)
+
+            if sig:
+                prev_sigs.append(sig)
+                self.recent_inbound_sigs[cid] = prev_sigs[-6:]
+
+            mute_reason = ""
+            if is_repeat_loop:
+                mute_reason = "repeated identical message (auto-responder loop)"
+            elif is_bot_menu and cur_replies >= 1:
+                mute_reason = "automated clinic menu/greeting bot"
+            elif is_bot_menu and len(history) <= 3:
+                mute_reason = "initial automated clinic greeting/menu"
+            elif cur_replies >= 10:
+                mute_reason = "max consecutive auto-reply cap (10)"
+
+            if mute_reason:
+                console.print(f"[bold yellow]🔇 Stopping & muting auto-replies for {title}: {mute_reason}[/bold yellow]")
+                self.bot_muted_chats[cid] = mute_reason
+                if phone:
+                    self.bot_muted_chats[phone] = mute_reason
+                self.last_answered[cid] = pending_incoming[-1].get("id") or self.last_answered.get(cid, "")
+                self.baseline_read_ids[cid] = self.last_answered[cid]
+                if store and lead_row:
+                    store.update_lead(lead_row["lead_id"], {"reply_status": "auto_bot_muted", "notes": mute_reason})
+                self.persist_state()
+                continue
+
+            mem_ctx = ""
+            if self.omni_memory:
+                mem_raw = self.omni_memory.build_llm_context(phone, aliases=aliases)
+                if "No previous interactions" not in mem_raw:
+                    mem_ctx = mem_raw
+
+            # On-demand Online Presence Audit ONLY when prospect is engaged & talking
+            audit_note = self._maybe_run_on_demand_audit(phone, cid, title, summary_in, aliases)
+            context_notes_parts = []
+            if audit_note:
+                context_notes_parts.append(audit_note)
+
+            if lead_row and lead_row.get("campaign_segment"):
+                context_notes_parts.append(f"Lead campaign segment from CSV: {lead_row['campaign_segment']}")
+
+            t_llm = time.time()
+            decision = self.brain.formulate_reply(
+                history,
+                contact_name=display_name,
+                context_notes="\n".join(context_notes_parts),
+                memory_context=mem_ctx,
+                allow_calls=self.allow_calls,
+            )
+            llm_ms = round((time.time() - t_llm) * 1000)
+            reply_text = decision.get("reply_text", "").strip()
+            should_call = bool(decision.get("should_call")) if self.allow_calls else False
+            lead_capture = decision.get("lead_capture") or {}
+            intent = str(decision.get("intent", "neutral"))
+            memory_notes = list(decision.get("memory_notes") or [])
+            promise_made = str(decision.get("promise_made") or "").strip()
+
+            if lead_capture.get("meeting_platform"):
+                memory_notes.append(f"Preferred meeting platform: {lead_capture['meeting_platform']}")
+
+            console.print(f"[bold cyan]🤖 AI ({llm_ms}ms, intent={intent}):[/bold cyan] \"{reply_text}\"")
+
+            if lead_capture:
+                _save_whatsapp_lead_csv(phone, title, lead_capture, intent=intent)
+
+            # Sync reply / booking progress right back to master_leads.csv
+            if store and lead_row:
+                csv_updates: Dict[str, Any] = {"reply_status": intent}
+                if lead_capture.get("preferred_time"):
+                    csv_updates["preferred_time"] = lead_capture["preferred_time"]
+                if lead_capture.get("meeting_platform"):
+                    csv_updates["meeting_platform"] = lead_capture["meeting_platform"]
+                if lead_capture.get("email") and not lead_row.get("email"):
+                    csv_updates["email"] = lead_capture["email"]
+                store.update_lead(lead_row["lead_id"], csv_updates)
+
+            if intent in ("booking", "interested", "wants_call") and (
+                lead_capture.get("preferred_time") or lead_capture.get("meeting_platform")
+            ):
+                console.print(Panel(
+                    f"[bold green]📅 HOT LEAD / MEETING TIME CAPTURED![/bold green]\n"
+                    f"Contact: [bold]{title}[/bold] ({phone})\n"
+                    f"Convenient Time: [yellow]{lead_capture.get('preferred_time') or 'Pending'}[/yellow]\n"
+                    f"Platform: [cyan]{lead_capture.get('meeting_platform') or 'Ask Zoom / Google Meet'}[/cyan]\n"
+                    f"Intent: {intent}",
+                    border_style="bright_green",
+                ))
+
+            if self.omni_memory:
+                self.omni_memory.update_contact_intel(
+                    phone,
+                    aliases=aliases,
+                    lead_capture=lead_capture,
+                    intent=intent,
+                    key_facts=memory_notes,
+                    promises_made=[promise_made] if promise_made else None,
+                )
+
+            if reply_text:
+                typing_wait_ms = int(min(3000, max(900, 750 + len(reply_text) * 14)))
+                try:
+                    browser.page.wait_for_timeout(typing_wait_ms)
+                except Exception:
+                    pass
+
+                if browser.send_text_message(reply_text):
+                    replied_count += 1
+                    self.auto_reply_counts[cid] = int(self.auto_reply_counts.get(cid, 0) or 0) + 1
+                    self.last_answered[cid] = pending_incoming[-1].get("id") or self.last_answered.get(cid, "")
+                    self.baseline_read_ids[cid] = self.last_answered[cid]
+                    if self.omni_memory:
+                        out_id = f"out_{int(time.time() * 1000)}"
+                        self.omni_memory.record_message(
+                            phone,
+                            "outbound",
+                            reply_text,
+                            msg_type="text",
+                            company_name=title if clean_title else "",
+                            wa_msg_id=out_id,
+                            aliases=aliases,
+                            display_name=clean_title,
+                            meta={"intent": intent},
+                        )
+                        self.omni_memory.compact_if_needed(
+                            phone,
+                            self.brain.summarize_older_turns,
+                            aliases=aliases,
+                        )
+                    self.persist_state()
+                else:
+                    console.print(f"[bold red]❌ Failed sending reply to {title}[/bold red]")
+
+            if should_call and self.allow_calls:
+                console.print(f"[bold yellow]📞 Lead requested call — placing WhatsApp Voice Call to {title}...[/bold yellow]")
+                if os.getenv("GEMINI_API_KEY", "").strip():
+                    run_gemini_live_call_on_browser(
+                        browser=browser,
+                        phone=phone,
+                        call_direction="outbound",
+                        caller_name=clean_title or title,
+                        model=self.voice_model,
+                        already_connected=False,
+                        chat_already_open=True,
+                        stop_event=stop_event,
+                        omni_memory=self.omni_memory,
+                        master_csv_path=self.master_csv_path,
+                    )
+                else:
+                    browser.click_voice_call_button()
+
+        return replied_count
+
+
 def run_listen_daemon(
     mode: str = "ceo_acquisition",
     company_name: str = "",
     service_name: str = "",
     allow_calls: bool = False,
+    allow_incoming_calls: bool = True,
+    voice_model: Optional[str] = None,
     headless: bool = False,
+    existing_browser: Optional[WhatsAppBrowser] = None,
+    inbound_session: Optional[WhatsAppInboundSession] = None,
 ):
     """
     Autonomous multi-user WhatsApp Web listener:
+    - Auto-picks up incoming WhatsApp voice calls via Gemini Live and hangs up autonomously when done
     - Scans all 1-on-1 DMs (unread sidebar chats AND active open chat), skipping groups/channels/self
     - Debounces rapid multi-bubble bursts and checks live typing/recording presence
     - Decrypts & transcribes incoming voice notes (PTT / audio) via local faster-whisper small.en
-    - Maintains isolated per-contact memory (OmnichannelMemory) and extracts lead details
-    - Sends natural human-paced text replies across concurrent conversations
+    - Runs on-demand Online Presence Quick Audits ONLY when a prospect is engaged & talking
+    - Maintains isolated per-contact memory (OmnichannelMemory) and syncs Zoom/Meet bookings to CSV
     """
     os.environ["VOICE_CALL_MODE"] = "1"
     cfg = load_ai_config()
-    active_llm_label = f"{cfg.get('provider')}/{cfg.get('model')}"
-    if cfg.get("provider") == "dahl" and os.getenv("MOONMATH_API_KEY"):
-        probe = test_provider_connection("dahl", cfg.get("api_key", ""), cfg.get("model"), timeout=3.5)
-        if probe.get("status") != "ok" or not probe.get("reply") or (probe.get("latency_ms") or 9999) > 2200:
+    active_prov = cfg.get("provider", "offline")
+    active_llm_label = f"{active_prov}/{cfg.get('model')}"
+    if active_prov in ("dahl", "mixroute") and os.getenv("MOONMATH_API_KEY"):
+        timeout_sec = 4.5 if active_prov == "mixroute" else 3.5
+        max_ms = 4000 if active_prov == "mixroute" else 2200
+        probe = test_provider_connection(active_prov, cfg.get("api_key", ""), cfg.get("model"), timeout=timeout_sec)
+        if probe.get("status") != "ok" or not probe.get("reply") or (probe.get("latency_ms") or 9999) > max_ms:
             os.environ["FAST_VOICE_LLM_PROVIDER"] = "moonmath"
             active_llm_label = "moonmath/deepseek-v4-flash-0731 (fast failover)"
 
+    incoming_call_status = (
+        "ON (Gemini Live + Auto-Hangup)"
+        if (allow_incoming_calls and os.getenv("GEMINI_API_KEY", "").strip())
+        else "OFF"
+    )
     console.print(Panel(
         f"[bold magenta]👂 Autonomous Multi-User WhatsApp Conversational Agent[/bold magenta]\n"
         f"Mode: [bold]{mode}[/bold] | AI: [bold]{active_llm_label}[/bold] • Whisper small.en (local)\n"
-        f"Capabilities: Natural Multi-Chat Texting • Incoming Voice Note Understanding • Calling: {'ON' if allow_calls else 'PAUSED'}",
+        f"Capabilities: Dual-Track Free Offers • On-Demand Online Audit • Zoom/Meet Booking\n"
+        f"Voice Calling: Incoming Auto-Answer: [bold]{incoming_call_status}[/bold] • Outbound On-Request: {'ON' if allow_calls else 'PAUSED'}",
         border_style="magenta"
     ))
 
     # Pre-warm local Whisper so incoming voice notes transcribe immediately
     get_whisper()
 
-    try:
-        from omnichannel_memory import memory as omni_memory
-    except Exception:
-        omni_memory = None
+    inbound = inbound_session or WhatsAppInboundSession(
+        mode=mode,
+        company_name=company_name,
+        service_name=service_name,
+        allow_calls=allow_calls,
+        allow_incoming_calls=allow_incoming_calls,
+        voice_model=voice_model,
+    )
 
-    state_file = DATA_DIR / "listen_state.json"
-    state_data: Dict[str, Any] = {"last_answered": {}, "voice_transcripts": {}, "recorded_ids": []}
-    if state_file.exists():
-        try:
-            loaded = json.loads(state_file.read_text(encoding="utf-8"))
-            if isinstance(loaded, dict):
-                state_data["last_answered"] = loaded.get("last_answered", {}) or {}
-                state_data["voice_transcripts"] = loaded.get("voice_transcripts", {}) or {}
-                state_data["recorded_ids"] = loaded.get("recorded_ids", []) or []
-        except Exception:
-            pass
+    stop_requested = threading.Event()
+    prev_sigint = signal.getsignal(signal.SIGINT)
+    prev_sigterm = signal.getsignal(signal.SIGTERM)
 
-    last_answered: Dict[str, str] = state_data["last_answered"]
-    voice_transcripts: Dict[str, str] = state_data["voice_transcripts"]
-    recorded_ids_list: List[str] = state_data["recorded_ids"][-500:]
-    recorded_ids = set(recorded_ids_list)
+    def _request_clean_stop(signum, frame):
+        stop_requested.set()
 
-    def _persist_state():
-        try:
-            # Keep voice cache bounded cleanly
-            if len(voice_transcripts) > 400:
-                trim_keys = list(voice_transcripts.keys())[:-300]
-                for k in trim_keys:
-                    voice_transcripts.pop(k, None)
-            payload = {
-                "last_answered": last_answered,
-                "voice_transcripts": voice_transcripts,
-                "recorded_ids": recorded_ids_list[-500:],
-                "updated_at": datetime.now().isoformat(),
-            }
-            state_file.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
-        except Exception as e:
-            logger.debug(f"Failed persisting listen state: {e}")
+    signal.signal(signal.SIGINT, _request_clean_stop)
+    signal.signal(signal.SIGTERM, _request_clean_stop)
 
-    brain = WhatsAppChatBrain(mode=mode, company_name=company_name, service_name=service_name)
-    browser = WhatsAppBrowser(headless=headless)
-    browser.start()
+    owns_browser = existing_browser is None
+    if existing_browser is not None:
+        browser = existing_browser
+    else:
+        browser = WhatsAppBrowser(headless=headless)
+        browser.start()
 
     if not browser.is_logged_in:
         if not browser.wait_for_manual_login(timeout_sec=120):
-            browser.close()
+            signal.signal(signal.SIGINT, prev_sigint)
+            signal.signal(signal.SIGTERM, prev_sigterm)
+            if owns_browser:
+                browser.close()
             os.environ.pop("FAST_VOICE_LLM_PROVIDER", None)
             os.environ.pop("VOICE_CALL_MODE", None)
             return
 
     console.print("[green]✔ WhatsApp Web authenticated. Snapshotting existing read threads...[/green]")
-    startup_ts = time.time()
-    baseline_read_ids: Dict[str, str] = {}
-    baseline_read_ts: Dict[str, int] = {}
-    for c in browser.get_dm_chats_snapshot():
-        cid = c.get("chat_id", "")
-        lid = c.get("latest_msg_id", "")
-        lt = int(c.get("last_msg_t", 0) or 0)
-        if cid and int(c.get("unread_count", 0)) == 0:
-            # Never retroactively reply to historical read chats even if their messages lazy-load later
-            if lid:
-                baseline_read_ids[cid] = lid
-            baseline_read_ts[cid] = lt
+    inbound.snapshot_read_baselines_and_aliases(browser.get_dm_chats_snapshot())
 
-    console.print("[bold cyan]🟢 Listening live for incoming texts & voice notes across all DM chats...[/bold cyan]")
+    console.print("[bold cyan]🟢 Listening live for incoming voice calls, texts & voice notes across all DM chats...[/bold cyan]")
+    loop_ticks = 0
+    empty_snapshot_streak = 0
+    unpaired_warned = False
 
     try:
-        while True:
+        while not stop_requested.is_set():
             if browser.page.is_closed():
                 console.print("[yellow]Browser closed — stopping listener.[/yellow]")
                 break
 
+            loop_ticks += 1
             chats = browser.get_dm_chats_snapshot()
-            candidates = []
-            now_epoch = time.time()
+            if not chats:
+                empty_snapshot_streak += 1
+            else:
+                empty_snapshot_streak = 0
 
-            for c in chats:
-                cid = c.get("chat_id", "")
-                if not cid:
+            # Periodic session keepalive watchdog (every ~45s or if snapshots stall)
+            if loop_ticks % 45 == 0 or empty_snapshot_streak >= 10:
+                empty_snapshot_streak = 0
+                conn_state = browser.check_and_recover_connection()
+                if conn_state == "unpaired":
+                    if not unpaired_warned:
+                        console.print("[bold red]⚠️ WhatsApp Web was unlinked on phone! Scan QR with --login to re-link.[/bold red]")
+                        unpaired_warned = True
+                    browser.page.wait_for_timeout(5000)
                     continue
-                unread = int(c.get("unread_count", 0) or 0)
-                latest_id = c.get("latest_msg_id", "")
-                latest_from_me = bool(c.get("latest_from_me"))
-                last_t = int(c.get("last_msg_t", 0) or 0)
+                elif conn_state == "recovered":
+                    unpaired_warned = False
+                    inbound.snapshot_read_baselines_and_aliases(browser.get_dm_chats_snapshot())
+                elif conn_state == "connected":
+                    unpaired_warned = False
 
-                if latest_id and latest_id == last_answered.get(cid):
-                    continue
-
-                if unread > 0:
-                    # Only answer pre-existing unread threads on startup if recent (<24h) or new during run
-                    if last_t == 0 or (now_epoch - last_t) < 86400 or last_t >= (startup_ts - 60):
-                        candidates.append(c)
-                elif (
-                    latest_id
-                    and not latest_from_me
-                    and latest_id != baseline_read_ids.get(cid)
-                    and last_t > baseline_read_ts.get(cid, int(startup_ts - 60))
-                ):
-                    # Active focused chat received a brand new incoming message after startup
-                    candidates.append(c)
-
-            # Fair FIFO ordering by oldest pending timestamp so multiple active contacts alternate cleanly
-            candidates.sort(key=lambda x: x.get("last_msg_t") or 0)
-
-            for c in candidates:
-                cid = c["chat_id"]
-                phone = c.get("phone") or cid.split("@")[0]
-                title = c.get("title") or phone
-                display_name = "there" if (not title or title.strip().startswith("+") or title.replace(" ", "").isdigit()) else title.split()[0]
-
-                # Human burst & typing/recording settle: wait up to ~5s if user just texted or is actively typing/recording
-                settle_start = time.time()
-                while time.time() - settle_start < 5.0:
-                    fresh = next((x for x in browser.get_dm_chats_snapshot() if x.get("chat_id") == cid), c)
-                    age = time.time() - float(fresh.get("last_msg_t") or 0)
-                    if fresh.get("is_typing_or_recording") or (fresh.get("last_msg_t") and age < 2.0):
-                        try:
-                            browser.page.wait_for_timeout(1200)
-                        except Exception:
-                            break
-                    else:
-                        break
-
-                console.print(f"\n[cyan]💬 Opening chat: [bold]{title}[/bold] (+{phone})...[/cyan]")
-                if not browser.open_chat_by_id(cid, phone=phone):
-                    console.print(f"[dim yellow]⚠️ Could not open chat for {title}, skipping this tick.[/dim yellow]")
-                    continue
-
-                history = browser.get_conversation_history(max_messages=16, chat_id=cid)
-                if not history:
-                    continue
-
-                # Hydrate any earlier voice notes from local cache
-                for msg in history:
-                    mid = msg.get("id", "")
-                    if msg.get("is_voice_note") and mid in voice_transcripts and not msg.get("text"):
-                        msg["text"] = voice_transcripts[mid]
-
-                # Collect consecutive un-replied incoming turns since our last reply
-                pending_incoming = []
-                last_ans_id = last_answered.get(cid, "")
-                for msg in reversed(history):
-                    if msg.get("sender") == "assistant" or (last_ans_id and msg.get("id") == last_ans_id):
-                        break
-                    pending_incoming.append(msg)
-                pending_incoming.reverse()
-
-                if not pending_incoming:
-                    latest_hist_id = history[-1].get("id", "")
-                    if latest_hist_id:
-                        last_answered[cid] = latest_hist_id
-                        _persist_state()
-                    continue
-
-                # Decrypt & transcribe every new voice note in the incoming burst
-                for msg in pending_incoming:
-                    mid = msg.get("id", "")
-                    if msg.get("is_voice_note"):
-                        if mid and mid in voice_transcripts:
-                            msg["text"] = voice_transcripts[mid]
-                        else:
-                            console.print(f"[bold magenta]🎙️ Incoming voice note ({msg.get('duration', '?')}s) from {title} — decrypting & transcribing...[/bold magenta]")
-                            audio_bytes = browser.extract_voice_note_bytes_by_id(mid, chat_id=cid)
-                            transcription = transcribe_voice_message_bytes(audio_bytes) if audio_bytes else None
-                            if transcription:
-                                msg["text"] = transcription
-                                if mid:
-                                    voice_transcripts[mid] = transcription
-                                console.print(f"[bold green]🗣️ [Voice Note -> Text]:[/bold green] \"{transcription}\"")
-                            else:
-                                msg["text"] = "[Unintelligible voice note]"
-                                console.print("[dim yellow]⚠️ Could not transcribe voice note cleanly.[/dim yellow]")
-
-                    if omni_memory and mid and mid not in recorded_ids:
-                        omni_memory.record_message(
-                            phone,
-                            "inbound",
-                            msg.get("text", ""),
-                            msg_type="voice_note" if msg.get("is_voice_note") else "text",
-                            company_name=title,
-                        )
-                        recorded_ids.add(mid)
-                        recorded_ids_list.append(mid)
-
-                summary_in = " | ".join(
-                    (f"[Voice] {m.get('text')}" if m.get("is_voice_note") else m.get("text", ""))
-                    for m in pending_incoming
-                )
-                console.print(f"[dim]📩 {title}: \"{summary_in}\"[/dim]")
-
-                mem_ctx = ""
-                if omni_memory:
-                    mem_raw = omni_memory.build_llm_context(phone)
-                    mem_lines = mem_raw.splitlines()
-                    if len(mem_lines) > 20:
-                        mem_ctx = "\n".join(mem_lines[:4] + mem_lines[-14:])
-                    elif "No previous interactions" not in mem_raw:
-                        mem_ctx = mem_raw
-
-                t_llm = time.time()
-                decision = brain.formulate_reply(
-                    history,
-                    contact_name=display_name,
-                    memory_context=mem_ctx,
-                    allow_calls=allow_calls,
-                )
-                llm_ms = round((time.time() - t_llm) * 1000)
-                reply_text = decision.get("reply_text", "").strip()
-                should_call = bool(decision.get("should_call")) if allow_calls else False
-                lead_capture = decision.get("lead_capture") or {}
-
-                console.print(f"[bold cyan]🤖 AI ({llm_ms}ms, intent={decision.get('intent')}):[/bold cyan] \"{reply_text}\"")
-
-                if lead_capture:
-                    _save_whatsapp_lead_csv(phone, title, lead_capture, intent=str(decision.get("intent", "")))
-
-                if reply_text:
-                    typing_wait_ms = int(min(3000, max(900, 750 + len(reply_text) * 14)))
-                    try:
-                        browser.page.wait_for_timeout(typing_wait_ms)
-                    except Exception:
-                        pass
-
-                    if browser.send_text_message(reply_text):
-                        last_answered[cid] = pending_incoming[-1].get("id") or last_answered.get(cid, "")
-                        baseline_read_ids[cid] = last_answered[cid]
-                        if omni_memory:
-                            omni_memory.record_message(phone, "outbound", reply_text, msg_type="text", company_name=title)
-                        _persist_state()
-                    else:
-                        console.print(f"[bold red]❌ Failed sending reply to {title}[/bold red]")
-
-                if should_call and allow_calls:
-                    console.print(f"[bold yellow]📞 Lead requested call — placing WhatsApp Voice Call to {title}...[/bold yellow]")
-                    browser.click_voice_call_button()
+            inbound.poll_once(browser, stop_event=stop_requested)
 
             try:
                 browser.page.wait_for_timeout(1000)
@@ -580,7 +1097,9 @@ def run_listen_daemon(
     except KeyboardInterrupt:
         console.print("\n[yellow]Stopping listener cleanly...[/yellow]")
     finally:
-        _persist_state()
+        signal.signal(signal.SIGINT, prev_sigint)
+        signal.signal(signal.SIGTERM, prev_sigterm)
+        inbound.persist_state()
         os.environ.pop("FAST_VOICE_LLM_PROVIDER", None)
         os.environ.pop("VOICE_CALL_MODE", None)
         browser.close()
@@ -624,8 +1143,431 @@ def run_single_test_message(phone: str, text: Optional[str] = None):
         browser.close()
 
 
-def run_direct_call(phone: str):
-    """Directly calls a lead via native WhatsApp Web call button with two-way AI speech loop."""
+def run_gemini_live_call_on_browser(
+    browser: WhatsAppBrowser,
+    phone: str,
+    *,
+    call_direction: str = "outbound",
+    caller_name: str = "",
+    model: Optional[str] = None,
+    voice: str = "Aoede",
+    already_connected: bool = False,
+    chat_already_open: bool = False,
+    max_duration_sec: float = 300.0,
+    idle_timeout_sec: float = 35.0,
+    stop_event: Optional[threading.Event] = None,
+    omni_memory=None,
+    master_csv_path: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """
+    Runs a full-duplex Gemini Live WhatsApp Voice Call on an ALREADY-OPEN `WhatsAppBrowser`.
+    Supports BOTH:
+      - Outbound calls (`call_direction="outbound"`, `already_connected=False`)
+      - Incoming call pickup (`call_direction="inbound"`, `already_connected=True`)
+    Includes autonomous hang-up (`end_call` tool + farewell safety net + silence watchdog)
+    with graceful audio drain so Sarah finishes her goodbye before clicking End Call.
+    """
+    from src.gemini_live_bridge import GeminiLiveVoiceSession
+
+    prev_voice_mode = os.environ.get("VOICE_CALL_MODE")
+    os.environ["VOICE_CALL_MODE"] = "1"
+    if omni_memory is None:
+        omni_memory = _get_omni_memory()
+
+    # Load contact & online-presence audit context for continuity
+    mem_parts: List[str] = []
+    if omni_memory and phone:
+        try:
+            mem_raw = omni_memory.build_llm_context(phone)
+            if mem_raw and "No previous interactions" not in mem_raw:
+                mem_parts.append(mem_raw)
+        except Exception:
+            pass
+    try:
+        from src.lead_store import DEFAULT_MASTER_CSV, LocalLeadStore
+        store = LocalLeadStore(master_csv_path or DEFAULT_MASTER_CSV)
+        lead_row = store.find_by_phone(phone) if phone else None
+        if lead_row:
+            mem_parts.append(
+                f"Business: {lead_row.get('company_name')} | City: {lead_row.get('location')} | "
+                f"Segment: {lead_row.get('campaign_segment') or 'has_website'} | "
+                f"Website: {lead_row.get('website') or 'None'}"
+            )
+            if lead_row.get("online_audit_summary"):
+                mem_parts.append(f"Online Audit: {lead_row['online_audit_summary']}")
+            if not caller_name and lead_row.get("company_name"):
+                caller_name = str(lead_row.get("company_name"))
+    except Exception:
+        pass
+    mem_context = "\n".join(mem_parts)
+
+    ai_pcm_q: "queue.Queue[str]" = queue.Queue(maxsize=400)
+    interrupt_flag = threading.Event()
+    hangup_event = threading.Event()
+    hangup_meta: Dict[str, Any] = {"reason": "", "requested_at": 0.0}
+
+    def _on_gemini_audio(pcm24k_b64: str):
+        if ai_pcm_q.full():
+            try:
+                ai_pcm_q.get_nowait()
+            except Exception:
+                pass
+        try:
+            ai_pcm_q.put_nowait(pcm24k_b64)
+        except Exception:
+            pass
+
+    def _on_gemini_interrupted():
+        while not ai_pcm_q.empty():
+            try:
+                ai_pcm_q.get_nowait()
+            except Exception:
+                break
+        interrupt_flag.set()
+
+    def _on_gemini_transcript(speaker: str, text: str):
+        tag = "🗣️ [Lead]" if speaker == "lead" else "✨ [Sarah]"
+        color = "bold green" if speaker == "lead" else "bold magenta"
+        console.print(f"[{color}]{tag}:[/{color}] {text}")
+
+    def _on_gemini_hangup(reason: str):
+        hangup_meta["reason"] = reason or "conversation_complete"
+        if not hangup_meta["requested_at"]:
+            hangup_meta["requested_at"] = time.time()
+        hangup_event.set()
+        console.print(f"[bold yellow]📴 Sarah decided call is complete ({hangup_meta['reason']}) — draining goodbye audio before hang-up...[/bold yellow]")
+
+    live_session = GeminiLiveVoiceSession(
+        model=model,
+        voice_name=voice,
+        memory_context=mem_context,
+        call_direction=call_direction,
+        caller_name=caller_name,
+        enable_end_call_tool=True,
+        on_audio_chunk=_on_gemini_audio,
+        on_interrupted=_on_gemini_interrupted,
+        on_transcript=_on_gemini_transcript,
+        on_hangup_requested=_on_gemini_hangup,
+    )
+
+    if not live_session.start(timeout_sec=15.0):
+        console.print(f"[bold red]❌ Could not connect Gemini Live session:[/bold red] {live_session.error}")
+        if prev_voice_mode is None:
+            os.environ.pop("VOICE_CALL_MODE", None)
+        return {"connected": False, "error": live_session.error}
+
+    console.print(
+        f"[bold green]⚡ Gemini Live connected ([white]{live_session.active_model}[/white], {live_session.setup_ms}ms, direction={call_direction})[/bold green]"
+    )
+
+    prev_live_cb = getattr(browser, "on_live_pcm_callback", None)
+    browser.on_live_pcm_callback = live_session.send_caller_pcm16
+
+    call_ts_tag = datetime.now().strftime("%Y%m%d_%H%M%S")
+    call_start_ms = int(time.time() * 1000)
+    answered_at_iso: Optional[str] = None
+    intro_triggered = False
+    ai_hung_up = False
+    end_reason = "remote_or_unknown"
+    wa_voip_metrics: Dict[str, Any] = {}
+    bridge_telemetry: Dict[str, Any] = {}
+
+    try:
+        call_started = False
+        if already_connected:
+            call_started = True
+        else:
+            opened = True if chat_already_open else browser.open_chat(phone)
+            if opened:
+                if not chat_already_open:
+                    time.sleep(2)
+                call_start_ms = int(time.time() * 1000)
+                if browser.click_voice_call_button():
+                    call_started = True
+                    console.print("[bold green]✔ WhatsApp Voice Call ringing... Pick up on your phone![/bold green]")
+                else:
+                    console.print("[bold red]❌ Could not initiate WhatsApp Voice Call (see data/call_attempt.png).[/bold red]")
+
+        if call_started:
+            call_start = time.time()
+            answered_time: Optional[float] = None
+            inactive_count = 0
+            last_status_poll = 0.0
+            last_log_status = None
+            last_log_print = 0.0
+            idle_check_in_sent = False
+            idle_check_in_ts = 0.0
+            status: Dict[str, Any] = {
+                "is_active": True,
+                "connected": already_connected,
+                "timer": None,
+                "status_text": "connected" if already_connected else "calling",
+            }
+
+            if already_connected:
+                intro_triggered = True
+                answered_time = time.time()
+                answered_at_iso = datetime.now().isoformat()
+                browser.set_live_stream_mode(True)
+                browser.set_call_connected(True, protect_greeting_ms=0)
+                live_session.trigger_greeting()
+                console.print(
+                    "[bold green]🎉 Incoming call PICKED UP — streaming live 16kHz/24kHz PCM with Gemini Live![/bold green]"
+                )
+
+            while time.time() - call_start < max_duration_sec:
+                if stop_event and stop_event.is_set():
+                    console.print("[yellow]Stop requested — hanging up call cleanly...[/yellow]")
+                    browser.hangup_call()
+                    ai_hung_up = True
+                    end_reason = "stop_requested"
+                    break
+
+                if browser.page and browser.page.is_closed():
+                    console.print("[yellow]Browser window closed — ending call.[/yellow]")
+                    end_reason = "browser_closed"
+                    break
+
+                # 1. Handle immediate caller barge-in cancellation
+                if interrupt_flag.is_set():
+                    interrupt_flag.clear()
+                    browser.clear_ai_stream_queue()
+                    # If caller spoke up with a new question while a heuristic farewell hangup was pending, cancel hangup!
+                    if hangup_event.is_set() and live_session.hangup_source != "tool_call":
+                        hangup_event.clear()
+                        hangup_meta["requested_at"] = 0.0
+                        live_session.cancel_pending_hangup()
+                        console.print("[dim]🔄 Caller spoke again — cancelling pending hang-up to continue conversation.[/dim]")
+
+                # 2. Drain up to 8 pending 24kHz PCM chunks every 25ms tick
+                drained = 0
+                while not ai_pcm_q.empty() and drained < 8:
+                    if interrupt_flag.is_set():
+                        break
+                    try:
+                        pcm_b64 = ai_pcm_q.get_nowait()
+                        browser.enqueue_ai_pcm24k(pcm_b64)
+                        drained += 1
+                    except queue.Empty:
+                        break
+
+                # 3. Poll call DOM/VoIP status + handle autonomous hang-up drain every ~250ms
+                now = time.time()
+                if now - last_status_poll >= 0.25:
+                    last_status_poll = now
+                    status = browser.get_call_status()
+                    cur_status_txt = f"{status.get('status_text')} (Connected: {status.get('connected')})"
+                    if cur_status_txt != last_log_status or (now - last_log_print > 4.0):
+                        console.print(f"[dim]📞 Call status: {cur_status_txt}[/dim]")
+                        last_log_status = cur_status_txt
+                        last_log_print = now
+
+                    if (status.get("connected") or status.get("timer")) and not intro_triggered:
+                        intro_triggered = True
+                        answered_time = time.time()
+                        answered_at_iso = datetime.now().isoformat()
+                        browser.set_live_stream_mode(True)
+                        browser.set_call_connected(True, protect_greeting_ms=0)
+                        live_session.trigger_greeting()
+                        console.print(
+                            f"[bold green]🎉 Call ANSWERED ({status.get('timer', '0:01')}) — "
+                            f"streaming live 16kHz/24kHz PCM with Gemini Live![/bold green]"
+                        )
+
+                    # 3a. Execute autonomous graceful hang-up once goodbye audio has finished playing
+                    if hangup_event.is_set():
+                        elapsed_since_req = now - (hangup_meta.get("requested_at") or now)
+                        telem = browser.get_bridge_telemetry()
+                        q_len = int(telem.get("scheduledQueueLen", 0) or 0)
+                        speaking_until_ms = float(telem.get("aiSpeakingUntil", 0) or 0)
+                        now_ms = time.time() * 1000.0
+                        audio_finished = (
+                            ai_pcm_q.empty()
+                            and q_len == 0
+                            and (speaking_until_ms == 0 or now_ms >= speaking_until_ms + 850.0)
+                        )
+                        if (elapsed_since_req >= 1.2 and audio_finished) or elapsed_since_req >= 8.0:
+                            browser.hangup_call()
+                            ai_hung_up = True
+                            end_reason = f"ai_hangup:{hangup_meta.get('reason') or 'conversation_complete'}"
+                            console.print(
+                                f"[bold green]📴 Sarah hung up cleanly ({end_reason}).[/bold green]"
+                            )
+                            break
+
+                    # 3b. Silence / idle watchdog when call is connected
+                    if answered_time is not None and not hangup_event.is_set() and idle_timeout_sec > 0:
+                        silent_for = now - max(answered_time, live_session.last_activity_ts)
+                        if not idle_check_in_sent and silent_for >= idle_timeout_sec:
+                            idle_check_in_sent = True
+                            idle_check_in_ts = now
+                            console.print("[dim]⏳ Line silent — prompting Sarah to gently check in...[/dim]")
+                            live_session.trigger_check_in()
+                        elif idle_check_in_sent and (now - max(idle_check_in_ts, live_session.last_activity_ts)) >= 14.0:
+                            console.print("[yellow]📴 No response after check-in — hanging up cleanly (idle silence).[/yellow]")
+                            browser.hangup_call()
+                            ai_hung_up = True
+                            end_reason = "ai_hangup:idle_silence"
+                            break
+
+                    # 3c. Remote hang-up / rejection detection
+                    is_ended_signal = (status.get("status_text") == "ended")
+                    if answered_time is not None:
+                        if not status.get("is_active"):
+                            inactive_count += 1
+                            if (is_ended_signal and inactive_count >= 4) or (inactive_count >= 14 and now - answered_time > 8):
+                                console.print("[yellow]Call ended cleanly.[/yellow]")
+                                end_reason = "remote_hangup"
+                                break
+                        else:
+                            inactive_count = 0
+                    else:
+                        if not status.get("is_active"):
+                            inactive_count += 1
+                            if (is_ended_signal and inactive_count >= 4 and now - call_start > 5) or (inactive_count >= 14 and now - call_start > 20):
+                                console.print("[yellow]Call was not answered or rejected.[/yellow]")
+                                end_reason = "no_answer_or_rejected"
+                                break
+                        else:
+                            inactive_count = 0
+
+                try:
+                    browser.page.wait_for_timeout(25)
+                except Exception:
+                    break
+            else:
+                console.print("[yellow]⏱ Max call duration reached — hanging up cleanly.[/yellow]")
+                browser.hangup_call()
+                ai_hung_up = True
+                end_reason = "ai_hangup:max_duration"
+    except KeyboardInterrupt:
+        console.print("\n[yellow]Hanging up Gemini Live call...[/yellow]")
+        browser.hangup_call()
+        ai_hung_up = True
+        end_reason = "keyboard_interrupt"
+    except Exception as e:
+        console.print(f"[yellow]Gemini Live call monitor exited: {e}[/yellow]")
+        end_reason = f"error:{e}"
+    finally:
+        browser.on_live_pcm_callback = prev_live_cb
+        browser.set_call_connected(False)
+        browser.set_live_stream_mode(False)
+        browser.clear_ai_stream_queue()
+        try:
+            bridge_telemetry = browser.get_bridge_telemetry()
+            wa_voip_metrics = browser.get_latest_voip_internal_logs(call_start_ms)
+        except Exception:
+            pass
+
+        live_summary = live_session.stop(save_recordings=True, file_prefix=f"call_{call_ts_tag}")
+        if prev_voice_mode is None:
+            os.environ.pop("VOICE_CALL_MODE", None)
+        else:
+            os.environ["VOICE_CALL_MODE"] = prev_voice_mode
+
+        if omni_memory and phone:
+            try:
+                transcript_lines = [
+                    f"{t.get('sender')}: {t.get('text')}"
+                    for t in live_summary.get("transcript_turns", [])
+                    if t.get("text")
+                ]
+                call_summary = " | ".join(transcript_lines[:6]) or (
+                    f"Gemini Live {call_direction} voice call ({live_summary.get('model')}), connected={bool(answered_at_iso)}"
+                )
+                omni_memory.record_call(
+                    phone,
+                    outcome=(
+                        f"answered_gemini_live_{call_direction}"
+                        if answered_at_iso
+                        else "no_answer"
+                    ),
+                    duration_sec=int(live_summary.get("caller_audio_metrics", {}).get("dur_sec", 0)),
+                    summary=call_summary[:400],
+                )
+            except Exception as e:
+                logger.debug(f"Memory record_call skip: {e}")
+
+        transcript_file = DATA_DIR / "latest_call_transcript.json"
+        payload = {
+            "engine": "gemini_live",
+            "call_direction": call_direction,
+            "phone": phone,
+            "caller_name": caller_name,
+            "timestamp": datetime.now().isoformat(),
+            "answered_at": answered_at_iso,
+            "intro_triggered": intro_triggered,
+            "ai_hung_up": ai_hung_up,
+            "end_reason": end_reason,
+            "hangup_requested": live_summary.get("hangup_requested"),
+            "hangup_reason": live_summary.get("hangup_reason"),
+            "hangup_source": live_summary.get("hangup_source"),
+            "llm_provider": live_summary.get("model"),
+            "setup_ms": live_summary.get("setup_ms"),
+            "first_greeting_ms": live_summary.get("first_greeting_ms"),
+            "chunks_sent": live_summary.get("chunks_sent"),
+            "chunks_received": live_summary.get("chunks_received"),
+            "interruptions": live_summary.get("interruptions"),
+            "history": live_summary.get("transcript_turns", []),
+            "caller_audio_metrics": live_summary.get("caller_audio_metrics"),
+            "sarah_audio_metrics": live_summary.get("sarah_audio_metrics"),
+            "wav_files": live_summary.get("wav_files"),
+            "bridge_telemetry": bridge_telemetry,
+            "wa_voip_metrics": wa_voip_metrics,
+        }
+        try:
+            with open(transcript_file, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2)
+            console.print(f"[dim]💾 Gemini Live call telemetry saved to: {transcript_file}[/dim]")
+        except Exception as e:
+            logger.debug(f"Failed saving Gemini Live call telemetry: {e}")
+
+    return payload
+
+
+def run_gemini_live_call(phone: str, model: Optional[str] = None, voice: str = "Aoede"):
+    """
+    Places a standalone WhatsApp Voice Call powered by sub-second Gemini Live native
+    audio-to-audio WebSocket streaming (`gemini-4-live` with automatic fallbacks)
+    and autonomous hang-up when Sarah finishes the call.
+    """
+    console.print(Panel(
+        f"[bold cyan]📞 Placing Gemini Live Full-Duplex WhatsApp Call[/bold cyan]\n"
+        f"Target Phone: [bold green]+{phone.lstrip('+')}[/bold green]\n"
+        f"Voice Persona: [bold magenta]Sarah ({voice})[/bold magenta]\n"
+        f"AI Stack: [white]Native Audio WebSocket ({model or 'gemini-4-live'} -> flash-live fallback) • 24kHz/16kHz Bridge • Auto-Hangup[/white]",
+        border_style="cyan",
+    ))
+
+    browser = WhatsAppBrowser(headless=False)
+    browser.start()
+    try:
+        if not browser.is_logged_in:
+            if not browser.wait_for_manual_login(timeout_sec=120):
+                console.print("[bold red]❌ WhatsApp not authenticated.[/bold red]")
+                return
+        run_gemini_live_call_on_browser(
+            browser=browser,
+            phone=phone,
+            call_direction="outbound",
+            model=model,
+            voice=voice,
+            already_connected=False,
+            chat_already_open=False,
+        )
+    finally:
+        browser.close()
+
+
+def run_direct_call(phone: str, force_legacy: bool = False, model: Optional[str] = None):
+    """Directly calls a lead via WhatsApp Web (prefers Gemini Live audio-to-audio when GEMINI_API_KEY is present)."""
+    if not force_legacy and os.getenv("GEMINI_API_KEY", "").strip():
+        return run_gemini_live_call(phone, model=model)
+    return _run_legacy_direct_call(phone)
+
+
+def _run_legacy_direct_call(phone: str):
+    """Legacy serial Whisper + HTTP LLM + Edge-TTS fallback call loop."""
     os.environ["VOICE_CALL_MODE"] = "1"
     # Pre-check LLM latency & select fast failover for live real-time voice
     cfg = load_ai_config()
@@ -1033,6 +1975,9 @@ def main():
     parser.add_argument("--max", "-m", type=int, default=None, help="Limit number of leads to process")
     parser.add_argument("--dry-run", action="store_true", help="Preview messages without opening WhatsApp")
     parser.add_argument("--allow-calls", action="store_true", help="Allow listener to place outgoing voice calls when requested")
+    parser.add_argument("--no-incoming-calls", action="store_true", help="Disable auto-answering incoming WhatsApp voice calls")
+    parser.add_argument("--voice-model", type=str, default=None, help="Gemini Live voice model override (default: gemini-4-live)")
+    parser.add_argument("--legacy-voice", action="store_true", help="Use legacy Whisper + Edge-TTS voice pipeline instead of Gemini Live")
     parser.add_argument("--headless", action="store_true", help="Run Chrome headless during --listen")
 
     args = parser.parse_args()
@@ -1062,10 +2007,12 @@ def main():
             company_name=args.company,
             service_name=args.service,
             allow_calls=args.allow_calls,
+            allow_incoming_calls=not args.no_incoming_calls,
+            voice_model=args.voice_model,
             headless=args.headless,
         )
     elif args.call:
-        run_direct_call(args.call)
+        run_direct_call(args.call, force_legacy=args.legacy_voice, model=args.voice_model)
     elif args.test_message:
         run_single_test_message(args.test_message, text=args.text)
     else:

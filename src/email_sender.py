@@ -36,7 +36,11 @@ class EmailSender:
         password: Optional[str] = None,
         sender_name: Optional[str] = None,
         sender_email: Optional[str] = None,
+        senders_file: Optional[Path] = None,
+        history_file: Optional[Path] = None,
     ):
+        self.senders_file = Path(senders_file) if senders_file else SENDERS_FILE
+        self.history_file = Path(history_file) if history_file else HISTORY_FILE
         self._ensure_history_file()
         self.senders = self._load_senders()
 
@@ -63,16 +67,16 @@ class EmailSender:
         self.sender_email = default_sender.get("email", os.getenv("SENDER_EMAIL", self.user))
 
     def _ensure_history_file(self):
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        if not HISTORY_FILE.exists():
-            with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+        self.history_file.parent.mkdir(parents=True, exist_ok=True)
+        if not self.history_file.exists():
+            with open(self.history_file, "w", encoding="utf-8") as f:
                 json.dump([], f)
 
     def _load_senders(self) -> List[Dict[str, Any]]:
-        """Load sender pool from smtp_senders.json, fallback to .env."""
-        if SENDERS_FILE.exists():
+        """Load sender pool from senders_file, fallback to .env."""
+        if self.senders_file.exists():
             try:
-                with open(SENDERS_FILE, "r", encoding="utf-8") as f:
+                with open(self.senders_file, "r", encoding="utf-8") as f:
                     senders = json.load(f)
                     if isinstance(senders, list) and len(senders) > 0:
                         for s in senders:
@@ -100,7 +104,7 @@ class EmailSender:
     def get_history(self) -> List[Dict[str, Any]]:
         """Return all sent email logs."""
         try:
-            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
+            with open(self.history_file, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
             return []
@@ -151,15 +155,11 @@ class EmailSender:
         available_emails = {s["email"] for s in stats if s["active"] and not s["is_limit_reached"]}
         return [s for s in self.senders if s["email"] in available_emails]
 
-    def get_next_sender(self) -> Optional[Dict[str, Any]]:
-        """Pick the next available sender in round-robin order."""
-        available = self.get_available_senders()
+    def get_next_sender(self, exclude_emails: Optional[set] = None) -> Optional[Dict[str, Any]]:
+        """Pick the next available active sender under daily quota in round-robin order."""
+        excluded = {e.lower() for e in (exclude_emails or set())}
+        available = [s for s in self.get_available_senders() if s["email"].lower() not in excluded]
         if not available:
-            # Emergency: check if any active sender exists even if quota met
-            active = [s for s in self.senders if s.get("active", True)]
-            if active:
-                stats_map = {s["email"]: s["sent_today"] for s in self.get_sender_stats()}
-                return min(active, key=lambda s: stats_map.get(s["email"], 0))
             return None
 
         # Round robin over available senders
@@ -203,7 +203,9 @@ class EmailSender:
         subject: str,
         status: str,
         details: Optional[str] = None,
-        sender_email: Optional[str] = None
+        sender_email: Optional[str] = None,
+        message_id: Optional[str] = None,
+        email_type: str = "initial"
     ):
         """Record an email sending event in history."""
         history = self.get_history()
@@ -212,11 +214,13 @@ class EmailSender:
             "sender_email": (sender_email or self.sender_email).strip(),
             "subject": subject,
             "status": status,
+            "email_type": email_type,
+            "message_id": message_id or "",
             "timestamp": datetime.datetime.now().isoformat(),
             "details": details or ""
         }
         history.append(record)
-        with open(HISTORY_FILE, "w", encoding="utf-8") as f:
+        with open(self.history_file, "w", encoding="utf-8") as f:
             json.dump(history, f, indent=2)
 
     def send_email(
@@ -226,11 +230,18 @@ class EmailSender:
         body_text: str,
         body_html: Optional[str] = None,
         force: bool = False,
-        preferred_sender: Optional[str] = None
+        preferred_sender: Optional[str] = None,
+        cc: Optional[str] = None,
+        in_reply_to: Optional[str] = None,
+        references: Optional[str] = None,
+        strict_sender: bool = False,
+        failover: bool = True,
+        email_type: str = "initial"
     ) -> Dict[str, Any]:
         """
-        Send an email via SMTP rotating through sender pool.
-        If `force` is False and the email was already contacted, skips sending.
+        Send an email via SMTP rotating through active sender pool.
+        Supports RFC 5322 reply threading headers (In-Reply-To / References) and
+        automatic failover to another healthy sender if SMTP fails (unless strict_sender=True).
         """
         to_clean = to_email.strip()
         if not to_clean:
@@ -243,71 +254,118 @@ class EmailSender:
                 "error": f"Recipient {to_clean} was already contacted previously (duplicate safety check)."
             }
 
-        sender_account = None
+        available_map = {s["email"].lower(): s for s in self.get_available_senders()}
+        candidate_senders: List[Dict[str, Any]] = []
+
         if preferred_sender:
-            for s in self.senders:
-                if s["email"].lower() == preferred_sender.lower():
-                    sender_account = s
-                    break
+            pref_low = preferred_sender.strip().lower()
+            if pref_low in available_map:
+                candidate_senders.append(available_map[pref_low])
+            elif strict_sender:
+                return {
+                    "success": False,
+                    "error": f"Preferred sender {preferred_sender} is inactive or has reached daily quota."
+                }
 
-        if not sender_account:
-            sender_account = self.get_next_sender()
+        if not strict_sender:
+            if not candidate_senders:
+                nxt = self.get_next_sender()
+                if nxt:
+                    candidate_senders.append(nxt)
+            if failover:
+                seen_cand = {s["email"].lower() for s in candidate_senders}
+                for s in self.get_available_senders():
+                    if s["email"].lower() not in seen_cand:
+                        candidate_senders.append(s)
+                        seen_cand.add(s["email"].lower())
 
-        if not sender_account:
+        if not candidate_senders:
             return {
                 "success": False,
                 "error": "No available active sender account with remaining daily quota."
             }
 
-        host = sender_account.get("host", "smtp.gmail.com")
-        port = int(sender_account.get("port", 587))
-        user = sender_account.get("email", "")
-        password = sender_account.get("password", "").replace(" ", "")
-        sender_name = sender_account.get("name", "Shahid Hasan")
+        last_error = "Unknown SMTP error"
+        last_user = candidate_senders[0].get("email", "")
 
-        # Build MIME Message
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = subject
-        msg["From"] = f"{sender_name} <{user}>"
-        msg["To"] = to_clean
-        msg["Date"] = formatdate(localtime=True)
-        domain = user.split("@")[-1] if "@" in user else "gmail.com"
-        msg["Message-ID"] = make_msgid(domain=domain)
+        for sender_account in candidate_senders:
+            host = sender_account.get("host", "smtp.gmail.com")
+            port = int(sender_account.get("port", 587))
+            user = sender_account.get("email", "")
+            password = sender_account.get("password", "").replace(" ", "")
+            sender_name = sender_account.get("name", "Shahid Hasan")
+            last_user = user
 
-        # Attach text part
-        part_text = MIMEText(body_text, "plain", "utf-8")
-        msg.attach(part_text)
+            # Build MIME Message
+            msg = MIMEMultipart("alternative")
+            msg["Subject"] = subject
+            msg["From"] = f"{sender_name} <{user}>"
+            msg["To"] = to_clean
+            if cc:
+                msg["Cc"] = cc
+            if in_reply_to:
+                msg["In-Reply-To"] = in_reply_to
+            if references:
+                msg["References"] = references
+            elif in_reply_to:
+                msg["References"] = in_reply_to
+            msg["Date"] = formatdate(localtime=True)
+            domain = user.split("@")[-1] if "@" in user else "gmail.com"
+            msg_id = make_msgid(domain=domain)
+            msg["Message-ID"] = msg_id
 
-        # Attach HTML part if provided
-        if body_html:
-            part_html = MIMEText(body_html, "html", "utf-8")
-            msg.attach(part_html)
+            # Attach text part
+            part_text = MIMEText(body_text, "plain", "utf-8")
+            msg.attach(part_text)
 
-        try:
-            with smtplib.SMTP(host, port, timeout=25) as server:
-                server.ehlo()
-                server.starttls()
-                server.ehlo()
-                server.login(user, password)
-                server.send_message(msg)
+            # Attach HTML part if provided
+            if body_html:
+                part_html = MIMEText(body_html, "html", "utf-8")
+                msg.attach(part_html)
 
-            self.record_sent(to_clean, subject, "sent", sender_email=user)
-            return {
-                "success": True,
-                "to": to_clean,
-                "sender_email": user,
-                "sender_name": sender_name,
-                "subject": subject
-            }
-        except Exception as e:
-            error_msg = str(e)
-            self.record_sent(to_clean, subject, "failed", error_msg, sender_email=user)
-            return {
-                "success": False,
-                "to": to_clean,
-                "sender_email": user,
-                "error": error_msg
-            }
+            try:
+                with smtplib.SMTP(host, port, timeout=25) as server:
+                    server.ehlo()
+                    server.starttls()
+                    server.ehlo()
+                    server.login(user, password)
+                    server.send_message(msg)
+
+                self.record_sent(
+                    to_clean,
+                    subject,
+                    "sent",
+                    sender_email=user,
+                    message_id=msg_id,
+                    email_type=email_type,
+                )
+                return {
+                    "success": True,
+                    "to": to_clean,
+                    "sender_email": user,
+                    "sender_name": sender_name,
+                    "subject": subject,
+                    "message_id": msg_id,
+                }
+            except Exception as e:
+                last_error = str(e)
+                self.record_sent(
+                    to_clean,
+                    subject,
+                    "failed",
+                    last_error,
+                    sender_email=user,
+                    email_type=email_type,
+                )
+                if not failover or strict_sender:
+                    break
+
+        return {
+            "success": False,
+            "to": to_clean,
+            "sender_email": last_user,
+            "error": last_error
+        }
 
     def send_batch(
         self,

@@ -14,6 +14,22 @@ load_dotenv()
 CONFIG_FILE = BASE_DIR / "data" / "ai_provider_config.json"
 
 PROVIDERS = {
+    "mixroute": {
+        "name": "MixRoute Gateway",
+        "base_url": os.getenv("MIXROUTE_BASE_URL", "https://api.mixroute.ai/v1"),
+        "default_model": os.getenv("MIXROUTE_MODEL", "gemini-3.5-flash-lite"),
+        "available_models": [
+            "gemini-3.5-flash-lite",
+            "deepseek-v4-flash",
+            "qwen3.6-flash",
+            "gpt-5-mini",
+            "gpt-5-nano",
+            "MiniMax-M3",
+        ],
+        "env_key": "MIXROUTE_API_KEY",
+        "docs_url": "https://mixroute.ai",
+        "requires_key": True
+    },
     "dahl": {
         "name": "Dahl Inference (Decentralized AI)",
         "base_url": "https://inference.dahl.global/v1",
@@ -112,15 +128,26 @@ PROVIDERS = {
 
 def load_ai_config() -> Dict[str, Any]:
     """Load AI provider settings from JSON config or environment defaults."""
-    default_provider = "offline"
-    if os.getenv("DAHL_API_KEY"):
+    env_default = os.getenv("DEFAULT_AI_PROVIDER", "").strip().lower()
+    if env_default in PROVIDERS and (
+        not PROVIDERS[env_default].get("requires_key")
+        or os.getenv(PROVIDERS[env_default].get("env_key", ""))
+    ):
+        default_provider = env_default
+    elif os.getenv("MIXROUTE_API_KEY"):
+        default_provider = "mixroute"
+    elif os.getenv("DAHL_API_KEY"):
         default_provider = "dahl"
+    elif os.getenv("MOONMATH_API_KEY"):
+        default_provider = "moonmath"
     elif os.getenv("APINEX_API_KEY"):
         default_provider = "apinex"
     elif os.getenv("OPENROUTER_API_KEY"):
         default_provider = "openrouter"
     elif os.getenv("KIE_API_KEY"):
         default_provider = "kie"
+    else:
+        default_provider = "offline"
 
     config = {
         "provider": default_provider,
@@ -219,10 +246,14 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
         headers["HTTP-Referer"] = "https://github.com/12345Shahid/Automation-Tools"
         headers["X-Title"] = "Outreach Automation Agent"
 
-    # Multi-model retry list if using Dahl (in live voice mode, try primary once before sticky MoonMath failover)
+    # Multi-model retry list for active provider
     voice_mode = os.getenv("VOICE_CALL_MODE", "").strip() == "1"
     models_to_try = [model]
-    if provider_name == "dahl" and not (voice_mode and os.getenv("MOONMATH_API_KEY")):
+    if provider_name == "mixroute":
+        for fallback_m in ["gemini-3.5-flash-lite", "deepseek-v4-flash"]:
+            if fallback_m not in models_to_try:
+                models_to_try.append(fallback_m)
+    elif provider_name == "dahl" and not (voice_mode and os.getenv("MOONMATH_API_KEY")):
         for fallback_m in ["deepseek-ai/DeepSeek-V4-Flash-0731", "zai-org/GLM-5.3-Flash", "MiniMaxAI/MiniMax-M2.7"]:
             if fallback_m not in models_to_try:
                 models_to_try.append(fallback_m)
@@ -242,7 +273,7 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
             if override_provider == "moonmath":
                 models_to_try.append("deepseek-v4.1-flash")
 
-    req_timeout = 8 if provider_name == "moonmath" else ((3.5 if voice_mode else 5) if provider_name == "dahl" else 18)
+    req_timeout = 10 if provider_name == "mixroute" else (8 if provider_name == "moonmath" else ((3.5 if voice_mode else 5) if provider_name == "dahl" else 18))
     last_error = None
     for attempt_model in models_to_try:
         payload = {
@@ -251,7 +282,7 @@ def call_active_llm(prompt: str, system_prompt: Optional[str] = None) -> str:
             "temperature": 0.7,
             "max_tokens": 500
         }
-        if provider_name in ("moonmath", "dahl"):
+        if provider_name in ("moonmath", "dahl") or "deepseek" in attempt_model.lower():
             payload["thinking"] = {"type": "disabled"}
         try:
             resp = requests.post(url, headers=headers, json=payload, timeout=req_timeout)
@@ -359,6 +390,10 @@ def test_provider_connection(provider: str, api_key: str, model: Optional[str] =
     last_error_resp = None
     for cur_m in models_to_test:
         payload["model"] = cur_m
+        if provider in ("moonmath", "dahl") or "deepseek" in cur_m.lower():
+            payload["thinking"] = {"type": "disabled"}
+        else:
+            payload.pop("thinking", None)
         try:
             import time
             start_t = time.time()
