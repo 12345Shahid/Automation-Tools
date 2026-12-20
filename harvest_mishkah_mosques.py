@@ -864,6 +864,7 @@ def harvest_non_us_mosques(
     preserve_existing: bool = True,
     dry_run: bool = False,
 ) -> Dict[str, Any]:
+    load_dotenv(override=True)
     api_key = os.getenv("SERPER_API_KEY", "").strip()
 
     sent_emails = load_sent_emails()
