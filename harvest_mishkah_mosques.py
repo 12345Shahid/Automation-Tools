@@ -96,6 +96,12 @@ BAD_TITLE_WORDS = (
     "bakery", "grocery", "supermarket", "travel", "hajj tour", "umrah agency",
     "clothing", "abaya", "hijab shop", "bookstore", "cemetery", "funeral",
     "hotel", "real estate", "law firm", "accounting", "barber", "salon",
+    "church", "baptist", "cathedral", "chapel", "parish", "congregational",
+    "synagogue", "temple", "zen ", "basilica", "basilique", "abbey",
+    "gurdwara", "monastery", "diocese", "evangelical", "lutheran", "methodist",
+    "presbyterian", "pentecostal", "catholic", "anglican", "quaker", "episcopal",
+    "christian", "gospel", "bible", "buddhist", "hindu", "sikh", "gereja", "eglise",
+    "église", "kirche", "iglesia", "chiesa",
 )
 
 MOSQUE_TITLE_HINTS = (
@@ -573,6 +579,10 @@ def save_harvester_state(st: Dict[str, Any]):
     HARVESTER_STATE_FILE.write_text(json.dumps(st, indent=2), encoding="utf-8")
 
 
+class SerperCreditsExhausted(Exception):
+    """Raised when Serper API returns out-of-credits / auth error."""
+
+
 def serper_search_places(query: str, gl: str, page: int, api_key: str) -> List[Dict[str, Any]]:
     payload: Dict[str, Any] = {"q": query, "gl": gl, "num": 20}
     if page > 1:
@@ -586,7 +596,11 @@ def serper_search_places(query: str, gl: str, page: int, api_key: str) -> List[D
         )
         if r.status_code == 200:
             return r.json().get("places", []) or []
+        if r.status_code in (400, 401, 402, 403, 429):
+            raise SerperCreditsExhausted(f"HTTP {r.status_code}: {r.text[:120]}")
         logger.warning(f"Serper /places status {r.status_code} for '{query}' (p{page}): {r.text[:120]}")
+    except SerperCreditsExhausted:
+        raise
     except Exception as e:
         logger.warning(f"Serper /places error for '{query}': {e}")
     return []
@@ -605,10 +619,169 @@ def serper_search_web(query: str, gl: str, page: int, api_key: str) -> List[Dict
         )
         if r.status_code == 200:
             return r.json().get("organic", []) or []
+        if r.status_code in (400, 401, 402, 403, 429):
+            raise SerperCreditsExhausted(f"HTTP {r.status_code}: {r.text[:120]}")
         logger.warning(f"Serper /search status {r.status_code} for '{query}' (p{page}): {r.text[:120]}")
+    except SerperCreditsExhausted:
+        raise
     except Exception as e:
         logger.warning(f"Serper /search error for '{query}': {e}")
     return []
+
+
+def _country_to_slot_lang(country: str) -> Tuple[str, str]:
+    c = (country or "").strip().lower()
+    if any(k in c for k in ("australia", "new zealand", "singapore", "malaysia", "indonesia", "japan", "south korea", "korea", "thailand", "india", "pakistan", "philippines", "hong kong", "taiwan", "brunei")):
+        return "1", "en"
+    if any(k in c for k in ("united kingdom", "uk", "england", "scotland", "wales", "northern ireland", "ireland")):
+        return "2", "en"
+    if any(k in c for k in ("canada", "mexico", "brazil", "argentina")):
+        return "4", "en"
+    if any(k in c for k in ("germany", "deutschland", "austria", "österreich")):
+        return "3", "de"
+    if any(k in c for k in ("france",)):
+        return "3", "fr"
+    return "3", "en"
+
+
+def gather_free_wikidata_candidates(seen_domains: Set[str]) -> List[Dict[str, Any]]:
+    """Zero-API-cost global non-US mosque discovery via Wikidata SPARQL (STRICTLY mosques wd:Q32815)."""
+    sparql = """
+    SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
+      ?item wdt:P31/wdt:P279* wd:Q32815 .
+      ?item wdt:P17 ?country .
+      FILTER(?country != wd:Q30)
+      { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es". }
+    }
+    LIMIT 1500
+    """
+    candidates: List[Dict[str, Any]] = []
+    local_doms: Set[str] = set()
+    try:
+        r = requests.get(
+            "https://query.wikidata.org/sparql",
+            params={"query": sparql, "format": "json"},
+            headers={"User-Agent": "MishkahAI-MosqueFinder/1.0 (https://github.com/12345Shahid)"},
+            timeout=25,
+        )
+        if r.status_code != 200:
+            logger.warning(f"Wikidata SPARQL status {r.status_code}")
+            return []
+        rows = r.json().get("results", {}).get('bindings', [])
+        for row in rows:
+            title = (row.get("itemLabel", {}).get("value") or "").strip()
+            country = (row.get("countryLabel", {}).get("value") or "").strip()
+            website = (row.get("website", {}).get("value") or "").strip()
+            wd_email = (row.get("email", {}).get("value") or "").strip().lower()
+            if wd_email.startswith("mailto:"):
+                wd_email = wd_email[7:]
+            if not title or (title.startswith("Q") and title[1:].isdigit()):
+                continue
+            if not is_likely_mosque(title, "Mosque"):
+                continue
+            t_low = title.lower()
+            if any(b in t_low for b in BAD_TITLE_WORDS):
+                continue
+            if not website and "@" in wd_email:
+                website = "https://" + wd_email.split("@", 1)[1]
+            if not website:
+                continue
+            dom = norm_domain(website)
+            if is_blocked_domain(dom) or is_us_address(country, dom):
+                continue
+            if dom in seen_domains or dom in local_doms:
+                continue
+            local_doms.add(dom)
+            slot_id, lang = _country_to_slot_lang(country)
+            candidates.append({
+                "brand_name": title,
+                "raw_website": website,
+                "address": country,
+                "city": country,
+                "country": country,
+                "slot_id": slot_id,
+                "language": lang,
+                "snippet_emails": [wd_email] if wd_email else [],
+            })
+    except Exception as e:
+        logger.warning(f"Wikidata fallback error: {e}")
+    return candidates
+
+
+def gather_free_canada_directory_candidates(seen_domains: Set[str], max_pages: int = 80) -> List[Dict[str, Any]]:
+    """Zero-API-cost Canada mosque discovery via mosquedirectory.ca."""
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0"}
+    provinces = ["ontario", "quebec", "alberta", "british-columbia", "manitoba", "saskatchewan", "nova-scotia"]
+    detail_urls: List[Tuple[str, str]] = []
+    seen_det: Set[str] = set()
+
+    for prov in provinces:
+        try:
+            r = requests.get(f"https://mosquedirectory.ca/{prov}/", headers=headers, timeout=10)
+            if r.status_code != 200:
+                continue
+            for href in re.findall(r'href=["\']([^"\']+)["\']', r.text):
+                if f"/{prov}/" in href and href.strip("/").count("/") >= 2:
+                    full = href if href.startswith("http") else f"https://mosquedirectory.ca{href}"
+                    if full not in seen_det:
+                        seen_det.add(full)
+                        city_slug = full.strip("/").split("/")[-2].replace("-", " ").title()
+                        detail_urls.append((full, city_slug))
+        except Exception:
+            continue
+
+    def _fetch_detail(item: Tuple[str, str]) -> Optional[Dict[str, Any]]:
+        url, city_name = item
+        try:
+            rd = requests.get(url, headers=headers, timeout=8)
+            if rd.status_code != 200:
+                return None
+            m_h1 = re.search(r"<h1[^>]*>(.*?)</h1>", rd.text, flags=re.S | re.I)
+            title = re.sub(r"<[^>]+>", "", m_h1.group(1)).strip() if m_h1 else url.strip("/").split("/")[-1].replace("-", " ").title()
+            ext_urls = []
+            for ext in re.findall(r'href=["\'](https?://[^"\']+)["\']', rd.text):
+                d = norm_domain(ext)
+                if not d or "mosquedirectory.ca" in d or "googletagmanager.com" in d or "google-analytics" in d or is_blocked_domain(d):
+                    continue
+                if d not in seen_domains:
+                    ext_urls.append(ext)
+            raw_ems = [
+                em.lower() for em in re.findall(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", rd.text)
+                if "mosquedirectory.ca" not in em.lower()
+            ]
+            if not ext_urls:
+                return None
+            if not is_likely_mosque(title, "Mosque"):
+                return None
+            t_low = title.lower()
+            if any(b in t_low for b in BAD_TITLE_WORDS):
+                return None
+            return {
+                "brand_name": title,
+                "raw_website": ext_urls[0],
+                "address": f"{city_name}, Canada",
+                "city": city_name,
+                "country": "Canada",
+                "slot_id": "4",
+                "language": "en",
+                "snippet_emails": raw_ems,
+            }
+        except Exception:
+            return None
+
+    candidates: List[Dict[str, Any]] = []
+    local_doms: Set[str] = set()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+        for res in ex.map(_fetch_detail, detail_urls[:max_pages]):
+            if not res:
+                continue
+            d = norm_domain(res["raw_website"])
+            if d in seen_domains or d in local_doms:
+                continue
+            local_doms.add(d)
+            candidates.append(res)
+    return candidates
 
 
 def clean_mosque_title(raw_title: str, domain: str) -> str:
@@ -670,6 +843,8 @@ def enrich_single_candidate(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         return None
 
     for raw_em in candidate_emails:
+        if any(w in raw_em.lower() for w in ("church", "bible", "temple", "synagogue", "baptist", "parish", "catholic", "anglican", "lutheran", "methodist")):
+            continue
         ok, mx_reason, clean_em = verify_email(raw_em)
         if ok:
             return {
@@ -690,8 +865,6 @@ def harvest_non_us_mosques(
     dry_run: bool = False,
 ) -> Dict[str, Any]:
     api_key = os.getenv("SERPER_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("SERPER_API_KEY is missing in .env")
 
     sent_emails = load_sent_emails()
     sent_domains = load_sent_domains()
@@ -759,9 +932,10 @@ def harvest_non_us_mosques(
     queries_used = 0
     per_slot_cap = max(12, int(target_new * 0.35))
     new_slot_counts = {"1": 0, "2": 0, "3": 0, "4": 0}
+    serper_exhausted = not bool(api_key)
 
     for slot_id, query, city, country, gl, lang in pending_queries:
-        if len(newly_verified) >= target_new or queries_used >= max_queries:
+        if serper_exhausted or len(newly_verified) >= target_new or queries_used >= max_queries:
             break
 
         # Keep slots reasonably balanced unless near the end
@@ -772,16 +946,20 @@ def harvest_non_us_mosques(
         queries_used += 1
         print(f"[{queries_used}/{max_queries}] 🔍 Slot {slot_id} | '{query}' (p{current_page}) | Verified: {len(newly_verified)}/{target_new}")
 
-        places = serper_search_places(query, gl=gl, page=current_page, api_key=api_key)
-        # Complement with Serper /search targeting direct mosque contact / impressum pages
-        if lang == "de":
-            web_q = f"{query} Kontakt Impressum email"
-        elif lang == "fr":
-            web_q = f"{query} contact email"
-        else:
-            web_q = f"{query} contact email"
-        organic = serper_search_web(web_q, gl=gl, page=current_page, api_key=api_key)
-        completed_set.add(q_key)
+        try:
+            places = serper_search_places(query, gl=gl, page=current_page, api_key=api_key)
+            if lang == "de":
+                web_q = f"{query} Kontakt Impressum email"
+            elif lang == "fr":
+                web_q = f"{query} contact email"
+            else:
+                web_q = f"{query} contact email"
+            organic = serper_search_web(web_q, gl=gl, page=current_page, api_key=api_key)
+            completed_set.add(q_key)
+        except SerperCreditsExhausted as e:
+            logger.warning(f"⚠️ Serper unavailable ({e}). Switching immediately to free global mosque discovery!")
+            serper_exhausted = True
+            break
 
         raw_candidates: List[Dict[str, Any]] = []
         seen_query_domains: Set[str] = set()
@@ -894,6 +1072,73 @@ def harvest_non_us_mosques(
             newly_verified.append(prospect)
             new_slot_counts[res["slot_id"]] += 1
             print(f"   ✨ [{len(newly_verified)}/{target_new}] PASSED ({res['country']}/{res['language']}): {res['brand_name']} -> {em} (MX: {res['mx_server']})")
+
+    # Free Zero-API-Credit Fallback (Wikidata SPARQL + Canada MosqueDirectory) whenever Serper is out or short
+    if len(newly_verified) < target_new:
+        print("🌐 Running Zero-API-Cost Global Mosque Discovery (Wikidata SPARQL + MosqueDirectory.ca)...")
+        free_cands: List[Dict[str, Any]] = []
+        wd_cands = gather_free_wikidata_candidates(seen_domains)
+        ca_cands = gather_free_canada_directory_candidates(seen_domains, max_pages=90)
+        # Interleave Wikidata across slots + Canada directory for balanced timezone batches
+        by_s: Dict[str, List[Dict[str, Any]]] = {"1": [], "2": [], "3": [], "4": []}
+        for c in wd_cands + ca_cands:
+            by_s[c["slot_id"]].append(c)
+        max_l = max((len(v) for v in by_s.values()), default=0)
+        for idx in range(max_l):
+            for sid in ("1", "2", "3", "4"):
+                if idx < len(by_s[sid]):
+                    free_cands.append(by_s[sid][idx])
+
+        print(f"   ↳ Discovered {len(free_cands)} fresh unseen candidate mosque websites (WD={len(wd_cands)}, CA={len(ca_cands)}). Enriching...")
+        chunk_size = 45
+        for start in range(0, len(free_cands), chunk_size):
+            if len(newly_verified) >= target_new:
+                break
+            batch = free_cands[start : start + chunk_size]
+            with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+                results = list(ex.map(enrich_single_candidate, batch))
+            for res in results:
+                if not res or len(newly_verified) >= target_new:
+                    continue
+                em = res["best_contact_email"].strip().lower()
+                dom = norm_domain(res["website_domain"])
+                ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
+                if em in seen_emails:
+                    continue
+                if dom and dom not in PUBLIC_DOMAINS and dom in seen_domains:
+                    continue
+                if ed and ed not in PUBLIC_DOMAINS and ed in seen_domains:
+                    continue
+                seen_emails.add(em)
+                if dom and dom not in PUBLIC_DOMAINS:
+                    seen_domains.add(dom)
+                if ed and ed not in PUBLIC_DOMAINS:
+                    seen_domains.add(ed)
+
+                subj, body = build_localized_pitch(res["brand_name"], res["city"], res["country"], res["language"])
+                s_meta = SLOT_META[res["slot_id"]]
+                newly_verified.append({
+                    "brand_name": res["brand_name"],
+                    "best_contact_email": em,
+                    "mx_server": res["mx_server"],
+                    "website_domain": dom,
+                    "product_name": "Mishkah AI (Real-Time Khutbah Translation)",
+                    "product_price": "Free Friday Trial",
+                    "city": res["city"],
+                    "country": res["country"],
+                    "language": res["language"],
+                    "address": res["address"],
+                    "schedule": {
+                        "region_slot": s_meta["region_slot"],
+                        "timezone": s_meta["timezone"],
+                        "local_window": s_meta["local_window"],
+                        "optimal_bst_window": s_meta["optimal_bst_window"],
+                    },
+                    "cold_email_subject": subj,
+                    "cold_email_body": body,
+                })
+                new_slot_counts[res["slot_id"]] += 1
+                print(f"   ✨ [{len(newly_verified)}/{target_new}] PASSED ({res['country']}/{res['language']}): {res['brand_name']} -> {em} (MX: {res['mx_server']})")
 
     combined = existing_pending + newly_verified
 
