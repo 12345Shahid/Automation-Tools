@@ -78,6 +78,12 @@ BLOCKED_SITE_DOMAINS = {
     "gelbeseiten.de", "prinz.de", "theummah.io", "muslimandquran.com", "themasjidapp.org",
     "themasjidapp.net", "11880.com", "meinestadt.de", "golocal.de", "cylex.de",
     "berliner-moscheen.de", "stadtbranchenbuch.com", "dasoertliche.de", "dastelefonbuch.de",
+    "lonelyplanet.com", "aeroleads.com", "visitoslo.com", "dailytrust.com",
+    "irishexaminer.com", "presscouncil.ie", "romeing.it", "estateromana.com",
+    "budri.com", "crymbleandsons.com", "2summers.net", "goodhub.com",
+    "wedframe.co.uk", "safwaboutique.com", "muslimviews.co.za", "salaamedia.com",
+    "samnet.co.za", "sacc.org.za", "mcb.org.uk", "pakistanembassy.dk",
+    "fondazione.groupmaire.com",
 }
 
 JUNK_EMAIL_SUBSTRINGS = (
@@ -101,7 +107,10 @@ BAD_TITLE_WORDS = (
     "gurdwara", "monastery", "diocese", "evangelical", "lutheran", "methodist",
     "presbyterian", "pentecostal", "catholic", "anglican", "quaker", "episcopal",
     "christian", "gospel", "bible", "buddhist", "hindu", "sikh", "gereja", "eglise",
-    "église", "kirche", "iglesia", "chiesa",
+    "église", "kirche", "iglesia", "chiesa", "embassy", "visiting guide",
+    "inside the ", "opens in ", "email & phone", "horrified", "stand in solidarity",
+    "stands in solidarity", "press council", "news", "dailytrust", "lonelyplanet",
+    "boutique", "open day", "tag:", "profile",
 )
 
 MOSQUE_TITLE_HINTS = (
@@ -327,8 +336,10 @@ def is_blocked_domain(dom: str) -> bool:
         return True
     if dom in BLOCKED_SITE_DOMAINS or any(dom.endswith("." + b) for b in BLOCKED_SITE_DOMAINS):
         return True
-    # Block city municipal portals (e.g. mairie8.lyon.fr, council.gov.uk)
+    # Block city municipal portals, embassies, news/press, and non-Islamic places of worship
     if dom.startswith("mairie") or ".gov." in dom or dom.endswith(".gov"):
+        return True
+    if any(k in dom for k in ("church", "embassy", "presscouncil", "lonelyplanet", "tripadvisor", "visitoslo")):
         return True
     return False
 
@@ -902,177 +913,208 @@ def harvest_non_us_mosques(
     completed_set: Set[str] = set(h_state.get("completed_queries", []))
     current_page = int(h_state.get("current_page", 1))
 
-    # Interleave slots 1, 2, 3, 4 round-robin so every slot gets fresh leads!
+    # Count already-queued leads per slot so under-served slots (e.g. Slot 1 & Slot 4) get priority
+    existing_slot_counts: Dict[str, int] = {"1": 0, "2": 0, "3": 0, "4": 0}
+    for item in existing_pending:
+        rs = (item.get("schedule", {}).get("region_slot") or "").lower()
+        for s_id in ("1", "2", "3", "4"):
+            if f"slot {s_id}" in rs:
+                existing_slot_counts[s_id] += 1
+                break
+
+    # Interleave slots 1, 2, 3, 4 round-robin, putting lowest-queued slots first
     by_slot: Dict[str, List[Tuple[str, str, str, str, str, str]]] = {"1": [], "2": [], "3": [], "4": []}
     for q_tuple in CITY_QUERIES:
         by_slot[q_tuple[0]].append(q_tuple)
 
+    slot_priority = sorted(("1", "2", "3", "4"), key=lambda s: existing_slot_counts[s])
     interleaved: List[Tuple[str, str, str, str, str, str]] = []
     max_len = max(len(v) for v in by_slot.values())
     for i in range(max_len):
-        for s_id in ("1", "2", "3", "4"):
+        for s_id in slot_priority:
             if i < len(by_slot[s_id]):
                 interleaved.append(by_slot[s_id][i])
-
-    # Determine pending queries for current_page; advance page if exhausted
-    pending_queries = [q for q in interleaved if f"{q[1]}::p{current_page}" not in completed_set]
-    if not pending_queries:
-        current_page = 1 if current_page >= 3 else current_page + 1
-        h_state["current_page"] = current_page
-        if current_page == 1:
-            completed_set.clear()
-        pending_queries = [q for q in interleaved if f"{q[1]}::p{current_page}" not in completed_set]
 
     print("=" * 80)
     print(f"🕌 MISHKAH AI: Automated Non-US Mosque Harvester (Target: {target_new} NEW verified mosques)")
     print(f"🛡️  Deduplication Guard: {len(sent_emails)} contacted emails & {len(sent_domains)} mosque domains loaded")
-    print(f"📦 Preserved Unsent Queue: {len(existing_pending)} mosques | Discovery Page: {current_page}")
+    print(f"📦 Preserved Unsent Queue: {len(existing_pending)} mosques {existing_slot_counts} | Discovery Page: {current_page}")
     print("=" * 80)
 
     newly_verified: List[Dict[str, Any]] = []
     queries_used = 0
-    per_slot_cap = max(12, int(target_new * 0.35))
+    per_slot_cap = max(15, int(target_new * 0.35))
     new_slot_counts = {"1": 0, "2": 0, "3": 0, "4": 0}
     serper_exhausted = not bool(api_key)
+    pages_checked = 0
 
-    for slot_id, query, city, country, gl, lang in pending_queries:
-        if serper_exhausted or len(newly_verified) >= target_new or queries_used >= max_queries:
-            break
-
-        # Keep slots reasonably balanced unless near the end
-        if new_slot_counts[slot_id] >= per_slot_cap and min(new_slot_counts.values()) < per_slot_cap // 2 and queries_used < max_queries - 6:
+    while not serper_exhausted and len(newly_verified) < target_new and queries_used < max_queries and pages_checked < 3:
+        pending_queries = [q for q in interleaved if f"{q[1]}::p{current_page}" not in completed_set]
+        if not pending_queries:
+            current_page = 1 if current_page >= 3 else current_page + 1
+            h_state["current_page"] = current_page
+            if current_page == 1:
+                completed_set.clear()
+            pages_checked += 1
             continue
 
-        q_key = f"{query}::p{current_page}"
-        queries_used += 1
-        print(f"[{queries_used}/{max_queries}] 🔍 Slot {slot_id} | '{query}' (p{current_page}) | Verified: {len(newly_verified)}/{target_new}")
+        # Sort pending queries dynamically so slots with fewer total queued leads run first
+        pending_queries.sort(key=lambda q: existing_slot_counts[q[0]] + new_slot_counts[q[0]])
 
-        try:
-            places = serper_search_places(query, gl=gl, page=current_page, api_key=api_key)
-            if lang == "de":
-                web_q = f"{query} Kontakt Impressum email"
-            elif lang == "fr":
-                web_q = f"{query} contact email"
-            else:
-                web_q = f"{query} contact email"
-            organic = serper_search_web(web_q, gl=gl, page=current_page, api_key=api_key)
-            completed_set.add(q_key)
-        except SerperCreditsExhausted as e:
-            logger.warning(f"⚠️ Serper unavailable ({e}). Switching immediately to free global mosque discovery!")
-            serper_exhausted = True
-            break
+        progressed_in_page = False
+        for slot_id, query, city, country, gl, lang in pending_queries:
+            if serper_exhausted or len(newly_verified) >= target_new or queries_used >= max_queries:
+                break
 
-        raw_candidates: List[Dict[str, Any]] = []
-        seen_query_domains: Set[str] = set()
+            # Keep slots balanced so Slot 1 & Slot 4 don't starve
+            total_s = existing_slot_counts[slot_id] + new_slot_counts[slot_id]
+            min_total = min(existing_slot_counts[s] + new_slot_counts[s] for s in ("1", "2", "3", "4"))
+            if total_s >= max(25, min_total + 15) and queries_used < max_queries - 6:
+                continue
 
-        for pl in places:
-            title = (pl.get("title") or "").strip()
-            website = (pl.get("website") or "").strip()
-            address = (pl.get("address") or "").strip()
-            category = (pl.get("category") or "").strip()
-            if not title or not website:
-                continue
-            if not is_likely_mosque(title, category):
-                continue
-            pre_dom = norm_domain(website)
-            if is_us_address(address, pre_dom):
-                continue
-            if pre_dom != "google.com" and (
-                is_blocked_domain(pre_dom) or pre_dom in seen_domains or pre_dom in seen_query_domains
-            ):
-                continue
-            if pre_dom and pre_dom != "google.com":
+            q_key = f"{query}::p{current_page}"
+            queries_used += 1
+            progressed_in_page = True
+            print(f"[{queries_used}/{max_queries}] 🔍 Slot {slot_id} | '{query}' (p{current_page}) | Verified: {len(newly_verified)}/{target_new}")
+
+            try:
+                places = serper_search_places(query, gl=gl, page=current_page, api_key=api_key)
+                if lang == "de":
+                    web_q = f"{query} Kontakt Impressum email"
+                elif lang == "fr":
+                    web_q = f"{query} contact email"
+                else:
+                    web_q = f"{query} contact email"
+                organic = serper_search_web(web_q, gl=gl, page=current_page, api_key=api_key)
+                completed_set.add(q_key)
+            except SerperCreditsExhausted as e:
+                logger.warning(f"⚠️ Serper unavailable ({e}). Switching immediately to free global mosque discovery!")
+                serper_exhausted = True
+                break
+
+            raw_candidates: List[Dict[str, Any]] = []
+            seen_query_domains: Set[str] = set()
+
+            for pl in places:
+                title = (pl.get("title") or "").strip()
+                website = (pl.get("website") or "").strip()
+                address = (pl.get("address") or "").strip()
+                category = (pl.get("category") or "").strip()
+                if not title or not website:
+                    continue
+                if not is_likely_mosque(title, category):
+                    continue
+                pre_dom = norm_domain(website)
+                if is_us_address(address, pre_dom):
+                    continue
+                if pre_dom != "google.com" and (
+                    is_blocked_domain(pre_dom) or pre_dom in seen_domains or pre_dom in seen_query_domains
+                ):
+                    continue
+                if pre_dom and pre_dom != "google.com":
+                    seen_query_domains.add(pre_dom)
+                raw_candidates.append({
+                    "brand_name": title,
+                    "raw_website": website,
+                    "address": address,
+                    "city": city,
+                    "country": country,
+                    "slot_id": slot_id,
+                    "language": lang,
+                    "snippet_emails": [],
+                })
+
+            for item in organic:
+                title = (item.get("title") or "").strip()
+                link = (item.get("link") or "").strip()
+                snippet = (item.get("snippet") or "").strip()
+                if not link:
+                    continue
+                pre_dom = norm_domain(link)
+                if is_blocked_domain(pre_dom) or pre_dom in seen_domains or pre_dom in seen_query_domains:
+                    continue
+                if is_us_address(snippet + " " + title, pre_dom):
+                    continue
+                if not is_likely_mosque(title + " " + pre_dom, ""):
+                    continue
+                # Require organic web results to have a mosque/islamic keyword in domain or URL path
+                # so news articles / tourism guides / general directories are excluded
+                link_low = link.lower()
+                if not any(h in link_low for h in ("mosque", "masjid", "musjid", "islam", "muslim", "moschee", "mosquee", "moskee", "mezquita", "moschea", "camii", "markaz", "darul", "ditib", "igmg", "vikz")):
+                    continue
+                snip_ems = re.findall(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", snippet)
                 seen_query_domains.add(pre_dom)
-            raw_candidates.append({
-                "brand_name": title,
-                "raw_website": website,
-                "address": address,
-                "city": city,
-                "country": country,
-                "slot_id": slot_id,
-                "language": lang,
-                "snippet_emails": [],
-            })
+                raw_candidates.append({
+                    "brand_name": title,
+                    "raw_website": link,
+                    "address": f"{city}, {country}",
+                    "city": city,
+                    "country": country,
+                    "slot_id": slot_id,
+                    "language": lang,
+                    "snippet_emails": snip_ems,
+                })
 
-        for item in organic:
-            title = (item.get("title") or "").strip()
-            link = (item.get("link") or "").strip()
-            snippet = (item.get("snippet") or "").strip()
-            if not link:
-                continue
-            pre_dom = norm_domain(link)
-            if is_blocked_domain(pre_dom) or pre_dom in seen_domains or pre_dom in seen_query_domains:
-                continue
-            if is_us_address(snippet + " " + title, pre_dom):
-                continue
-            if not is_likely_mosque(title + " " + pre_dom, ""):
-                continue
-            snip_ems = re.findall(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", snippet)
-            seen_query_domains.add(pre_dom)
-            raw_candidates.append({
-                "brand_name": title,
-                "raw_website": link,
-                "address": f"{city}, {country}",
-                "city": city,
-                "country": country,
-                "slot_id": slot_id,
-                "language": lang,
-                "snippet_emails": snip_ems,
-            })
-
-        if not raw_candidates:
-            continue
-
-        print(f"   ↳ Enriching {len(raw_candidates)} candidate mosques (Maps + Web) in parallel...")
-        with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
-            results = list(ex.map(enrich_single_candidate, raw_candidates))
-
-        for res in results:
-            if not res or len(newly_verified) >= target_new:
-                continue
-            em = res["best_contact_email"].strip().lower()
-            dom = norm_domain(res["website_domain"])
-            ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
-
-            if em in seen_emails:
-                continue
-            if dom and dom not in PUBLIC_DOMAINS and dom in seen_domains:
-                continue
-            if ed and ed not in PUBLIC_DOMAINS and ed in seen_domains:
+            if not raw_candidates:
                 continue
 
-            seen_emails.add(em)
-            if dom and dom not in PUBLIC_DOMAINS:
-                seen_domains.add(dom)
-            if ed and ed not in PUBLIC_DOMAINS:
-                seen_domains.add(ed)
+            print(f"   ↳ Enriching {len(raw_candidates)} candidate mosques (Maps + Web) in parallel...")
+            with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+                results = list(ex.map(enrich_single_candidate, raw_candidates))
 
-            subj, body = build_localized_pitch(res["brand_name"], res["city"], res["country"], res["language"])
-            s_meta = SLOT_META[res["slot_id"]]
+            for res in results:
+                if not res or len(newly_verified) >= target_new:
+                    continue
+                em = res["best_contact_email"].strip().lower()
+                dom = norm_domain(res["website_domain"])
+                ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
 
-            prospect = {
-                "brand_name": res["brand_name"],
-                "best_contact_email": em,
-                "mx_server": res["mx_server"],
-                "website_domain": dom,
-                "product_name": "Mishkah AI (Real-Time Khutbah Translation)",
-                "product_price": "Free Friday Trial",
-                "city": res["city"],
-                "country": res["country"],
-                "language": res["language"],
-                "address": res["address"],
-                "schedule": {
-                    "region_slot": s_meta["region_slot"],
-                    "timezone": s_meta["timezone"],
-                    "local_window": s_meta["local_window"],
-                    "optimal_bst_window": s_meta["optimal_bst_window"],
-                },
-                "cold_email_subject": subj,
-                "cold_email_body": body,
-            }
-            newly_verified.append(prospect)
-            new_slot_counts[res["slot_id"]] += 1
-            print(f"   ✨ [{len(newly_verified)}/{target_new}] PASSED ({res['country']}/{res['language']}): {res['brand_name']} -> {em} (MX: {res['mx_server']})")
+                if em in seen_emails:
+                    continue
+                if dom and dom not in PUBLIC_DOMAINS and dom in seen_domains:
+                    continue
+                if ed and ed not in PUBLIC_DOMAINS and ed in seen_domains:
+                    continue
+
+                seen_emails.add(em)
+                if dom and dom not in PUBLIC_DOMAINS:
+                    seen_domains.add(dom)
+                if ed and ed not in PUBLIC_DOMAINS:
+                    seen_domains.add(ed)
+
+                subj, body = build_localized_pitch(res["brand_name"], res["city"], res["country"], res["language"])
+                s_meta = SLOT_META[res["slot_id"]]
+
+                prospect = {
+                    "brand_name": res["brand_name"],
+                    "best_contact_email": em,
+                    "mx_server": res["mx_server"],
+                    "website_domain": dom,
+                    "product_name": "Mishkah AI (Real-Time Khutbah Translation)",
+                    "product_price": "Free Friday Trial",
+                    "city": res["city"],
+                    "country": res["country"],
+                    "language": res["language"],
+                    "address": res["address"],
+                    "schedule": {
+                        "region_slot": s_meta["region_slot"],
+                        "timezone": s_meta["timezone"],
+                        "local_window": s_meta["local_window"],
+                        "optimal_bst_window": s_meta["optimal_bst_window"],
+                    },
+                    "cold_email_subject": subj,
+                    "cold_email_body": body,
+                }
+                newly_verified.append(prospect)
+                new_slot_counts[res["slot_id"]] += 1
+                print(f"   ✨ [{len(newly_verified)}/{target_new}] PASSED ({res['country']}/{res['language']}): {res['brand_name']} -> {em} (MX: {res['mx_server']})")
+
+        if not progressed_in_page:
+            current_page = 1 if current_page >= 3 else current_page + 1
+            h_state["current_page"] = current_page
+            if current_page == 1:
+                completed_set.clear()
+            pages_checked += 1
 
     # Free Zero-API-Credit Fallback (Wikidata SPARQL + Canada MosqueDirectory) whenever Serper is out or short
     if len(newly_verified) < target_new:
