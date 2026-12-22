@@ -7,11 +7,11 @@ Features:
   - Uses the unified 6-account Mishkah AI Gmail pool (`data/smtp_senders_agent2.json`)
     with automatic SMTP failover and strict per-inbox daily quota protection.
   - Daily Auto-Harvest (11:00 BST): tops up fresh non-US mosques whenever pending < 75.
-  - 4 Daily International Fresh Outreach Slots (non-US only):
-      * Slot 1 (12:30 BST): Australia, New Zealand, Singapore & Malaysia
-      * Slot 2 (14:30 BST): UK & Ireland
-      * Slot 3 (16:00 BST): Continental Europe & South Africa
-      * Slot 4 (20:00 BST): Canada
+  - 4 Daily International Fresh Outreach Slots (non-US & non-Hong Kong, High-Diversity & Tourism Hubs):
+      * Slot 1 (12:30 BST): Asia-Pacific Tourism & Multi-Lingual Hubs (MY, SG, JP, KR, TH, TW, ID, AU, NZ)
+      * Slot 2 (14:30 BST): Gulf Expat Hubs, South Asia Tourism & Indian Ocean (UAE, QA, BH, OM, KW, NP, MV, LK, MU, KE)
+      * Slot 3 (16:00 BST): Eurasian/Med Tourism Crossroads & Cosmopolitan Capitals (TR, Balkans, ES, IT, PT, GR, ZA, EU/UK Hubs)
+      * Slot 4 (20:00 BST): Latin America, Caribbean & Cosmopolitan Americas Gateways (BR, MX, PA, CO, AR, TT, CA Hubs)
   - Daily Read-Only Follow-Up & Reply Tracker Sync (17:30 BST):
       * Checks all active Gmail inboxes (read-only IMAP) for replies, bounces, and
         any manual follow-ups you already sent.
@@ -69,10 +69,10 @@ TRACKER_SYNC_HOUR = 17
 TRACKER_SYNC_MINUTE = 30
 
 SCHEDULE_MAP = [
-    {"slot": "1", "name": "Slot 1: Australia, New Zealand, Singapore & Malaysia Mosques", "trigger_hour": 12, "trigger_minute": 30, "max_per_slot": 30},
-    {"slot": "2", "name": "Slot 2: UK & Ireland Mosques", "trigger_hour": 14, "trigger_minute": 30, "max_per_slot": 30},
-    {"slot": "3", "name": "Slot 3: Continental Europe & South Africa Mosques", "trigger_hour": 16, "trigger_minute": 0, "max_per_slot": 30},
-    {"slot": "4", "name": "Slot 4: Canada Mosques", "trigger_hour": 20, "trigger_minute": 0, "max_per_slot": 30},
+    {"slot": "1", "name": "Slot 1: Asia-Pacific Tourism & Multi-Lingual Hubs (MY, SG, JP, KR, TH, TW, ID, AU, NZ)", "trigger_hour": 12, "trigger_minute": 30, "max_per_slot": 35},
+    {"slot": "2", "name": "Slot 2: Gulf Expat Hubs, South Asia Tourism & Indian Ocean (UAE, QA, BH, OM, KW, NP, MV, LK, MU, KE)", "trigger_hour": 14, "trigger_minute": 30, "max_per_slot": 35},
+    {"slot": "3", "name": "Slot 3: Eurasian/Med Tourism Crossroads & Cosmopolitan Capitals (TR, Balkans, ES, IT, PT, GR, ZA, EU/UK Hubs)", "trigger_hour": 16, "trigger_minute": 0, "max_per_slot": 35},
+    {"slot": "4", "name": "Slot 4: Latin America, Caribbean & Cosmopolitan Americas Gateways (BR, MX, PA, CO, AR, TT, CA Hubs)", "trigger_hour": 20, "trigger_minute": 0, "max_per_slot": 35},
 ]
 
 

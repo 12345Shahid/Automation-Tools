@@ -219,6 +219,16 @@ def run_dispatcher(
         em_dom = _norm_domain(email.split("@", 1)[1]) if "@" in email else ""
         if not email or "@" not in email or email == "need manual check":
             continue
+        # Hard safety gate: never dispatch to US, Hong Kong (handled locally), or placeholder/tour domains
+        country_low = (l.get("country") or "").strip().lower()
+        city_low = (l.get("city") or "").strip().lower()
+        addr_low = (l.get("address") or "").strip().lower()
+        if country_low in ("hong kong", "hongkong", "hk", "usa", "united states", "us") or "hong kong" in city_low or "hong kong" in addr_low:
+            continue
+        if dom.endswith((".hk", ".us", ".gov")) or em_dom.endswith((".hk", ".us", ".gov")):
+            continue
+        if em_dom in ("exemple.com", "example.com", "example.org", "viator.com", "getyourguide.com", "pbase.com"):
+            continue
         if email in sent_emails or email in seen_in_batch:
             continue
         if dom and (dom in sent_domains or dom in seen_domains_in_batch):
