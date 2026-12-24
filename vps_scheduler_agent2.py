@@ -180,7 +180,7 @@ def run_agent2_daemon():
                 try:
                     h_res = harvest_non_us_mosques(
                         target_new=AUTO_HARVEST_TARGET_NEW,
-                        max_queries=45,
+                        max_queries=85,
                         preserve_existing=True,
                         dry_run=False,
                     )

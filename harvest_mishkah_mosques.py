@@ -91,6 +91,7 @@ BLOCKED_SITE_DOMAINS = {
     "visitdubai.com", "islamic-relief.org", "islamic-relief.org.uk", "muslimaid.org",
     "pennyappeal.org", "10mag.com", "ilmify.app", "rentechdigital.com",
     "halalbiz.ca", "ontariobusinesslist.com", "nationaltrust.com.au", "themuslimvibe.com",
+    "prayersconnect.com", "istanbulmosques.com",
 }
 
 JUNK_EMAIL_SUBSTRINGS = (
@@ -121,7 +122,8 @@ BAD_TITLE_WORDS = (
     "stands in solidarity", "press council", "news", "dailytrust", "lonelyplanet",
     "boutique", "open day", "tag:", "profile", "guided tour", "small group",
     "private transfer", "transfer ", "femme priant", "stock photo", "circumcision",
-    "wedding photographer", "vacation", "shopping",
+    "wedding photographer", "vacation", "shopping", "islamic relief", "reporting initiative",
+    "human appeal", "penny appeal", "muslim aid", "muslim hands", "orphan",
 )
 
 MOSQUE_TITLE_HINTS = (
@@ -192,7 +194,7 @@ HIGH_DIVERSITY_COUNTRIES = {
 }
 
 # (slot_id, query, city, country, gl_code, lang)
-# Ordered with highest language-diversity, expat & tourism markets FIRST in every slot.
+# Strictly SINGLE-CITY queries ordered with highest language-diversity, expat & tourism markets FIRST.
 # Strictly excludes United States and Hong Kong.
 CITY_QUERIES: List[Tuple[str, str, str, str, str, str]] = [
     # --- Slot 1 (12:30 BST): Asia-Pacific Tourism, Expat & Multi-Lingual Hubs (NO Hong Kong) ---
@@ -205,121 +207,198 @@ CITY_QUERIES: List[Tuple[str, str, str, str, str, str]] = [
     ("1", "mosque in Bangkok Thailand", "Bangkok", "Thailand", "th", "en"),
     ("1", "islamic center in Bangkok Thailand", "Bangkok", "Thailand", "th", "en"),
     ("1", "mosque in Seoul South Korea", "Seoul", "South Korea", "kr", "en"),
-    ("1", "masjid in Putrajaya Cyberjaya Malaysia", "Putrajaya", "Malaysia", "my", "en"),
-    ("1", "masjid in Penang George Town Malaysia", "Penang", "Malaysia", "my", "en"),
+    ("1", "masjid in Putrajaya Malaysia", "Putrajaya", "Malaysia", "my", "en"),
+    ("1", "masjid in Cyberjaya Malaysia", "Cyberjaya", "Malaysia", "my", "en"),
+    ("1", "masjid in Penang Malaysia", "Penang", "Malaysia", "my", "en"),
+    ("1", "masjid in George Town Penang Malaysia", "George Town", "Malaysia", "my", "en"),
     ("1", "mosque in Osaka Japan", "Osaka", "Japan", "jp", "en"),
-    ("1", "mosque in Kyoto Kobe Japan", "Kyoto", "Japan", "jp", "en"),
-    ("1", "mosque in Phuket Krabi Thailand", "Phuket", "Thailand", "th", "en"),
+    ("1", "mosque in Kyoto Japan", "Kyoto", "Japan", "jp", "en"),
+    ("1", "mosque in Kobe Japan", "Kobe", "Japan", "jp", "en"),
+    ("1", "mosque in Phuket Thailand", "Phuket", "Thailand", "th", "en"),
+    ("1", "mosque in Krabi Thailand", "Krabi", "Thailand", "th", "en"),
     ("1", "mosque in Chiang Mai Thailand", "Chiang Mai", "Thailand", "th", "en"),
     ("1", "mosque in Taipei Taiwan", "Taipei", "Taiwan", "tw", "en"),
-    ("1", "masjid in Bali Denpasar Kuta Indonesia", "Bali", "Indonesia", "id", "en"),
+    ("1", "masjid in Denpasar Bali Indonesia", "Bali", "Indonesia", "id", "en"),
+    ("1", "masjid in Kuta Bali Indonesia", "Bali", "Indonesia", "id", "en"),
     ("1", "islamic center in Jakarta Indonesia", "Jakarta", "Indonesia", "id", "en"),
+    ("1", "masjid in Surabaya Indonesia", "Surabaya", "Indonesia", "id", "en"),
+    ("1", "masjid in Batam Indonesia", "Batam", "Indonesia", "id", "en"),
     ("1", "masjid in Johor Bahru Malaysia", "Johor Bahru", "Malaysia", "my", "en"),
-    ("1", "masjid in Langkawi Kedah Malaysia", "Langkawi", "Malaysia", "my", "en"),
-    ("1", "masjid in Petaling Jaya Subang Malaysia", "Petaling Jaya", "Malaysia", "my", "en"),
-    ("1", "masjid in Shah Alam Selangor Malaysia", "Shah Alam", "Malaysia", "my", "en"),
-    ("1", "masjid in Kota Kinabalu Sabah Malaysia", "Kota Kinabalu", "Malaysia", "my", "en"),
+    ("1", "masjid in Langkawi Malaysia", "Langkawi", "Malaysia", "my", "en"),
+    ("1", "masjid in Petaling Jaya Malaysia", "Petaling Jaya", "Malaysia", "my", "en"),
+    ("1", "masjid in Subang Jaya Malaysia", "Subang Jaya", "Malaysia", "my", "en"),
+    ("1", "masjid in Shah Alam Malaysia", "Shah Alam", "Malaysia", "my", "en"),
+    ("1", "masjid in Kota Kinabalu Malaysia", "Kota Kinabalu", "Malaysia", "my", "en"),
+    ("1", "masjid in Kuching Malaysia", "Kuching", "Malaysia", "my", "en"),
     ("1", "masjid in Melaka Malaysia", "Melaka", "Malaysia", "my", "en"),
-    ("1", "mosque in Nagoya Fukuoka Japan", "Nagoya", "Japan", "jp", "en"),
-    ("1", "mosque in Yokohama Sapporo Japan", "Yokohama", "Japan", "jp", "en"),
-    ("1", "mosque in Busan Incheon South Korea", "Busan", "South Korea", "kr", "en"),
-    ("1", "mosque in Ansan Daegu South Korea", "Ansan", "South Korea", "kr", "en"),
-    ("1", "mosque in Pattaya Hat Yai Thailand", "Pattaya", "Thailand", "th", "en"),
-    ("1", "mosque in Taichung Kaohsiung Taiwan", "Taichung", "Taiwan", "tw", "en"),
-    ("1", "mosque in Manila Makati Philippines", "Manila", "Philippines", "ph", "en"),
+    ("1", "masjid in Ipoh Malaysia", "Ipoh", "Malaysia", "my", "en"),
+    ("1", "mosque in Nagoya Japan", "Nagoya", "Japan", "jp", "en"),
+    ("1", "mosque in Fukuoka Japan", "Fukuoka", "Japan", "jp", "en"),
+    ("1", "mosque in Yokohama Japan", "Yokohama", "Japan", "jp", "en"),
+    ("1", "mosque in Sapporo Japan", "Sapporo", "Japan", "jp", "en"),
+    ("1", "mosque in Busan South Korea", "Busan", "South Korea", "kr", "en"),
+    ("1", "mosque in Incheon South Korea", "Incheon", "South Korea", "kr", "en"),
+    ("1", "mosque in Ansan South Korea", "Ansan", "South Korea", "kr", "en"),
+    ("1", "mosque in Daegu South Korea", "Daegu", "South Korea", "kr", "en"),
+    ("1", "mosque in Pattaya Thailand", "Pattaya", "Thailand", "th", "en"),
+    ("1", "mosque in Hat Yai Thailand", "Hat Yai", "Thailand", "th", "en"),
+    ("1", "mosque in Taichung Taiwan", "Taichung", "Taiwan", "tw", "en"),
+    ("1", "mosque in Kaohsiung Taiwan", "Kaohsiung", "Taiwan", "tw", "en"),
+    ("1", "mosque in Manila Philippines", "Manila", "Philippines", "ph", "en"),
+    ("1", "mosque in Makati Philippines", "Makati", "Philippines", "ph", "en"),
+    ("1", "mosque in Cebu Philippines", "Cebu", "Philippines", "ph", "en"),
     ("1", "masjid in Bandar Seri Begawan Brunei", "Bandar Seri Begawan", "Brunei", "bn", "en"),
-    ("1", "mosque in Bugis Arab Street Singapore", "Singapore", "Singapore", "sg", "en"),
     ("1", "mosque in Sydney Australia", "Sydney", "Australia", "au", "en"),
+    ("1", "islamic centre in Sydney Australia", "Sydney", "Australia", "au", "en"),
     ("1", "islamic centre in Melbourne Australia", "Melbourne", "Australia", "au", "en"),
-    ("1", "masjid in Gold Coast Brisbane Australia", "Gold Coast", "Australia", "au", "en"),
+    ("1", "mosque in Melbourne Australia", "Melbourne", "Australia", "au", "en"),
+    ("1", "masjid in Gold Coast Australia", "Gold Coast", "Australia", "au", "en"),
+    ("1", "mosque in Brisbane Australia", "Brisbane", "Australia", "au", "en"),
     ("1", "mosque in Perth Australia", "Perth", "Australia", "au", "en"),
-    ("1", "mosque in Auckland Queenstown New Zealand", "Auckland", "New Zealand", "nz", "en"),
+    ("1", "mosque in Adelaide Australia", "Adelaide", "Australia", "au", "en"),
+    ("1", "mosque in Auckland New Zealand", "Auckland", "New Zealand", "nz", "en"),
+    ("1", "mosque in Christchurch New Zealand", "Christchurch", "New Zealand", "nz", "en"),
+    ("1", "mosque in Wellington New Zealand", "Wellington", "New Zealand", "nz", "en"),
 
     # --- Slot 2 (14:30 BST): Gulf Expat Super-Hubs, South Asia Tourism & Indian Ocean ---
     ("2", "mosque in Dubai UAE", "Dubai", "UAE", "ae", "en"),
     ("2", "islamic centre in Dubai UAE", "Dubai", "UAE", "ae", "en"),
+    ("2", "mosque in Jumeirah Dubai", "Dubai", "UAE", "ae", "en"),
+    ("2", "mosque in Bur Dubai Deira", "Dubai", "UAE", "ae", "en"),
     ("2", "mosque in Doha Qatar", "Doha", "Qatar", "qa", "en"),
     ("2", "islamic cultural center in Doha Qatar", "Doha", "Qatar", "qa", "en"),
     ("2", "mosque in Abu Dhabi UAE", "Abu Dhabi", "UAE", "ae", "en"),
     ("2", "islamic center in Abu Dhabi UAE", "Abu Dhabi", "UAE", "ae", "en"),
+    ("2", "mosque in Sharjah UAE", "Sharjah", "UAE", "ae", "en"),
+    ("2", "mosque in Ajman UAE", "Ajman", "UAE", "ae", "en"),
+    ("2", "mosque in Ras Al Khaimah UAE", "Ras Al Khaimah", "UAE", "ae", "en"),
+    ("2", "mosque in Al Ain UAE", "Al Ain", "UAE", "ae", "en"),
     ("2", "islamic center in Nepal", "Kathmandu", "Nepal", "np", "en"),
-    ("2", "mosque in Kathmandu Pokhara Nepal", "Kathmandu", "Nepal", "np", "en"),
+    ("2", "mosque in Kathmandu Nepal", "Kathmandu", "Nepal", "np", "en"),
+    ("2", "mosque in Pokhara Nepal", "Pokhara", "Nepal", "np", "en"),
+    ("2", "mosque in Lalitpur Nepal", "Lalitpur", "Nepal", "np", "en"),
     ("2", "mosque in Manama Bahrain", "Manama", "Bahrain", "bh", "en"),
     ("2", "islamic center in Bahrain", "Manama", "Bahrain", "bh", "en"),
+    ("2", "mosque in Riffa Bahrain", "Riffa", "Bahrain", "bh", "en"),
     ("2", "mosque in Muscat Oman", "Muscat", "Oman", "om", "en"),
-    ("2", "islamic center in Muscat Salalah Oman", "Muscat", "Oman", "om", "en"),
+    ("2", "islamic center in Muscat Oman", "Muscat", "Oman", "om", "om" if False else "en"),
+    ("2", "mosque in Salalah Oman", "Salalah", "Oman", "om", "en"),
     ("2", "mosque in Kuwait City", "Kuwait City", "Kuwait", "kw", "en"),
     ("2", "islamic cultural center in Kuwait", "Kuwait City", "Kuwait", "kw", "en"),
-    ("2", "mosque in Sharjah Ajman UAE", "Sharjah", "UAE", "ae", "en"),
-    ("2", "mosque in Jumeirah Marina Business Bay Dubai", "Dubai", "UAE", "ae", "en"),
-    ("2", "mosque in Lusail Al Wakrah Qatar", "Lusail", "Qatar", "qa", "en"),
-    ("2", "mosque in Male Hulhumale Maldives", "Male", "Maldives", "mv", "en"),
-    ("2", "islamic centre in Maldives", "Male", "Maldives", "mv", "en"),
+    ("2", "mosque in Salmiya Kuwait", "Salmiya", "Kuwait", "kw", "en"),
+    ("2", "mosque in Lusail Qatar", "Lusail", "Qatar", "qa", "en"),
+    ("2", "mosque in Al Wakrah Qatar", "Al Wakrah", "Qatar", "qa", "en"),
+    ("2", "mosque in Al Rayyan Qatar", "Al Rayyan", "Qatar", "qa", "en"),
+    ("2", "mosque in Male Maldives", "Male", "Maldives", "mv", "en"),
+    ("2", "mosque in Hulhumale Maldives", "Hulhumale", "Maldives", "mv", "en"),
     ("2", "mosque in Colombo Sri Lanka", "Colombo", "Sri Lanka", "lk", "en"),
-    ("2", "mosque in Kandy Galle Sri Lanka", "Kandy", "Sri Lanka", "lk", "en"),
+    ("2", "mosque in Kandy Sri Lanka", "Kandy", "Sri Lanka", "lk", "en"),
+    ("2", "mosque in Galle Sri Lanka", "Galle", "Sri Lanka", "lk", "en"),
     ("2", "mosque in Port Louis Mauritius", "Port Louis", "Mauritius", "mu", "en"),
     ("2", "islamic cultural centre in Mauritius", "Port Louis", "Mauritius", "mu", "en"),
     ("2", "islamic center in Riyadh Saudi Arabia", "Riyadh", "Saudi Arabia", "sa", "en"),
-    ("2", "islamic center in Jeddah Khobar Saudi Arabia", "Jeddah", "Saudi Arabia", "sa", "en"),
+    ("2", "islamic center in Jeddah Saudi Arabia", "Jeddah", "Saudi Arabia", "sa", "en"),
+    ("2", "islamic center in Khobar Saudi Arabia", "Khobar", "Saudi Arabia", "sa", "en"),
     ("2", "mosque in Nairobi Kenya", "Nairobi", "Kenya", "ke", "en"),
-    ("2", "islamic centre in Mombasa Nairobi Kenya", "Mombasa", "Kenya", "ke", "en"),
-    ("2", "mosque in Zanzibar Dar es Salaam Tanzania", "Zanzibar", "Tanzania", "tz", "en"),
+    ("2", "islamic centre in Nairobi Kenya", "Nairobi", "Kenya", "ke", "en"),
+    ("2", "mosque in Mombasa Kenya", "Mombasa", "Kenya", "ke", "en"),
+    ("2", "mosque in Zanzibar Tanzania", "Zanzibar", "Tanzania", "tz", "en"),
+    ("2", "mosque in Dar es Salaam Tanzania", "Dar es Salaam", "Tanzania", "tz", "en"),
     ("2", "mosque in Kigali Rwanda", "Kigali", "Rwanda", "rw", "en"),
 
     # --- Slot 3 (16:00 BST): Eurasian/Med Tourism Crossroads & Cosmopolitan Capitals ---
     ("3", "mosque in Istanbul Turkey", "Istanbul", "Turkey", "tr", "en"),
     ("3", "islamic center in Istanbul Turkey", "Istanbul", "Turkey", "tr", "en"),
+    ("3", "camii in Fatih Istanbul Turkey", "Istanbul", "Turkey", "tr", "en"),
     ("3", "mosque in Antalya Turkey", "Antalya", "Turkey", "tr", "en"),
-    ("3", "mosque in Bursa Trabzon Ankara Turkey", "Ankara", "Turkey", "tr", "en"),
+    ("3", "mosque in Bursa Turkey", "Bursa", "Turkey", "tr", "en"),
+    ("3", "mosque in Trabzon Turkey", "Trabzon", "Turkey", "tr", "en"),
+    ("3", "mosque in Ankara Turkey", "Ankara", "Turkey", "tr", "en"),
+    ("3", "mosque in Izmir Turkey", "Izmir", "Turkey", "tr", "en"),
     ("3", "mezquita in Barcelona Spain", "Barcelona", "Spain", "es", "en"),
     ("3", "mezquita in Madrid Spain", "Madrid", "Spain", "es", "en"),
-    ("3", "mezquita in Malaga Marbella Granada Spain", "Malaga", "Spain", "es", "en"),
-    ("3", "mesquita in Lisbon Porto Portugal", "Lisbon", "Portugal", "pt", "en"),
+    ("3", "mezquita in Malaga Spain", "Malaga", "Spain", "es", "en"),
+    ("3", "mezquita in Marbella Spain", "Marbella", "Spain", "es", "en"),
+    ("3", "mezquita in Granada Spain", "Granada", "Spain", "es", "en"),
+    ("3", "mezquita in Valencia Spain", "Valencia", "Spain", "es", "en"),
+    ("3", "mezquita in Seville Spain", "Seville", "Spain", "es", "en"),
+    ("3", "mesquita in Lisbon Portugal", "Lisbon", "Portugal", "pt", "en"),
+    ("3", "mesquita in Porto Portugal", "Porto", "Portugal", "pt", "en"),
     ("3", "moschea in Rome Italy", "Rome", "Italy", "it", "en"),
-    ("3", "moschea in Milan Venice Florence Italy", "Milan", "Italy", "it", "en"),
+    ("3", "moschea in Milan Italy", "Milan", "Italy", "it", "en"),
+    ("3", "moschea in Venice Italy", "Venice", "Italy", "it", "en"),
+    ("3", "moschea in Florence Italy", "Florence", "Italy", "it", "en"),
+    ("3", "moschea in Bologna Italy", "Bologna", "Italy", "it", "en"),
     ("3", "mosque in Athens Greece", "Athens", "Greece", "gr", "en"),
-    ("3", "mosque in Nicosia Limassol Cyprus", "Nicosia", "Cyprus", "cy", "en"),
+    ("3", "mosque in Nicosia Cyprus", "Nicosia", "Cyprus", "cy", "en"),
+    ("3", "mosque in Limassol Cyprus", "Limassol", "Cyprus", "cy", "en"),
     ("3", "mosque in Malta", "Valletta", "Malta", "mt", "en"),
-    ("3", "mosque in Sarajevo Mostar Bosnia", "Sarajevo", "Bosnia", "ba", "en"),
+    ("3", "mosque in Sarajevo Bosnia", "Sarajevo", "Bosnia", "ba", "en"),
+    ("3", "mosque in Mostar Bosnia", "Mostar", "Bosnia", "ba", "en"),
     ("3", "mosque in Tirana Albania", "Tirana", "Albania", "al", "en"),
     ("3", "mosque in Baku Azerbaijan", "Baku", "Azerbaijan", "az", "en"),
-    ("3", "mosque in Tbilisi Batumi Georgia", "Tbilisi", "Georgia", "ge", "en"),
+    ("3", "mosque in Tbilisi Georgia", "Tbilisi", "Georgia", "ge", "en"),
+    ("3", "mosque in Batumi Georgia", "Batumi", "Georgia", "ge", "en"),
     ("3", "mosque in Cape Town South Africa", "Cape Town", "South Africa", "za", "en"),
-    ("3", "mosque in Sandton Johannesburg South Africa", "Johannesburg", "South Africa", "za", "en"),
+    ("3", "mosque in Johannesburg South Africa", "Johannesburg", "South Africa", "za", "en"),
     ("3", "mosque in Durban South Africa", "Durban", "South Africa", "za", "en"),
+    ("3", "mosque in Pretoria South Africa", "Pretoria", "South Africa", "za", "en"),
     ("3", "mosquée in Geneva Switzerland", "Geneva", "Switzerland", "ch", "fr"),
-    ("3", "islamic center in Zurich Switzerland", "Zurich", "Switzerland", "ch", "de"),
-    ("3", "mosque in Central London Westminster UK", "London", "UK", "gb", "en"),
+    ("3", "mosquée in Lausanne Switzerland", "Lausanne", "Switzerland", "ch", "fr"),
+    ("3", "Moschee in Zurich Switzerland", "Zurich", "Switzerland", "ch", "de"),
+    ("3", "Moschee in Basel Switzerland", "Basel", "Switzerland", "ch", "de"),
+    ("3", "mosque in Central London UK", "London", "UK", "gb", "en"),
     ("3", "islamic cultural centre in London UK", "London", "UK", "gb", "en"),
-    ("3", "mosque in Amsterdam Rotterdam Netherlands", "Amsterdam", "Netherlands", "nl", "en"),
+    ("3", "mosque in Amsterdam Netherlands", "Amsterdam", "Netherlands", "nl", "en"),
+    ("3", "mosque in Rotterdam Netherlands", "Rotterdam", "Netherlands", "nl", "en"),
     ("3", "mosque in Brussels Belgium", "Brussels", "Belgium", "be", "fr"),
     ("3", "mosquée in Paris France", "Paris", "France", "fr", "fr"),
-    ("3", "islamic center in Vienna Austria", "Vienna", "Austria", "at", "de"),
+    ("3", "mosquée in Nice France", "Nice", "France", "fr", "fr"),
+    ("3", "Moschee in Vienna Austria", "Vienna", "Austria", "at", "de"),
     ("3", "mosque in Dublin Ireland", "Dublin", "Ireland", "ie", "en"),
     ("3", "mosque in Edinburgh UK", "Edinburgh", "UK", "gb", "en"),
-    ("3", "mosque in Stockholm Oslo Copenhagen", "Stockholm", "Sweden", "se", "en"),
-    ("3", "islamic center in Frankfurt Munich Berlin Germany", "Frankfurt", "Germany", "de", "de"),
+    ("3", "mosque in Stockholm Sweden", "Stockholm", "Sweden", "se", "en"),
+    ("3", "mosque in Oslo Norway", "Oslo", "Norway", "no", "en"),
+    ("3", "mosque in Copenhagen Denmark", "Copenhagen", "Denmark", "dk", "en"),
+    ("3", "Moschee in Frankfurt Germany", "Frankfurt", "Germany", "de", "de"),
+    ("3", "Moschee in Munich Germany", "Munich", "Germany", "de", "de"),
 
     # --- Slot 4 (20:00 BST): Latin America, Caribbean & Cosmopolitan Americas Gateways (Non-US) ---
     ("4", "mesquita in Sao Paulo Brazil", "Sao Paulo", "Brazil", "br", "en"),
+    ("4", "centro islamico in Sao Paulo Brazil", "Sao Paulo", "Brazil", "br", "en"),
     ("4", "mesquita in Rio de Janeiro Brazil", "Rio de Janeiro", "Brazil", "br", "en"),
-    ("4", "mesquita in Foz do Iguacu Curitiba Brazil", "Foz do Iguacu", "Brazil", "br", "en"),
+    ("4", "mesquita in Foz do Iguacu Brazil", "Foz do Iguacu", "Brazil", "br", "en"),
+    ("4", "mesquita in Curitiba Brazil", "Curitiba", "Brazil", "br", "en"),
+    ("4", "mesquita in Brasilia Brazil", "Brasilia", "Brazil", "br", "en"),
     ("4", "mezquita in Mexico City Mexico", "Mexico City", "Mexico", "mx", "en"),
-    ("4", "mezquita in Cancun Guadalajara Mexico", "Cancun", "Mexico", "mx", "en"),
+    ("4", "centro islamico in Mexico City Mexico", "Mexico City", "Mexico", "mx", "en"),
+    ("4", "mezquita in Cancun Mexico", "Cancun", "Mexico", "mx", "en"),
+    ("4", "mezquita in Guadalajara Mexico", "Guadalajara", "Mexico", "mx", "en"),
+    ("4", "mezquita in Monterrey Mexico", "Monterrey", "Mexico", "mx", "en"),
     ("4", "mezquita in Panama City Panama", "Panama City", "Panama", "pa", "en"),
-    ("4", "islamic center in Panama", "Panama City", "Panama", "pa", "en"),
-    ("4", "mezquita in Bogota Medellin Colombia", "Bogota", "Colombia", "co", "en"),
+    ("4", "islamic center in Panama City", "Panama City", "Panama", "pa", "en"),
+    ("4", "mezquita in Colon Panama", "Colon", "Panama", "pa", "pa" if False else "en"),
+    ("4", "mezquita in Bogota Colombia", "Bogota", "Colombia", "co", "en"),
+    ("4", "mezquita in Medellin Colombia", "Medellin", "Colombia", "co", "en"),
+    ("4", "mezquita in Barranquilla Colombia", "Barranquilla", "Colombia", "co", "en"),
     ("4", "centro islamico in Buenos Aires Argentina", "Buenos Aires", "Argentina", "ar", "en"),
+    ("4", "mezquita in Buenos Aires Argentina", "Buenos Aires", "Argentina", "ar", "en"),
+    ("4", "mezquita in Cordoba Argentina", "Cordoba", "Argentina", "ar", "en"),
     ("4", "mezquita in Santiago Chile", "Santiago", "Chile", "cl", "en"),
     ("4", "mezquita in Lima Peru", "Lima", "Peru", "pe", "en"),
+    ("4", "mezquita in Quito Ecuador", "Quito", "Ecuador", "ec", "en"),
     ("4", "mosque in Port of Spain Trinidad and Tobago", "Port of Spain", "Trinidad and Tobago", "tt", "en"),
+    ("4", "masjid in San Fernando Trinidad", "San Fernando", "Trinidad and Tobago", "tt", "en"),
     ("4", "mosque in Georgetown Guyana", "Georgetown", "Guyana", "gy", "en"),
-    ("4", "mosque in Bridgetown Barbados Kingston Jamaica", "Bridgetown", "Barbados", "bb", "en"),
+    ("4", "mosque in Paramaribo Suriname", "Paramaribo", "Suriname", "sr", "en"),
+    ("4", "mosque in Bridgetown Barbados", "Bridgetown", "Barbados", "bb", "en"),
+    ("4", "mosque in Kingston Jamaica", "Kingston", "Jamaica", "jm", "en"),
     ("4", "islamic centre in Downtown Toronto Canada", "Toronto", "Canada", "ca", "en"),
-    ("4", "mosque in Vancouver BC Canada", "Vancouver", "Canada", "ca", "en"),
+    ("4", "mosque in Vancouver Canada", "Vancouver", "Canada", "ca", "en"),
     ("4", "islamic centre in Montreal Canada", "Montreal", "Canada", "ca", "en"),
     ("4", "islamic centre in Mississauga Canada", "Mississauga", "Canada", "ca", "en"),
-    ("4", "mosque in Ottawa Calgary Canada", "Ottawa", "Canada", "ca", "en"),
+    ("4", "mosque in Ottawa Canada", "Ottawa", "Canada", "ca", "en"),
+    ("4", "mosque in Calgary Canada", "Calgary", "Canada", "ca", "en"),
 ]
 
 
@@ -397,6 +476,8 @@ def is_blocked_domain(dom: str) -> bool:
         "church", "embassy", "presscouncil", "lonelyplanet", "tripadvisor", "visitoslo",
         "viator", "getyourguide", "expedia", "booking.", "agoda", "klook", "exemple.",
         "example.", "transport-", "wedding", "hotel", "tourism", "visitqatar", "visitdubai",
+        "islamic-relief", "islamicrelief", "muslimaid", "pennyappeal", "humanappeal",
+        "muslimhands", "islamicreporting",
     )):
         return True
     return False
@@ -467,10 +548,29 @@ def _discover_contact_links(html: str, root: str, expected_domain: str) -> List[
     return links[:2]
 
 
-def crawl_mosque_website_emails(base_url: str, expected_domain: str) -> List[str]:
+def _html_looks_like_real_mosque(html: str) -> bool:
+    """Verifies that an organic web page actually belongs to a mosque or Islamic worship center (not an NGO, tour site, or blog)."""
+    if not html:
+        return False
+    low = html[:45000].lower()
+    if any(bad in low for bad in ("free cancellation", "book this tour", "tour operator", "hotel deals", "islamic relief", "reporting initiative")):
+        return False
+    worship_markers = (
+        "prayer time", "prayer schedule", "salah", "salat", "solat", "waktu solat",
+        "jumuah", "jumu'ah", "jummah", "khutbah", "khutba", "fajr", "dhuhr", "zuhr",
+        "maghrib", "isha", "iqamah", "iqama", "tarawih", "taraweeh", "masjid",
+        "mosque", "moschee", "mosquée", "moskee", "mezquita", "mesquita", "moschea",
+        "camii", "musalla", "mussalla", "imam", "namaz", "gebet", "prière", "oración",
+    )
+    hits = sum(1 for m in worship_markers if m in low)
+    return hits >= 2
+
+
+def crawl_mosque_website_emails(base_url: str, expected_domain: str, require_mosque_html: bool = False) -> List[str]:
     """
     Fast-fail mosque crawler: fetches homepage (timeout=3.5s), immediately bails if
-    unreachable, discovers real internal contact/impressum links from homepage HTML,
+    unreachable, optionally verifies worship/mosque HTML markers for organic search links,
+    discovers real internal contact/impressum links from homepage HTML,
     and checks at most 2 contact pages.
     """
     if not base_url:
@@ -488,6 +588,8 @@ def crawl_mosque_website_emails(base_url: str, expected_domain: str) -> List[str
         r = requests.get(base_url, timeout=3.5, headers=headers, allow_redirects=True)
         if r.status_code == 200 and r.text:
             home_html = r.text
+            if require_mosque_html and not _html_looks_like_real_mosque(home_html):
+                return []
             found_raw.update(_extract_emails_from_html(home_html))
     except Exception:
         # Fast-fail if primary URL does not respond
@@ -780,16 +882,17 @@ def _hunter_domain_lookup(domain: str) -> List[str]:
 
 
 def gather_free_wikidata_candidates(seen_domains: Set[str]) -> List[Dict[str, Any]]:
-    """Zero-API-cost global mosque discovery via Wikidata SPARQL (STRICTLY mosques wd:Q32815, excluding USA & Hong Kong)."""
+    """Zero-API-cost global mosque & Islamic center discovery via Wikidata SPARQL (excluding USA & Hong Kong)."""
     sparql = """
     SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
-      ?item wdt:P31/wdt:P279* wd:Q32815 .
+      VALUES ?type { wd:Q32815 wd:Q1327579 }
+      ?item wdt:P31 ?type .
       ?item wdt:P17 ?country .
       FILTER(?country != wd:Q30 && ?country != wd:Q8646)
       { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
-      SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es". }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
     }
-    LIMIT 1800
+    LIMIT 3000
     """
     candidates: List[Dict[str, Any]] = []
     local_doms: Set[str] = set()
@@ -978,11 +1081,13 @@ def enrich_single_candidate(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
             candidate_emails.append(sem_low)
 
     if not candidate_emails:
-        candidate_emails = crawl_mosque_website_emails(resolved_url, dom)
+        candidate_emails = crawl_mosque_website_emails(
+            resolved_url, dom, require_mosque_html=bool(cand.get("from_organic"))
+        )
     if not candidate_emails:
         candidate_emails = _hunter_domain_lookup(dom)
     if not candidate_emails:
-        return None
+        return {"_dead_domain": dom}
 
     for raw_em in candidate_emails:
         if any(w in raw_em.lower() for w in ("church", "bible", "temple", "synagogue", "baptist", "parish", "catholic", "anglican", "lutheran", "methodist")):
@@ -1046,6 +1151,8 @@ def harvest_non_us_mosques(
 
     h_state = load_harvester_state()
     completed_set: Set[str] = set(h_state.get("completed_queries", []))
+    dead_domains: Set[str] = set(h_state.get("dead_domains", []))
+    seen_domains.update(dead_domains)
     current_page = int(h_state.get("current_page", 1))
 
     # Count already-queued leads per slot so under-served slots (e.g. Slot 1 & Slot 4) get priority
@@ -1120,10 +1227,10 @@ def harvest_non_us_mosques(
                 places = serper_search_places(query, gl=gl, page=current_page, api_key=api_key)
                 # Sort Google Maps places by visitor review count descending so busy tourist/expat mosques come first
                 places.sort(key=lambda p: (int(p.get("ratingCount") or 0), float(p.get("rating") or 0.0)), reverse=True)
-                places_with_web = sum(1 for p in places if (p.get("website") or "").strip())
+                places_with_web = sum(1 for p in places if (p.get("website") or "").strip() and not is_blocked_domain(norm_domain(p.get("website") or "")))
                 organic: List[Dict[str, Any]] = []
-                # Only spend a second credit on /search when Maps has < 3 websites (e.g. Nepal, Maldives, Sri Lanka)
-                if places_with_web < 3:
+                # Run /search when Maps yields < 6 usable websites (common across Asia, Gulf, LatAm, and Mediterranean)
+                if places_with_web < 6:
                     if lang == "de":
                         web_q = f"{query} Kontakt Impressum email"
                     else:
@@ -1178,17 +1285,8 @@ def harvest_non_us_mosques(
                     continue
                 if is_excluded_geo(f"{title} {snippet} {city} {country}", pre_dom):
                     continue
-                if not is_likely_mosque(title, ""):
+                if not is_likely_mosque(title + " " + pre_dom, ""):
                     continue
-                # STRICT DOMAIN GATE: Require the ROOT DOMAIN ITSELF (not URL path!) to bear a mosque/Islamic org name
-                # Prevents Viator tours, Expedia pages, hotels, taxi transfers, and photo blogs from ever passing.
-                if not any(h in pre_dom for h in (
-                    "mosque", "masjid", "musjid", "islam", "muslim", "moschee", "mosquee",
-                    "moskee", "mezquita", "mesquita", "moschea", "camii", "cami", "markaz",
-                    "darul", "jamia", "jame", "almanar", "fanar", "wakf", "waqf", "hijrah",
-                )):
-                    continue
-                snip_ems = re.findall(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", snippet)
                 seen_query_domains.add(pre_dom)
                 raw_candidates.append({
                     "brand_name": title,
@@ -1198,7 +1296,8 @@ def harvest_non_us_mosques(
                     "country": country,
                     "slot_id": slot_id,
                     "language": lang,
-                    "snippet_emails": snip_ems,
+                    "snippet_emails": [],  # Verify homepage HTML markers during crawl for organic results
+                    "from_organic": True,
                 })
 
             if not raw_candidates:
@@ -1209,7 +1308,15 @@ def harvest_non_us_mosques(
                 results = list(ex.map(enrich_single_candidate, raw_candidates))
 
             for res in results:
-                if not res or len(newly_verified) >= target_new:
+                if not res:
+                    continue
+                if "_dead_domain" in res:
+                    dd = res["_dead_domain"]
+                    if dd and dd not in PUBLIC_DOMAINS:
+                        dead_domains.add(dd)
+                        seen_domains.add(dd)
+                    continue
+                if len(newly_verified) >= target_new:
                     continue
                 em = res["best_contact_email"].strip().lower()
                 dom = norm_domain(res["website_domain"])
@@ -1285,7 +1392,15 @@ def harvest_non_us_mosques(
             with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
                 results = list(ex.map(enrich_single_candidate, batch))
             for res in results:
-                if not res or len(newly_verified) >= target_new:
+                if not res:
+                    continue
+                if "_dead_domain" in res:
+                    dd = res["_dead_domain"]
+                    if dd and dd not in PUBLIC_DOMAINS:
+                        dead_domains.add(dd)
+                        seen_domains.add(dd)
+                    continue
+                if len(newly_verified) >= target_new:
                     continue
                 em = res["best_contact_email"].strip().lower()
                 dom = norm_domain(res["website_domain"])
@@ -1331,6 +1446,7 @@ def harvest_non_us_mosques(
 
     if not dry_run:
         h_state["completed_queries"] = sorted(list(completed_set))
+        h_state["dead_domains"] = sorted(list(dead_domains))[-6000:]
         h_state["current_page"] = current_page
         save_harvester_state(h_state)
 
