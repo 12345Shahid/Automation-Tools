@@ -176,7 +176,8 @@ def run_dispatcher(
     max_emails: int = 10,
     delay_seconds: int = 180,
     dry_run: bool = True,
-    slot_filter: Optional[Any] = None
+    slot_filter: Optional[Any] = None,
+    allow_overflow: bool = False,
 ):
     target_file = Path(file_path) if file_path else get_agent2_prospect_file()
     if not target_file or not target_file.exists():
@@ -210,6 +211,7 @@ def run_dispatcher(
     seen_in_batch = set()
     seen_domains_in_batch = set()
     valid_leads = []
+    overflow_leads = []
 
     target_slots = [s.strip() for s in str(slot_filter).split(",")] if slot_filter else []
 
@@ -219,15 +221,18 @@ def run_dispatcher(
         em_dom = _norm_domain(email.split("@", 1)[1]) if "@" in email else ""
         if not email or "@" not in email or email == "need manual check":
             continue
-        # Hard safety gate: never dispatch to US, Hong Kong (handled locally), or placeholder/tour domains
+        # Hard safety gate: never dispatch to US, Hong Kong (handled locally), or placeholder/tour/AV vendor domains
         country_low = (l.get("country") or "").strip().lower()
         city_low = (l.get("city") or "").strip().lower()
         addr_low = (l.get("address") or "").strip().lower()
+        title_low = (l.get("brand_name") or "").strip().lower()
         if country_low in ("hong kong", "hongkong", "hk", "usa", "united states", "us") or "hong kong" in city_low or "hong kong" in addr_low:
             continue
         if dom.endswith((".hk", ".us", ".gov")) or em_dom.endswith((".hk", ".us", ".gov")):
             continue
-        if em_dom in ("exemple.com", "example.com", "example.org", "viator.com", "getyourguide.com", "pbase.com"):
+        if em_dom in ("exemple.com", "example.com", "example.org", "viator.com", "getyourguide.com", "pbase.com", "advantour.com", "erbimelektronik.com", "exploregranada.org"):
+            continue
+        if any(bad in title_low for bad in ("sound system", ": history", "guided tour", "private transfer")):
             continue
         if email in sent_emails or email in seen_in_batch:
             continue
@@ -236,9 +241,11 @@ def run_dispatcher(
         if em_dom and em_dom not in PUBLIC_EMAIL_DOMAINS and (em_dom in sent_domains or em_dom in seen_domains_in_batch):
             continue
 
+        slot_matched = True
         if target_slots:
             slot_name = l.get("schedule", {}).get("region_slot", "").lower()
-            if not any(f"slot {ts}" in slot_name for ts in target_slots):
+            slot_matched = any(f"slot {ts}" in slot_name for ts in target_slots)
+            if not slot_matched and not allow_overflow:
                 continue
 
         seen_in_batch.add(email)
@@ -246,7 +253,15 @@ def run_dispatcher(
             seen_domains_in_batch.add(dom)
         if em_dom and em_dom not in PUBLIC_EMAIL_DOMAINS:
             seen_domains_in_batch.add(em_dom)
-        valid_leads.append(l)
+        if slot_matched:
+            valid_leads.append(l)
+        else:
+            overflow_leads.append(l)
+
+    if allow_overflow and len(valid_leads) < max_emails and overflow_leads:
+        needed_extra = max_emails - len(valid_leads)
+        print(f"🔄 [Overflow Fill] Slot {slot_filter} had {len(valid_leads)} leads; filling +{min(needed_extra, len(overflow_leads))} ready diversity leads to hit full batch target ({max_emails}).")
+        valid_leads.extend(overflow_leads[:needed_extra])
 
     filter_info = f" in Slot {slot_filter}" if slot_filter else ""
     print(f"Total leads in file: {len(leads)} | Already contacted by Agent 2: {len(sent_emails)} | Qualified to send: {len(valid_leads)}\n")

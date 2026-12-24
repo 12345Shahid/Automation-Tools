@@ -47,6 +47,7 @@ from src.email_sender import EmailSender
 DATA_DIR = PROJECT_ROOT / "data"
 LOG_FILE = DATA_DIR / "vps_scheduler_agent2.log"
 TARGET_FILE = DATA_DIR / "ugc_prospects_agent2.json"
+DAILY_STATE_FILE = DATA_DIR / "mishkah_scheduler_daily_state.json"
 
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -60,20 +61,55 @@ logging.basicConfig(
 )
 logger = logging.getLogger("mishkah_scheduler")
 
-AUTO_HARVEST_HOUR = 11
-AUTO_HARVEST_MINUTE = 0
-AUTO_HARVEST_MIN_QUEUE = 75
-AUTO_HARVEST_TARGET_NEW = 85
+# High-Volume Safe Daily Throughput Target:
+# 8 Gmail accounts x 28/day safe limit = 224 emails/day (well above 160/day floor while staying below Google's 30+ cold-spam trigger).
+AUTO_HARVEST_HOUR = 10
+AUTO_HARVEST_MINUTE = 30
+AUTO_HARVEST_MIN_QUEUE = 230
+AUTO_HARVEST_TARGET_NEW = 240
+AUTO_HARVEST_MAX_QUERIES = 200
 
-TRACKER_SYNC_HOUR = 17
-TRACKER_SYNC_MINUTE = 30
+DISPATCH_DELAY_SECONDS = 38  # 8 accounts round-robin => ~5 min gap per individual Gmail inbox
+
+TRACKER_SYNC_HOUR = 18
+TRACKER_SYNC_MINUTE = 0
 
 SCHEDULE_MAP = [
-    {"slot": "1", "name": "Slot 1: Asia-Pacific Tourism & Multi-Lingual Hubs (MY, SG, JP, KR, TH, TW, ID, AU, NZ)", "trigger_hour": 12, "trigger_minute": 30, "max_per_slot": 35},
-    {"slot": "2", "name": "Slot 2: Gulf Expat Hubs, South Asia Tourism & Indian Ocean (UAE, QA, BH, OM, KW, NP, MV, LK, MU, KE)", "trigger_hour": 14, "trigger_minute": 30, "max_per_slot": 35},
-    {"slot": "3", "name": "Slot 3: Eurasian/Med Tourism Crossroads & Cosmopolitan Capitals (TR, Balkans, ES, IT, PT, GR, ZA, EU/UK Hubs)", "trigger_hour": 16, "trigger_minute": 0, "max_per_slot": 35},
-    {"slot": "4", "name": "Slot 4: Latin America, Caribbean & Cosmopolitan Americas Gateways (BR, MX, PA, CO, AR, TT, CA Hubs)", "trigger_hour": 20, "trigger_minute": 0, "max_per_slot": 35},
+    {"slot": "1", "name": "Slot 1: Asia-Pacific Tourism & Multi-Lingual Hubs (MY, SG, JP, KR, TH, TW, ID, AU, NZ)", "trigger_hour": 12, "trigger_minute": 0, "max_per_slot": 56, "allow_overflow": True},
+    {"slot": "2", "name": "Slot 2: Gulf Expat Hubs, South Asia Tourism & Indian Ocean (UAE, QA, BH, OM, KW, NP, MV, LK, MU, KE)", "trigger_hour": 14, "trigger_minute": 15, "max_per_slot": 56, "allow_overflow": True},
+    {"slot": "3", "name": "Slot 3: Eurasian/Med Tourism Crossroads & Cosmopolitan Capitals (TR, Balkans, ES, IT, PT, GR, ZA, EU/UK Hubs)", "trigger_hour": 16, "trigger_minute": 30, "max_per_slot": 56, "allow_overflow": True},
+    {"slot": "4", "name": "Slot 4: Latin America, Caribbean & Cosmopolitan Americas Gateways (BR, MX, PA, CO, AR, TT, CA Hubs)", "trigger_hour": 20, "trigger_minute": 0, "max_per_slot": 88, "allow_overflow": True},
+    {"slot": "5", "name": "Slot 5: Daily Safe-Quota Completion Sweep (Fills all 8 accounts up to 224/day)", "trigger_hour": 21, "trigger_minute": 45, "max_per_slot": 120, "allow_overflow": True, "is_sweep": True},
 ]
+
+
+def _load_daily_state(day_str: str) -> Dict[str, Any]:
+    if DAILY_STATE_FILE.exists():
+        try:
+            st = json.loads(DAILY_STATE_FILE.read_text(encoding="utf-8"))
+            if st.get("day") == day_str:
+                return st
+        except Exception:
+            pass
+    return {"day": day_str, "dispatched": [], "last_topup_ts": 0.0}
+
+
+def _save_daily_state(day_str: str, dispatched_set: Set[str], last_topup_ts: float) -> None:
+    try:
+        DAILY_STATE_FILE.write_text(
+            json.dumps({"day": day_str, "dispatched": sorted(list(dispatched_set)), "last_topup_ts": last_topup_ts}, indent=2),
+            encoding="utf-8",
+        )
+    except Exception as e:
+        logger.warning(f"Could not save daily scheduler state: {e}")
+
+
+def _get_remaining_daily_quota() -> int:
+    try:
+        sender_engine = EmailSender(senders_file=SENDERS_FILE, history_file=HISTORY_FILE)
+        return sum(int(s.get("remaining_today", 0)) for s in sender_engine.get_sender_stats() if s.get("active"))
+    except Exception:
+        return 0
 
 
 def get_pending_counts() -> Dict[str, int]:
@@ -152,11 +188,13 @@ def run_agent2_daemon():
     logger.info(f"📁 Target Prospects: {TARGET_FILE}")
     logger.info(f"📊 Tracking Sheet:   {DATA_DIR / 'ugc_tracking_sheet_agent2.csv'}")
     logger.info(f"🔁 Follow-Up CRM:    {DATA_DIR / 'mishkah_followup_state.json'}")
-    logger.info("⏰ Timezone: BST (UTC+6) | Auto-Harvest: 11:00 | Fresh: 12:30, 14:30, 16:00, 20:00 | Read-Only Tracker Sync: 17:30")
+    logger.info("⏰ Timezone: BST (UTC+6) | Target: 224/day (28 x 8 accounts) | Harvest: 10:30 + Dynamic Top-Up | Slots: 12:00, 14:15, 16:30, 20:00, 21:45 Sweep | Tracker: 18:00")
     logger.info("=" * 80)
 
-    dispatched_today: Set[str] = set()
     current_day = datetime.datetime.now().strftime("%Y-%m-%d")
+    d_state = _load_daily_state(current_day)
+    dispatched_today: Set[str] = set(d_state.get("dispatched", []))
+    last_topup_ts: float = float(d_state.get("last_topup_ts", 0.0))
 
     while True:
         now = datetime.datetime.now()
@@ -165,71 +203,120 @@ def run_agent2_daemon():
         if day_str != current_day:
             current_day = day_str
             dispatched_today.clear()
+            last_topup_ts = 0.0
+            _save_daily_state(current_day, dispatched_today, last_topup_ts)
             logger.info(f"📅 New calendar day ({current_day}). Mishkah AI daily memory reset.")
 
         pending = get_pending_counts()
         total_pending = sum(pending.values())
+        rem_quota = _get_remaining_daily_quota()
 
-        # 1. Daily Auto-Harvest Check (11:00 BST)
+        # 1. Daily Morning Mega-Harvest Check (10:30 BST — stocks 240+ fresh mosques for full 224/day schedule)
         harvest_key = f"{day_str}_auto_harvest"
         is_harvest_time = (now.hour > AUTO_HARVEST_HOUR) or (now.hour == AUTO_HARVEST_HOUR and now.minute >= AUTO_HARVEST_MINUTE)
         if is_harvest_time and harvest_key not in dispatched_today:
             dispatched_today.add(harvest_key)
+            _save_daily_state(current_day, dispatched_today, last_topup_ts)
             if total_pending < AUTO_HARVEST_MIN_QUEUE:
-                logger.info(f"🌾 [Auto-Harvest] Pending queue ({total_pending}) < {AUTO_HARVEST_MIN_QUEUE}. Harvesting fresh non-US mosques...")
+                logger.info(f"🌾 [Morning Mega-Harvest] Pending queue ({total_pending}) < {AUTO_HARVEST_MIN_QUEUE}. Harvesting up to {AUTO_HARVEST_TARGET_NEW} fresh mosques...")
                 try:
                     h_res = harvest_non_us_mosques(
                         target_new=AUTO_HARVEST_TARGET_NEW,
-                        max_queries=85,
+                        max_queries=AUTO_HARVEST_MAX_QUERIES,
                         preserve_existing=True,
                         dry_run=False,
                     )
-                    logger.info(f"✅ [Auto-Harvest] Complete: {h_res}")
+                    last_topup_ts = time.time()
+                    _save_daily_state(current_day, dispatched_today, last_topup_ts)
+                    logger.info(f"✅ [Morning Mega-Harvest] Complete: {h_res}")
                     pending = get_pending_counts()
                     total_pending = sum(pending.values())
                 except Exception as e:
-                    logger.error(f"❌ [Auto-Harvest] Error: {e}")
+                    logger.error(f"❌ [Morning Mega-Harvest] Error: {e}")
             else:
-                logger.info(f"🌾 [Auto-Harvest] Queue already healthy ({total_pending} fresh mosques pending). Skipping harvest today.")
+                logger.info(f"🌾 [Morning Mega-Harvest] Queue already healthy ({total_pending} fresh mosques pending). Skipping harvest.")
 
-        # 2. Fresh International Outreach Slots
+        # 2. Fresh International High-Volume Outreach Slots (224/day across 8 accounts)
         for task in SCHEDULE_MAP:
             slot_id = task["slot"]
             slot_name = task["name"]
             th = task["trigger_hour"]
             tm = task["trigger_minute"]
             max_slot = task["max_per_slot"]
+            allow_overflow = bool(task.get("allow_overflow", True))
+            is_sweep = bool(task.get("is_sweep", False))
             task_key = f"{day_str}_mishkah_slot_{slot_id}"
 
             is_time_to_fire = (now.hour > th) or (now.hour == th and now.minute >= tm)
-            rem_leads = pending.get(slot_id, 0)
+            if not is_time_to_fire or task_key in dispatched_today:
+                continue
 
-            if is_time_to_fire and task_key not in dispatched_today and rem_leads > 0:
-                batch_cap = min(rem_leads, max_slot)
-                logger.info(f"🎯 [Mishkah AI] TRIGGER REACHED: Launching {slot_name} ({rem_leads} pending, cap {batch_cap})...")
+            rem_quota = _get_remaining_daily_quota()
+            if rem_quota <= 0:
+                dispatched_today.add(task_key)
+                _save_daily_state(current_day, dispatched_today, last_topup_ts)
+                logger.info(f"🏁 [Daily Quota Reached] All 8 sender accounts reached their safe daily limit (224/224). Marking {slot_name} done.")
+                continue
+
+            desired_batch = min(rem_quota, max_slot)
+
+            # Dynamic Pre-Slot Top-Up Harvest if pending queue is smaller than desired batch
+            if total_pending < desired_batch and (time.time() - last_topup_ts) > 2400:
+                needed_topup = max(120, rem_quota - total_pending + 35)
+                logger.info(
+                    f"🌾 [Pre-Slot Top-Up] Pending queue ({total_pending}) < desired batch ({desired_batch}, remaining daily quota {rem_quota}). "
+                    f"Harvesting +{needed_topup} fresh diversity mosques..."
+                )
+                try:
+                    h_res = harvest_non_us_mosques(
+                        target_new=needed_topup,
+                        max_queries=180,
+                        preserve_existing=True,
+                        dry_run=False,
+                    )
+                    last_topup_ts = time.time()
+                    _save_daily_state(current_day, dispatched_today, last_topup_ts)
+                    logger.info(f"✅ [Pre-Slot Top-Up] Complete: {h_res}")
+                    pending = get_pending_counts()
+                    total_pending = sum(pending.values())
+                except Exception as e:
+                    logger.error(f"❌ [Pre-Slot Top-Up] Error: {e}")
+
+            avail_leads = total_pending if (allow_overflow or is_sweep) else pending.get(slot_id, 0)
+            if avail_leads > 0:
+                batch_cap = min(avail_leads, desired_batch)
+                logger.info(
+                    f"🎯 [Mishkah AI] TRIGGER REACHED: Launching {slot_name} "
+                    f"(slot_pending={pending.get(slot_id, 0)}, total_pending={total_pending}, rem_daily_quota={rem_quota}, cap={batch_cap})..."
+                )
                 try:
                     run_dispatcher(
                         file_path=str(TARGET_FILE),
                         max_emails=batch_cap,
-                        delay_seconds=75,
+                        delay_seconds=DISPATCH_DELAY_SECONDS,
                         dry_run=False,
-                        slot_filter=slot_id,
+                        slot_filter=None if is_sweep else slot_id,
+                        allow_overflow=allow_overflow,
                     )
                     dispatched_today.add(task_key)
+                    _save_daily_state(current_day, dispatched_today, last_topup_ts)
+                    pending = get_pending_counts()
+                    total_pending = sum(pending.values())
                     logger.info(f"✅ [Mishkah AI] Completed {slot_name} live dispatch.")
                 except Exception as e:
                     logger.error(f"❌ [Mishkah AI] Error dispatching {slot_name}: {e}")
 
-        # 3. Daily Read-Only IMAP Reply/Bounce/Follow-Up Tracker Sync (17:30 BST — NEVER sends or drafts)
+        # 3. Daily Read-Only IMAP Reply/Bounce/Follow-Up Tracker Sync (18:00 BST — NEVER sends or drafts)
         sync_key = f"{day_str}_mishkah_tracker_sync"
         is_sync_time = (now.hour > TRACKER_SYNC_HOUR) or (now.hour == TRACKER_SYNC_HOUR and now.minute >= TRACKER_SYNC_MINUTE)
         if is_sync_time and sync_key not in dispatched_today:
-            logger.info("🔎 [Mishkah AI] READ-ONLY TRACKER SYNC (17:30 BST): Updating replies, bounces & manual follow-up due list...")
+            logger.info("🔎 [Mishkah AI] READ-ONLY TRACKER SYNC (18:00 BST): Updating replies, bounces & manual follow-up due list...")
             try:
                 st = sync_from_logs()
                 sync_res = sync_replies_and_bounces(state=st)
                 due_list, _ = get_due_followups(state=st)
                 dispatched_today.add(sync_key)
+                _save_daily_state(current_day, dispatched_today, last_topup_ts)
                 logger.info(
                     f"✅ [Mishkah AI] Read-only tracker sync complete (NO follow-ups sent/drafted): "
                     f"checked={sync_res.get('checked_accounts', 0)}, new_replies={sync_res.get('new_replies', 0)}, "
@@ -242,7 +329,7 @@ def run_agent2_daemon():
         if now.minute % 10 == 0 and now.second < 20:
             logger.info(
                 f"💓 [Mishkah Heartbeat {now.strftime('%H:%M:%S BST')}]: Standing by. "
-                f"Pending fresh: {total_pending} {pending}"
+                f"Pending fresh: {total_pending} {pending} | Remaining daily quota: {_get_remaining_daily_quota()}"
             )
 
         time.sleep(20)

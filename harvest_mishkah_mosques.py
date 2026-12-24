@@ -91,7 +91,8 @@ BLOCKED_SITE_DOMAINS = {
     "visitdubai.com", "islamic-relief.org", "islamic-relief.org.uk", "muslimaid.org",
     "pennyappeal.org", "10mag.com", "ilmify.app", "rentechdigital.com",
     "halalbiz.ca", "ontariobusinesslist.com", "nationaltrust.com.au", "themuslimvibe.com",
-    "prayersconnect.com", "istanbulmosques.com",
+    "prayersconnect.com", "istanbulmosques.com", "advantour.com", "erbimelektronik.com",
+    "exploregranada.org",
 }
 
 JUNK_EMAIL_SUBSTRINGS = (
@@ -124,6 +125,7 @@ BAD_TITLE_WORDS = (
     "private transfer", "transfer ", "femme priant", "stock photo", "circumcision",
     "wedding photographer", "vacation", "shopping", "islamic relief", "reporting initiative",
     "human appeal", "penny appeal", "muslim aid", "muslim hands", "orphan",
+    "sound system", ": history", "history of ", "why it took", "how to visit",
 )
 
 MOSQUE_TITLE_HINTS = (
@@ -259,6 +261,48 @@ CITY_QUERIES: List[Tuple[str, str, str, str, str, str]] = [
     ("1", "mosque in Auckland New Zealand", "Auckland", "New Zealand", "nz", "en"),
     ("1", "mosque in Christchurch New Zealand", "Christchurch", "New Zealand", "nz", "en"),
     ("1", "mosque in Wellington New Zealand", "Wellington", "New Zealand", "nz", "en"),
+    ("1", "masjid in Bangsar Kuala Lumpur Malaysia", "Kuala Lumpur", "Malaysia", "my", "en"),
+    ("1", "masjid in Ampang Kuala Lumpur Malaysia", "Kuala Lumpur", "Malaysia", "my", "en"),
+    ("1", "masjid in Cheras Kuala Lumpur Malaysia", "Kuala Lumpur", "Malaysia", "my", "en"),
+    ("1", "masjid in Damansara Malaysia", "Petaling Jaya", "Malaysia", "my", "en"),
+    ("1", "masjid in Puchong Selangor Malaysia", "Puchong", "Malaysia", "my", "en"),
+    ("1", "masjid in Kajang Bangi Malaysia", "Bangi", "Malaysia", "my", "en"),
+    ("1", "masjid in Klang Selangor Malaysia", "Klang", "Malaysia", "my", "en"),
+    ("1", "masjid in Gombak Malaysia", "Gombak", "Malaysia", "my", "en"),
+    ("1", "masjid in Sepang Malaysia", "Sepang", "Malaysia", "my", "en"),
+    ("1", "masjid in Bayan Lepas Penang Malaysia", "Penang", "Malaysia", "my", "en"),
+    ("1", "masjid in Iskandar Puteri Johor Malaysia", "Iskandar Puteri", "Malaysia", "my", "en"),
+    ("1", "masjid in Seremban Malaysia", "Seremban", "Malaysia", "my", "en"),
+    ("1", "masjid in Kuantan Malaysia", "Kuantan", "Malaysia", "my", "en"),
+    ("1", "masjid in Alor Setar Malaysia", "Alor Setar", "Malaysia", "my", "en"),
+    ("1", "masjid in Kuala Terengganu Malaysia", "Kuala Terengganu", "Malaysia", "my", "en"),
+    ("1", "masjid in Kota Bharu Malaysia", "Kota Bharu", "Malaysia", "my", "en"),
+    ("1", "mosque in Tampines Singapore", "Singapore", "Singapore", "sg", "en"),
+    ("1", "mosque in Jurong Singapore", "Singapore", "Singapore", "sg", "en"),
+    ("1", "mosque in Woodlands Singapore", "Singapore", "Singapore", "sg", "en"),
+    ("1", "mosque in Bedok Geylang Singapore", "Singapore", "Singapore", "sg", "en"),
+    ("1", "mosque in Shinjuku Shibuya Tokyo Japan", "Tokyo", "Japan", "jp", "en"),
+    ("1", "mosque in Chiba Japan", "Chiba", "Japan", "jp", "en"),
+    ("1", "mosque in Saitama Japan", "Saitama", "Japan", "jp", "en"),
+    ("1", "mosque in Sendai Japan", "Sendai", "Japan", "jp", "en"),
+    ("1", "mosque in Hiroshima Japan", "Hiroshima", "Japan", "jp", "en"),
+    ("1", "mosque in Gwangju South Korea", "Gwangju", "South Korea", "kr", "en"),
+    ("1", "mosque in Daejeon South Korea", "Daejeon", "South Korea", "kr", "en"),
+    ("1", "mosque in Jeju South Korea", "Jeju", "South Korea", "kr", "en"),
+    ("1", "mosque in Koh Samui Thailand", "Koh Samui", "Thailand", "th", "en"),
+    ("1", "mosque in Chiang Rai Thailand", "Chiang Rai", "Thailand", "th", "en"),
+    ("1", "masjid in Bandung Indonesia", "Bandung", "Indonesia", "id", "en"),
+    ("1", "masjid in Yogyakarta Indonesia", "Yogyakarta", "Indonesia", "id", "en"),
+    ("1", "masjid in Lombok Mataram Indonesia", "Lombok", "Indonesia", "id", "en"),
+    ("1", "masjid in Medan Indonesia", "Medan", "Indonesia", "id", "en"),
+    ("1", "mosque in Ho Chi Minh City Vietnam", "Ho Chi Minh City", "Vietnam", "vn", "en"),
+    ("1", "mosque in Phnom Penh Cambodia", "Phnom Penh", "Cambodia", "kh", "en"),
+    ("1", "mosque in Taguig Quezon City Philippines", "Manila", "Philippines", "ph", "en"),
+    ("1", "mosque in Davao Philippines", "Davao", "Philippines", "ph", "en"),
+    ("1", "mosque in Parramatta Lakemba Sydney Australia", "Sydney", "Australia", "au", "en"),
+    ("1", "mosque in Dandenong Coburg Melbourne Australia", "Melbourne", "Australia", "au", "en"),
+    ("1", "mosque in Canberra Australia", "Canberra", "Australia", "au", "en"),
+    ("1", "mosque in Queenstown Hamilton New Zealand", "Hamilton", "New Zealand", "nz", "en"),
 
     # --- Slot 2 (14:30 BST): Gulf Expat Super-Hubs, South Asia Tourism & Indian Ocean ---
     ("2", "mosque in Dubai UAE", "Dubai", "UAE", "ae", "en"),
@@ -305,6 +349,37 @@ CITY_QUERIES: List[Tuple[str, str, str, str, str, str]] = [
     ("2", "mosque in Zanzibar Tanzania", "Zanzibar", "Tanzania", "tz", "en"),
     ("2", "mosque in Dar es Salaam Tanzania", "Dar es Salaam", "Tanzania", "tz", "en"),
     ("2", "mosque in Kigali Rwanda", "Kigali", "Rwanda", "rw", "en"),
+    ("2", "mosque in Al Barsha Dubai", "Dubai", "UAE", "ae", "en"),
+    ("2", "mosque in Dubai Marina Business Bay", "Dubai", "UAE", "ae", "en"),
+    ("2", "mosque in Mirdif Al Nahda Dubai", "Dubai", "UAE", "ae", "en"),
+    ("2", "mosque in Khalifa City Abu Dhabi", "Abu Dhabi", "UAE", "ae", "en"),
+    ("2", "mosque in Fujairah UAE", "Fujairah", "UAE", "ae", "en"),
+    ("2", "mosque in Umm Al Quwain UAE", "Umm Al Quwain", "UAE", "ae", "en"),
+    ("2", "mosque in West Bay Doha Qatar", "Doha", "Qatar", "qa", "en"),
+    ("2", "mosque in Al Khor Qatar", "Al Khor", "Qatar", "qa", "en"),
+    ("2", "mosque in Muharraq Bahrain", "Muharraq", "Bahrain", "bh", "en"),
+    ("2", "mosque in Seeb Muscat Oman", "Muscat", "Oman", "om", "en"),
+    ("2", "mosque in Sohar Oman", "Sohar", "Oman", "om", "en"),
+    ("2", "mosque in Nizwa Oman", "Nizwa", "Oman", "om", "en"),
+    ("2", "mosque in Hawalli Kuwait", "Hawalli", "Kuwait", "kw", "en"),
+    ("2", "mosque in Farwaniya Kuwait", "Farwaniya", "Kuwait", "kw", "en"),
+    ("2", "islamic center in Dammam Saudi Arabia", "Dammam", "Saudi Arabia", "sa", "en"),
+    ("2", "islamic center in Jubail Saudi Arabia", "Jubail", "Saudi Arabia", "sa", "en"),
+    ("2", "mosque in Biratnagar Nepal", "Biratnagar", "Nepal", "np", "en"),
+    ("2", "mosque in Birgunj Nepal", "Birgunj", "Nepal", "np", "en"),
+    ("2", "mosque in Nepalgunj Nepal", "Nepalgunj", "Nepal", "np", "en"),
+    ("2", "mosque in Addu City Maldives", "Addu City", "Maldives", "mv", "en"),
+    ("2", "mosque in Dehiwala Colombo Sri Lanka", "Colombo", "Sri Lanka", "lk", "en"),
+    ("2", "mosque in Negombo Sri Lanka", "Negombo", "Sri Lanka", "lk", "en"),
+    ("2", "mosque in Curepipe Mauritius", "Curepipe", "Mauritius", "mu", "en"),
+    ("2", "mosque in Quatre Bornes Rose Hill Mauritius", "Quatre Bornes", "Mauritius", "mu", "en"),
+    ("2", "mosque in Victoria Seychelles", "Victoria", "Seychelles", "sc", "en"),
+    ("2", "mosque in Kampala Uganda", "Kampala", "Uganda", "ug", "en"),
+    ("2", "mosque in Addis Ababa Ethiopia", "Addis Ababa", "Ethiopia", "et", "en"),
+    ("2", "mosque in Amman Jordan", "Amman", "Jordan", "jo", "en"),
+    ("2", "islamic center in Amman Jordan", "Amman", "Jordan", "jo", "en"),
+    ("2", "mosque in New Cairo Maadi Egypt", "Cairo", "Egypt", "eg", "en"),
+    ("2", "mosque in Sharm El Sheikh Hurghada Egypt", "Sharm El Sheikh", "Egypt", "eg", "en"),
 
     # --- Slot 3 (16:00 BST): Eurasian/Med Tourism Crossroads & Cosmopolitan Capitals ---
     ("3", "mosque in Istanbul Turkey", "Istanbul", "Turkey", "tr", "en"),
@@ -362,6 +437,53 @@ CITY_QUERIES: List[Tuple[str, str, str, str, str, str]] = [
     ("3", "mosque in Copenhagen Denmark", "Copenhagen", "Denmark", "dk", "en"),
     ("3", "Moschee in Frankfurt Germany", "Frankfurt", "Germany", "de", "de"),
     ("3", "Moschee in Munich Germany", "Munich", "Germany", "de", "de"),
+    ("3", "camii in Kadikoy Uskudar Istanbul Turkey", "Istanbul", "Turkey", "tr", "en"),
+    ("3", "camii in Besiktas Sisli Beyoglu Istanbul", "Istanbul", "Turkey", "tr", "en"),
+    ("3", "mosque in Alanya Turkey", "Alanya", "Turkey", "tr", "en"),
+    ("3", "mosque in Bodrum Marmaris Fethiye Turkey", "Bodrum", "Turkey", "tr", "en"),
+    ("3", "mosque in Konya Turkey", "Konya", "Turkey", "tr", "en"),
+    ("3", "mezquita in Cordoba Spain", "Cordoba", "Spain", "es", "en"),
+    ("3", "mezquita in Alicante Spain", "Alicante", "Spain", "es", "en"),
+    ("3", "mezquita in Palma Mallorca Spain", "Palma", "Spain", "es", "en"),
+    ("3", "mezquita in Bilbao Spain", "Bilbao", "Spain", "es", "en"),
+    ("3", "mezquita in Zaragoza Spain", "Zaragoza", "Spain", "es", "en"),
+    ("3", "mesquita in Faro Algarve Portugal", "Faro", "Portugal", "pt", "en"),
+    ("3", "moschea in Turin Italy", "Turin", "Italy", "it", "en"),
+    ("3", "moschea in Naples Italy", "Naples", "Italy", "it", "en"),
+    ("3", "moschea in Palermo Catania Italy", "Palermo", "Italy", "it", "en"),
+    ("3", "moschea in Verona Italy", "Verona", "Italy", "it", "en"),
+    ("3", "mosque in Thessaloniki Greece", "Thessaloniki", "Greece", "gr", "en"),
+    ("3", "mosque in Larnaca Paphos Cyprus", "Larnaca", "Cyprus", "cy", "en"),
+    ("3", "mosque in Pristina Kosovo", "Pristina", "Kosovo", "xk", "en"),
+    ("3", "mosque in Skopje North Macedonia", "Skopje", "North Macedonia", "mk", "en"),
+    ("3", "mosque in Zagreb Croatia", "Zagreb", "Croatia", "hr", "en"),
+    ("3", "mosque in Ljubljana Slovenia", "Ljubljana", "Slovenia", "si", "en"),
+    ("3", "mosque in Bucharest Constanta Romania", "Bucharest", "Romania", "ro", "en"),
+    ("3", "mosque in Sofia Bulgaria", "Sofia", "Bulgaria", "bg", "en"),
+    ("3", "mosque in Warsaw Poland", "Warsaw", "Poland", "pl", "en"),
+    ("3", "mosque in Prague Czech Republic", "Prague", "Czech Republic", "cz", "en"),
+    ("3", "mosque in Budapest Hungary", "Budapest", "Hungary", "hu", "en"),
+    ("3", "mosque in Sandton Pretoria South Africa", "Sandton", "South Africa", "za", "en"),
+    ("3", "mosque in Marrakech Morocco", "Marrakech", "Morocco", "ma", "fr"),
+    ("3", "mosquée in Casablanca Rabat Morocco", "Casablanca", "Morocco", "ma", "fr"),
+    ("3", "mosque in Lagos Victoria Island Nigeria", "Lagos", "Nigeria", "ng", "en"),
+    ("3", "mosque in Accra Ghana", "Accra", "Ghana", "gh", "en"),
+    ("3", "mosque in East London Whitechapel UK", "London", "UK", "gb", "en"),
+    ("3", "mosque in West London Kensington UK", "London", "UK", "gb", "en"),
+    ("3", "mosque in Manchester UK", "Manchester", "UK", "gb", "en"),
+    ("3", "mosque in Birmingham UK", "Birmingham", "UK", "gb", "en"),
+    ("3", "mosque in Glasgow UK", "Glasgow", "UK", "gb", "en"),
+    ("3", "mosque in Cardiff UK", "Cardiff", "UK", "gb", "en"),
+    ("3", "mosque in Galway Cork Ireland", "Cork", "Ireland", "ie", "en"),
+    ("3", "mosquée in Luxembourg City", "Luxembourg", "Luxembourg", "lu", "fr"),
+    ("3", "mosquée in Lyon France", "Lyon", "France", "fr", "fr"),
+    ("3", "mosquée in Marseille France", "Marseille", "France", "fr", "fr"),
+    ("3", "mosquée in Toulouse Bordeaux France", "Toulouse", "France", "fr", "fr"),
+    ("3", "mosque in The Hague Netherlands", "The Hague", "Netherlands", "nl", "en"),
+    ("3", "mosque in Antwerp Ghent Belgium", "Antwerp", "Belgium", "be", "en"),
+    ("3", "mosque in Helsinki Finland", "Helsinki", "Finland", "fi", "en"),
+    ("3", "Moschee in Berlin Germany", "Berlin", "Germany", "de", "de"),
+    ("3", "Moschee in Hamburg Germany", "Hamburg", "Germany", "de", "de"),
 
     # --- Slot 4 (20:00 BST): Latin America, Caribbean & Cosmopolitan Americas Gateways (Non-US) ---
     ("4", "mesquita in Sao Paulo Brazil", "Sao Paulo", "Brazil", "br", "en"),
@@ -399,6 +521,33 @@ CITY_QUERIES: List[Tuple[str, str, str, str, str, str]] = [
     ("4", "islamic centre in Mississauga Canada", "Mississauga", "Canada", "ca", "en"),
     ("4", "mosque in Ottawa Canada", "Ottawa", "Canada", "ca", "en"),
     ("4", "mosque in Calgary Canada", "Calgary", "Canada", "ca", "en"),
+    ("4", "mesquita in Guarulhos Sao Paulo Brazil", "Guarulhos", "Brazil", "br", "en"),
+    ("4", "mesquita in Campinas Santos Brazil", "Campinas", "Brazil", "br", "en"),
+    ("4", "mesquita in Florianopolis Brazil", "Florianopolis", "Brazil", "br", "en"),
+    ("4", "mesquita in Porto Alegre Brazil", "Porto Alegre", "Brazil", "br", "en"),
+    ("4", "mesquita in Belo Horizonte Brazil", "Belo Horizonte", "Brazil", "br", "en"),
+    ("4", "mesquita in Salvador Recife Brazil", "Salvador", "Brazil", "br", "en"),
+    ("4", "mezquita in Tijuana Mexico", "Tijuana", "Mexico", "mx", "en"),
+    ("4", "mezquita in Puebla Queretaro Mexico", "Puebla", "Mexico", "mx", "en"),
+    ("4", "mezquita in Playa del Carmen Mexico", "Playa del Carmen", "Mexico", "mx", "en"),
+    ("4", "mezquita in San Jose Costa Rica", "San Jose", "Costa Rica", "cr", "en"),
+    ("4", "mezquita in Cartagena Cali Colombia", "Cartagena", "Colombia", "co", "en"),
+    ("4", "mezquita in Maicao Colombia", "Maicao", "Colombia", "co", "en"),
+    ("4", "mezquita in Guayaquil Ecuador", "Guayaquil", "Ecuador", "ec", "en"),
+    ("4", "mezquita in Iquique Chile", "Iquique", "Chile", "cl", "en"),
+    ("4", "mezquita in Mendoza Rosario Argentina", "Mendoza", "Argentina", "ar", "en"),
+    ("4", "centro islamico in Montevideo Uruguay", "Montevideo", "Uruguay", "uy", "en"),
+    ("4", "mezquita in Ciudad del Este Asuncion Paraguay", "Ciudad del Este", "Paraguay", "py", "en"),
+    ("4", "masjid in Chaguanas Trinidad", "Chaguanas", "Trinidad and Tobago", "tt", "en"),
+    ("4", "mosque in Nassau Bahamas", "Nassau", "Bahamas", "bs", "en"),
+    ("4", "mosque in Curacao Aruba", "Willemstad", "Curacao", "cw", "en"),
+    ("4", "mosque in Scarborough North York Toronto Canada", "Toronto", "Canada", "ca", "en"),
+    ("4", "mosque in Brampton Oakville Ontario Canada", "Brampton", "Canada", "ca", "en"),
+    ("4", "mosque in Hamilton London Ontario Canada", "Hamilton", "Canada", "ca", "en"),
+    ("4", "mosque in Surrey Burnaby Richmond BC Canada", "Surrey", "Canada", "ca", "en"),
+    ("4", "mosque in Edmonton Alberta Canada", "Edmonton", "Canada", "ca", "en"),
+    ("4", "mosque in Laval Montreal Quebec Canada", "Laval", "Canada", "ca", "en"),
+    ("4", "mosque in Halifax Nova Scotia Canada", "Halifax", "Canada", "ca", "en"),
 ]
 
 
@@ -1106,8 +1255,8 @@ def enrich_single_candidate(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
 
 
 def harvest_non_us_mosques(
-    target_new: int = 80,
-    max_queries: int = 45,
+    target_new: int = 240,
+    max_queries: int = 200,
     preserve_existing: bool = True,
     dry_run: bool = False,
 ) -> Dict[str, Any]:
@@ -1212,10 +1361,11 @@ def harvest_non_us_mosques(
             if serper_exhausted or len(newly_verified) >= target_new or queries_used >= max_queries:
                 break
 
-            # Keep slots balanced so Slot 1 & Slot 4 don't starve
+            # Keep slots balanced while scaling up to 240+ total leads (60+ per slot)
             total_s = existing_slot_counts[slot_id] + new_slot_counts[slot_id]
             min_total = min(existing_slot_counts[s] + new_slot_counts[s] for s in ("1", "2", "3", "4"))
-            if total_s >= max(25, min_total + 15) and queries_used < max_queries - 6:
+            slot_soft_cap = max(65, (target_new // 4) + 15)
+            if total_s >= max(slot_soft_cap, min_total + 25) and queries_used < max_queries - 10:
                 continue
 
             q_key = f"{query}::p{current_page}"
@@ -1509,8 +1659,8 @@ def harvest_non_us_mosques(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Mishkah AI Automated Non-US Mosque Harvester")
-    parser.add_argument("--limit", "-l", type=int, default=85, help="Target NEW verified mosques to harvest (default: 85)")
-    parser.add_argument("--max-queries", "-q", type=int, default=45, help="Max Serper /places queries per run (default: 45)")
+    parser.add_argument("--limit", "-l", type=int, default=240, help="Target NEW verified mosques to harvest (default: 240)")
+    parser.add_argument("--max-queries", "-q", type=int, default=200, help="Max Serper /places queries per run (default: 200)")
     parser.add_argument("--no-preserve", action="store_true", help="Do not preserve existing unsent queue")
     parser.add_argument("--dry-run", action="store_true", help="Test harvest without saving files or advancing cursor")
     args = parser.parse_args()
