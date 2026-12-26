@@ -28,6 +28,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.email_sender import EmailSender
 from src.email_verifier import verify_email
 from mishkah_followup_engine import record_initial_send, STATE_FILE as FOLLOWUP_STATE_FILE
+from mishkah_templates import build_localized_pitch
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] [agent2_dispatcher]: %(message)s")
@@ -228,11 +229,15 @@ def run_dispatcher(
         title_low = (l.get("brand_name") or "").strip().lower()
         if country_low in ("hong kong", "hongkong", "hk", "usa", "united states", "us") or "hong kong" in city_low or "hong kong" in addr_low:
             continue
-        if dom.endswith((".hk", ".us", ".gov")) or em_dom.endswith((".hk", ".us", ".gov")):
+        if dom.endswith((".hk", ".us", ".gov", ".mil", ".edu")) or em_dom.endswith((".hk", ".us", ".gov", ".mil", ".edu")):
+            continue
+        if any(g in dom or g in em_dom for g in (".gov.", ".gob.", ".gouv.", ".go.id", ".go.kr", ".go.jp", ".go.th", ".go.my", ".go.ke", ".go.tz", "comune.", "komdigi.")):
+            continue
+        if title_low in ("indonesia", "malaysia", "europe", "germany", "france", "turkey", "canada", "uk", "uae", "qatar", "brazil"):
             continue
         if em_dom in ("exemple.com", "example.com", "example.org", "viator.com", "getyourguide.com", "pbase.com", "advantour.com", "erbimelektronik.com", "exploregranada.org"):
             continue
-        if any(bad in title_low for bad in ("sound system", ": history", "guided tour", "private transfer")):
+        if any(bad in title_low for bad in ("sound system", ": history", "guided tour", "private transfer", "junk removal", "movers", "cleaning service", "pest control", "car rental", "plumber", "locksmith", "primary school", "high school", "secondary school", "kindergarten")):
             continue
         if email in sent_emails or email in seen_in_batch:
             continue
@@ -275,9 +280,17 @@ def run_dispatcher(
 
     for i, lead in enumerate(valid_leads[:max_emails], 1):
         raw_to_email = lead["best_contact_email"]
-        subject = lead["cold_email_subject"]
-        body = lead["cold_email_body"]
         brand = lead["brand_name"]
+        subject = (lead.get("cold_email_subject") or "").strip()
+        body = (lead.get("cold_email_body") or "").strip()
+        if not subject or not body:
+            subject, body = build_localized_pitch(
+                brand,
+                lead.get("city", ""),
+                lead.get("country", ""),
+                lead.get("language", "en"),
+                seed_key=raw_to_email,
+            )
         product = lead.get("product_name", "")
         domain = lead.get("website_domain", "")
 

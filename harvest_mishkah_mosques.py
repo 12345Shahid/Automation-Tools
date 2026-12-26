@@ -1,19 +1,17 @@
 #!/usr/bin/env python3
 """
-Mishkah AI Dedicated Automated Non-US Mosque Lead Harvester.
+Mishkah AI Dedicated 100% LLM-Free & Zero-API-Cost Capable Non-US Mosque Lead Harvester.
 
-Discovers fresh non-US mosques via Google Maps (Serper /places) across 115+ cities in:
-  - Slot 1 (12:30 BST): Australia, New Zealand, Singapore & Malaysia
-  - Slot 2 (14:30 BST): UK & Ireland
-  - Slot 3 (16:00 BST): Continental Europe (Germany, France, Netherlands, Belgium,
-                         Nordics, Austria, Switzerland, Spain, Italy) & South Africa
-  - Slot 4 (20:00 BST): Canada
+Discovers fresh non-US, non-Hong Kong mosques prioritizing high-language-diversity,
+tourist, and expat hubs across 4 global timezone slots via:
+  1. Zero-API-Cost OpenStreetMap Overpass Physical Mosques + Dual-Wikidata SPARQL +
+     Mosque Directories (works indefinitely with $0 API spend and zero Serper credits).
+  2. Optional Serper Google Maps / Web acceleration when an active SERPER_API_KEY with
+     credits is present (automatically skipped in 0ms when disabled or exhausted).
 
-Strictly excludes US mosques, resolves Google redirects, decodes Cloudflare-obfuscated
-emails, crawls localized contact/impressum pages in parallel, runs live DNS MX
-verification, enforces zero duplicate emails/domains against all historical sends &
-CRM records, generates localized English/German/French outreach copy, and stages
-verified prospects into `data/ugc_prospects_agent2.json` & `.csv`.
+Generates localized multi-variant English/German/French outreach copy via the 100%
+deterministic `mishkah_templates` engine (zero LLM calls anywhere in the pipeline),
+runs live DNS MX verification, and enforces strict email + custom-domain deduplication.
 """
 
 import argparse
@@ -38,6 +36,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.email_verifier import verify_email
 from send_campaign_agent2 import load_sent_domains, load_sent_emails
+from mishkah_templates import build_localized_pitch
 
 load_dotenv()
 
@@ -126,16 +125,23 @@ BAD_TITLE_WORDS = (
     "wedding photographer", "vacation", "shopping", "islamic relief", "reporting initiative",
     "human appeal", "penny appeal", "muslim aid", "muslim hands", "orphan",
     "sound system", ": history", "history of ", "why it took", "how to visit",
+    "junk removal", "movers", "moving company", "cleaning service", "pest control",
+    "plumber", "plumbing", "locksmith", "car rental", "rent a car", "towing",
+    "digital marketing", "seo agency", "web design", "courier", "cargo", "salon",
+    "appliance repair", "ac repair", "handyman", "roofing", "laundry",
+    "primary school", "secondary school", "high school", "kindergarten", "nursery school", "preschool",
 )
 
 MOSQUE_TITLE_HINTS = (
-    "mosque", "masjid", "musjid", "islamic", "muslim", "jama", "jamia", "jame",
-    "jaame", "jaamia", "darul", "dar-ul", "moschee", "mosquée", "mosquee",
-    "moskee", "mezquita", "moschea", "camii", "cami", "markaz", "musalla",
-    "mussalla", "prayer", "quba", "bilal", "noor", "nur", "falah", "taqwa",
+    "mosque", "masjid", "musjid", "mesquita", "islamic", "islamico", "islâmico", "islámico",
+    "muslim", "jama", "jamia", "jame", "jaame", "jaamia", "darul", "dar-ul",
+    "moschee", "mosquée", "mosquee", "moskee", "mezquita", "moschea", "camii", "cami",
+    "mecset", "meczet", "dzamija", "džamija", "xhamia", "masallaci", "masallacin",
+    "surau", "musholla", "musolla", "imambargah", "zawiya",
+    "markaz", "musalla", "mussalla", "prayer", "quba", "bilal", "noor", "nur", "falah", "taqwa",
     "rahma", "rahmah", "salam", "salaam", "huda", "iman", "ummah", "sunnah",
     "tawheed", "tawhid", "baitul", "baytul", "madina", "medina", "makkah",
-    "fatih", "aqsa", "hijrah", "ansar", "muhajirin", "iman", "ihsan", "furqan",
+    "fatih", "aqsa", "hijrah", "ansar", "muhajirin", "ihsan", "furqan",
     "badr", "uhud", "khalid", "umar", "omar", "abubakr", "abu bakr", "uthman",
     "ibrahim", "yusuf", "maryam", "aisha", "khadija", "shah jalal", "ghausia",
     "rizvia", "faizan", "madni", "minhaj", "tablig", "dawah", "association culturelle",
@@ -614,19 +620,24 @@ def is_likely_mosque(title: str, category: str = "") -> bool:
 def is_blocked_domain(dom: str) -> bool:
     if not dom:
         return True
-    if dom.endswith(".hk") or dom.endswith(".us") or dom.endswith(".gov") or ".gov." in dom:
+    if dom.endswith((".hk", ".us", ".gov", ".mil", ".edu")):
+        return True
+    if any(g in dom for g in (
+        ".gov.", ".gob.", ".gouv.", ".mil.",
+        ".go.id", ".go.kr", ".go.jp", ".go.th", ".go.my", ".go.ke", ".go.tz", ".go.ug", ".go.za",
+    )):
         return True
     if dom in BLOCKED_SITE_DOMAINS or any(dom.endswith("." + b) for b in BLOCKED_SITE_DOMAINS):
         return True
     # Block city municipal portals, embassies, tour operators, news/press, and non-Islamic places of worship
-    if dom.startswith("mairie"):
+    if dom.startswith(("mairie", "comune.", "kommune.", "gemeinde.", "stadt-", "ville-", "ayuntamiento")):
         return True
     if any(k in dom for k in (
         "church", "embassy", "presscouncil", "lonelyplanet", "tripadvisor", "visitoslo",
         "viator", "getyourguide", "expedia", "booking.", "agoda", "klook", "exemple.",
         "example.", "transport-", "wedding", "hotel", "tourism", "visitqatar", "visitdubai",
         "islamic-relief", "islamicrelief", "muslimaid", "pennyappeal", "humanappeal",
-        "muslimhands", "islamicreporting",
+        "muslimhands", "islamicreporting", ".comune.", "komdigi.", "kemenag.",
     )):
         return True
     return False
@@ -793,140 +804,6 @@ def crawl_mosque_website_emails(base_url: str, expected_domain: str, require_mos
     return sorted(list(cleaned), key=priority_key)
 
 
-def build_localized_pitch(name: str, city: str, country: str, lang: str) -> Tuple[str, str]:
-    """Generates culturally tailored Email #1 (zero pricing, free Friday Jumu'ah trial)."""
-    if lang == "de":
-        subject = f"Live-Übersetzung der Freitagspredigt für {name} (Kostenloser Test)"
-        body = f"""As-salamu alaykum liebes Team von {name},
-
-ich hoffe, diese Nachricht erreicht Sie und Ihre Gemeinde in {city} bei bester Gesundheit und im besten Iman.
-
-Ich schreibe Ihnen, weil {name} ein wichtiger Treffpunkt für vielfältige Familien, Jugendliche und Besucher in {city} ist. Wenn Gemeindemitglieder Deutsch, Türkisch, Arabisch, Englisch oder Urdu sprechen, ist es oft eine Herausforderung, sicherzustellen, dass Jugendliche und nicht-arabischsprachige Besucher die Freitagspredigt (Khutbah) vollständig verstehen.
-
-Wir haben Mishkah AI speziell für Moscheen entwickelt: eine präzise KI-Live-Übersetzung der Khutbah (mit islamischer Fachterminologie) in über 30 Sprachen – direkt auf das Smartphone der Besucher oder auf Moschee-Bildschirme.
-
-Besucher scannen einfach einen QR-Code am Eingang, um die Live-Übersetzung mitzulesen oder anzuhören – ohne Hardware-Installation und ohne Störung des Khatibs.
-
-Gerne möchten wir {name} einen komplett kostenlosen Test für ein kommendes Freitagsgebet (Dschumu'a) anbieten, damit Vorstand und Gemeinde es selbst erleben können.
-
-Hätten Sie Zeit für ein kurzes 10-Minuten-Gespräch oder eine kostenlose Live-Demo diesen Freitag?
-
-JazakAllahu Khayran,
-
-Shahid Hasan
-Co-Founder, Mishkah AI"""
-        return subject, body
-
-    if lang == "fr":
-        subject = f"Traduction en direct de la Khutbah pour {name} (Essai gratuit du vendredi)"
-        body = f"""As-salamu alaykum à toute l'équipe de {name},
-
-J'espère que ce message vous trouve, ainsi que votre communauté à {city}, en excellente santé et dans la meilleure foi.
-
-Je vous contacte car {name} rassemble chaque semaine des familles, des jeunes et des fidèles d'horizons divers à {city}. Entre le français, l'arabe, l'anglais, le turc ou l'ourdou, permettre aux jeunes générations et aux non-arabophones de rester pleinement connectés à la Khutbah du vendredi est souvent un véritable défi.
-
-Nous avons créé Mishkah AI spécialement pour les mosquées : une traduction IA en temps réel de la Khutbah (respectant la terminologie islamique) directement sur le téléphone des fidèles ou sur les écrans de la mosquée, dans plus de 30 langues.
-
-Les fidèles scannent simplement un QR code à l'entrée pour lire ou écouter la traduction en direct — aucune installation matérielle et aucune perturbation pour le Khatib.
-
-Nous serions ravis d'offrir à {name} un essai entièrement gratuit pour un prochain Jumu'ah afin que votre conseil et votre communauté puissent le découvrir concrètement.
-
-Seriez-vous ouvert à un bref appel de 10 minutes ou à une démonstration gratuite ce vendredi ?
-
-JazakAllahu Khayran,
-
-Shahid Hasan
-Co-Founder, Mishkah AI"""
-        return subject, body
-
-    # English (tailored to high-diversity expat, tourist & multi-lingual hubs)
-    c_low = (country or "").strip().lower()
-    if c_low in ("uae", "united arab emirates", "qatar", "bahrain", "oman", "kuwait", "saudi arabia"):
-        context_line = (
-            f"I am reaching out because {name} welcomes a wonderfully diverse Jumu'ah congregation in {city}—"
-            f"including local worshippers, expat professionals, and international visitors. When the Friday Khutbah is "
-            f"delivered in Arabic while many worshippers speak English, Urdu, Malayalam, Bengali, Bahasa, Tagalog, or Turkish, "
-            f"helping every row understand the Khutbah in real time makes a huge impact."
-        )
-        target_langs = "English, Urdu, Malayalam, Bengali, Bahasa, Tagalog, Turkish, French, and more"
-    elif c_low in ("malaysia", "singapore", "brunei", "indonesia"):
-        context_line = (
-            f"I am reaching out because {name} welcomes both local worshippers and many international Muslim travellers, "
-            f"university students, and expat residents in {city}. With congregants speaking Bahasa, English, Arabic, "
-            f"Tamil, Bengali, Urdu, and Mandarin, helping visitors and non-local speakers understand every Friday Khutbah "
-            f"deepens the entire congregation's connection."
-        )
-        target_langs = "English, Arabic, Bahasa, Mandarin, Tamil, Urdu, Bengali, and more"
-    elif c_low in ("japan", "south korea", "korea", "thailand", "taiwan", "philippines"):
-        context_line = (
-            f"I am reaching out because {name} is a vital spiritual home in {city} for local Muslims alongside "
-            f"international Muslim tourists, students, and expat families from across the world. When one congregation "
-            f"brings together local speakers with Bahasa, English, Arabic, Urdu, Bengali, and Turkish speakers, no single "
-            f"language can reach every worshipper during Jumu'ah."
-        )
-        target_langs = "Japanese, Korean, Thai, English, Bahasa, Arabic, Urdu, Turkish, Mandarin, and more"
-    elif c_low in ("nepal", "maldives", "sri lanka", "mauritius"):
-        context_line = (
-            f"I am reaching out because {name} serves both the local Muslim community and many international Muslim "
-            f"travellers and residents visiting {city}. Bridging local languages with English, Arabic, Urdu, Bahasa, "
-            f"and French during the Friday Khutbah makes visitors and younger congregants feel immediately included."
-        )
-        target_langs = "English, Arabic, Urdu, Bahasa, Bengali, French, Turkish, and more"
-    elif c_low in ("turkey", "türkiye", "bosnia", "albania", "azerbaijan", "georgia", "cyprus"):
-        context_line = (
-            f"I am reaching out because {name} welcomes not only local worshippers in {city}, but also many international "
-            f"Muslim travellers, students, and expat families speaking Arabic, English, Bahasa, Urdu, Russian, French, and German "
-            f"who would love to follow the Friday Khutbah in real time."
-        )
-        target_langs = "English, Arabic, Bahasa, Urdu, Russian, French, German, and more"
-    elif c_low in ("brazil", "mexico", "panama", "colombia", "argentina", "chile", "peru", "spain", "portugal"):
-        context_line = (
-            f"I am reaching out because {name} brings together local Spanish/Portuguese-speaking Muslims, converts, "
-            f"diplomats, and international Muslim travellers in {city} speaking Arabic, English, Urdu, and French."
-        )
-        target_langs = "Spanish, Portuguese, English, Arabic, French, Urdu, and more"
-    elif c_low == "italy" or c_low == "greece" or c_low == "malta":
-        context_line = (
-            f"I am reaching out because {name} serves a diverse community of residents, families, and international "
-            f"Muslim visitors in {city} speaking local languages, Arabic, English, Bengali, Urdu, and French."
-        )
-        target_langs = "Italian, Greek, English, Arabic, Bengali, French, Urdu, and more"
-    elif c_low == "canada":
-        context_line = (
-            f"I am reaching out because {name} serves a multicultural community of families, youth, newcomers, and "
-            f"visitors in {city} speaking English, French, Arabic, Urdu, Somali, Turkish, and Bengali."
-        )
-        target_langs = "English, French, Arabic, Urdu, Somali, Turkish, and more"
-    else:
-        context_line = (
-            f"I am reaching out because {name} serves a diverse community of families, youth, residents, and international "
-            f"visitors in {city} speaking English, Arabic, Urdu, Bahasa, Turkish, Somali, and French—making it a constant "
-            f"challenge for everyone to follow the Friday Khutbah in one language."
-        )
-        target_langs = "English, Arabic, Urdu, Bahasa, Turkish, French, Somali, and more"
-
-    subject = f"Live Khutbah translation for {name}'s congregation (Free Friday trial)"
-    body = f"""As-salamu alaykum {name} team,
-
-I hope this message finds you and your congregation in {city} in the best of health and iman.
-
-{context_line}
-
-We built Mishkah AI specifically for mosques to solve this—delivering accurate, real-time AI Khutbah translation (with Islamic terminology accuracy) directly to congregants' phones or mosque screens in 30+ languages ({target_langs}).
-
-Congregants and visitors simply scan a QR code at the entrance to read or listen to the live translation on their phone—zero hardware installation and zero disruption to the Khatib.
-
-We would love to offer {name} a completely free trial for an upcoming Jumu'ah so your board and congregation can experience it firsthand.
-
-Would you be open to a quick 10-minute chat or a free Jumu'ah demo this Friday?
-
-JazakAllahu Khayran,
-
-Shahid Hasan
-Co-Founder, Mishkah AI"""
-    return subject, body
-
-
 def load_harvester_state() -> Dict[str, Any]:
     if HARVESTER_STATE_FILE.exists():
         try:
@@ -1071,16 +948,40 @@ TLD_TO_COUNTRY: Dict[str, str] = {
 }
 
 
-def _infer_country_from_osm(tags: Dict[str, Any], dom: str, email: str, fallback_country: str) -> str:
+KNOWN_CITY_TO_COUNTRY: Dict[str, Tuple[str, str]] = {
+    q_city.strip().lower(): (q_city.strip(), q_country.strip())
+    for _, _, q_city, q_country, _, _ in CITY_QUERIES
+    if len(q_city.strip()) >= 4
+}
+
+
+def _infer_city_country_from_osm(tags: Dict[str, Any], title: str, dom: str, email: str, fallback_country: str) -> Tuple[str, str]:
+    city = (tags.get("addr:city") or tags.get("addr:town") or tags.get("addr:municipality") or tags.get("addr:suburb") or "").strip()
     raw_c = (tags.get("addr:country") or tags.get("ISO3166-1") or "").strip().upper()
-    if raw_c in ISO_COUNTRY_NAMES:
-        return ISO_COUNTRY_NAMES[raw_c]
-    for host in (dom, email.split("@", 1)[1] if "@" in email else ""):
-        if "." in host:
-            tld = host.rsplit(".", 1)[-1].lower()
-            if tld in TLD_TO_COUNTRY:
-                return TLD_TO_COUNTRY[tld]
-    return fallback_country
+    country = ISO_COUNTRY_NAMES.get(raw_c, "")
+    if not country:
+        for host in (dom, email.split("@", 1)[1] if "@" in email else ""):
+            if "." in host:
+                tld = host.rsplit(".", 1)[-1].lower()
+                if tld in TLD_TO_COUNTRY:
+                    country = TLD_TO_COUNTRY[tld]
+                    break
+    if city and city.lower() in KNOWN_CITY_TO_COUNTRY:
+        canon_city, canon_country = KNOWN_CITY_TO_COUNTRY[city.lower()]
+        city = city or canon_city
+        country = country or canon_country
+    if not city or not country:
+        blob_words = f" {title} {tags.get('addr:full', '')} ".lower()
+        for c_low, (canon_city, canon_country) in KNOWN_CITY_TO_COUNTRY.items():
+            if re.search(rf"\b{re.escape(c_low)}\b", blob_words):
+                if not city:
+                    city = canon_city
+                if not country:
+                    country = canon_country
+                break
+    if not country:
+        country = fallback_country
+    return city, country
 
 
 def gather_free_overpass_candidates(seen_domains: Set[str], seen_emails: Set[str]) -> List[Dict[str, Any]]:
@@ -1089,11 +990,11 @@ def gather_free_overpass_candidates(seen_domains: Set[str], seen_emails: Set[str
     Strictly excludes US and Hong Kong, prioritizes high-language-diversity & tourism hubs first.
     """
     overpass_batches = [
-        ("1", 0, "Malaysia", "MY|SG|JP|KR|TH|TW|ID|BN|PH|VN|KH|AU|NZ"),
-        ("2", 0, "UAE", "AE|QA|BH|OM|KW|SA|JO|NP|MV|LK|MU|SC|KE|TZ|UG|RW|ET"),
-        ("3", 0, "Turkey", "TR|ES|IT|PT|GR|CY|MT|BA|AL|XK|MK|ME|AZ|GE|ZA|NG|GH|MA|TN|EG|CH|LU"),
-        ("4", 0, "Brazil", "BR|MX|PA|CR|CO|AR|CL|PE|EC|UY|PY|TT|GY|SR|BB|JM|BS|CW"),
-        ("3", 1, "Europe", "NL|BE|AT|SE|NO|DK|FI|IE|PL|CZ|HU|RO|BG|HR|SI|GB|FR|DE"),
+        ("1", 0, "", "MY|SG|JP|KR|TH|TW|ID|BN|PH|VN|KH|AU|NZ"),
+        ("2", 0, "", "AE|QA|BH|OM|KW|SA|JO|NP|MV|LK|MU|SC|KE|TZ|UG|RW|ET"),
+        ("3", 0, "", "TR|ES|IT|PT|GR|CY|MT|BA|AL|XK|MK|ME|AZ|GE|ZA|NG|GH|MA|TN|EG|CH|LU"),
+        ("4", 0, "", "BR|MX|PA|CR|CO|AR|CL|PE|EC|UY|PY|TT|GY|SR|BB|JM|BS|CW"),
+        ("3", 1, "", "NL|BE|AT|SE|NO|DK|FI|IE|PL|CZ|HU|RO|BG|HR|SI|GB|FR|DE"),
         ("4", 1, "Canada", "CA"),
     ]
     endpoints = [
@@ -1146,13 +1047,13 @@ out tags 5000;"""
             if ";" in website:
                 website = website.split(";", 1)[0].strip()
 
-            # Reject schools/cemeteries/shops tagged religion=muslim unless also mosque/islamic center
+            # Reject schools/cemeteries/shops/ministries/hotels tagged religion=muslim unless an actual mosque
             amenity = (tags.get("amenity") or "").lower()
-            if amenity in ("school", "kindergarten", "grave_yard", "hospital", "clinic", "restaurant", "fast_food"):
+            tourism_tag = (tags.get("tourism") or "").lower()
+            office_tag = (tags.get("office") or "").lower()
+            if amenity in ("school", "kindergarten", "grave_yard", "hospital", "clinic", "restaurant", "fast_food", "townhall", "public_building", "university", "college", "library", "embassy"):
                 continue
-            if not title:
-                title = "Islamic Center"
-            if any(b in title.lower() for b in BAD_TITLE_WORDS):
+            if tourism_tag in ("hotel", "guest_house", "hostel", "museum", "information") or office_tag in ("government", "diplomatic", "travel_agent"):
                 continue
 
             dom = norm_domain(website) if website else ""
@@ -1161,13 +1062,26 @@ out tags 5000;"""
                 website = ""
 
             has_valid_osm_em = "@" in osm_em and not any(b in osm_em for b in JUNK_EMAIL_SUBSTRINGS)
+            if has_valid_osm_em:
+                osm_em_dom = norm_domain(osm_em.split("@", 1)[1])
+                if is_blocked_domain(osm_em_dom):
+                    has_valid_osm_em = False
+                    osm_em = ""
             if not website and not has_valid_osm_em:
                 continue
 
-            city = (tags.get("addr:city") or tags.get("addr:suburb") or tags.get("addr:town") or "").strip()
-            country = _infer_country_from_osm(tags, dom, osm_em, default_country)
-            if not city:
-                city = country
+            if not title:
+                if dom and dom not in PUBLIC_DOMAINS:
+                    title = clean_mosque_title("", dom)
+                else:
+                    continue
+            # Require actual mosque/Islamic-center markers in title, domain, or email to defeat vandalized OSM SEO spam nodes
+            if not is_likely_mosque(f"{title} {dom} {osm_em}", ""):
+                continue
+            if any(b in title.lower() for b in BAD_TITLE_WORDS) or is_bare_geo_name(title):
+                continue
+
+            city, country = _infer_city_country_from_osm(tags, title, dom, osm_em, default_country)
 
             geo_blob = f"{title} {city} {country} {tags.get('addr:full', '')} {tags.get('addr:street', '')}"
             if is_excluded_geo(geo_blob, dom, osm_em):
@@ -1196,10 +1110,11 @@ out tags 5000;"""
             # Prefer candidates that ALREADY carry a direct email in OpenStreetMap tags (instant MX verify, no crawl needed!)
             direct_em_boost = 0 if has_valid_osm_em else 1
 
+            address_parts = [p for p in (city, country) if p]
             candidates.append({
                 "brand_name": title,
                 "raw_website": website,
-                "address": f"{city}, {country}",
+                "address": ", ".join(address_parts),
                 "city": city,
                 "country": country,
                 "slot_id": slot_id,
@@ -1216,37 +1131,43 @@ def gather_free_wikidata_candidates(seen_domains: Set[str], seen_emails: Optiona
     """Zero-API-cost global mosque & Islamic center discovery via Wikidata SPARQL (excluding USA & Hong Kong)."""
     seen_em_set = seen_emails or set()
     queries = [
-        """
-        SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
-          VALUES ?type { wd:Q32815 wd:Q1327579 }
-          ?item wdt:P31 ?type .
-          ?item wdt:P17 ?country .
-          FILTER(?country != wd:Q30 && ?country != wd:Q8646)
-          { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
-          SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
-        }
-        LIMIT 3000
-        """,
-        """
-        SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
-          ?item wdt:P140 wd:Q432 .
-          ?item wdt:P17 ?country .
-          FILTER(?country != wd:Q30 && ?country != wd:Q8646)
-          { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
-          SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
-        }
-        LIMIT 2500
-        """,
+        (
+            True,
+            """
+            SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
+              VALUES ?type { wd:Q32815 wd:Q1327579 }
+              ?item wdt:P31 ?type .
+              ?item wdt:P17 ?country .
+              FILTER(?country != wd:Q30 && ?country != wd:Q8646)
+              { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
+              SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
+            }
+            LIMIT 3000
+            """,
+        ),
+        (
+            False,
+            """
+            SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
+              ?item wdt:P140 wd:Q432 .
+              ?item wdt:P17 ?country .
+              FILTER(?country != wd:Q30 && ?country != wd:Q8646)
+              { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
+              SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
+            }
+            LIMIT 2500
+            """,
+        ),
     ]
     candidates: List[Dict[str, Any]] = []
     local_doms: Set[str] = set()
     local_ems: Set[str] = set()
-    for sparql in queries:
+    for is_typed_mosque, sparql in queries:
         try:
             r = requests.get(
                 "https://query.wikidata.org/sparql",
                 params={"query": sparql, "format": "json"},
-                headers={"User-Agent": "MishkahAI-MosqueFinder/2.2 (https://github.com/12345Shahid)"},
+                headers={"User-Agent": "MishkahAI-MosqueFinder/2.3 (https://github.com/12345Shahid)"},
                 timeout=25,
             )
             if r.status_code != 200:
@@ -1262,15 +1183,21 @@ def gather_free_wikidata_candidates(seen_domains: Set[str], seen_emails: Optiona
                     wd_email = wd_email[7:]
                 if not title or (title.startswith("Q") and title[1:].isdigit()):
                     continue
-                if not is_likely_mosque(title, "Mosque"):
-                    continue
-                if any(b in title.lower() for b in BAD_TITLE_WORDS):
+                if is_bare_geo_name(title):
                     continue
                 dom = norm_domain(website) if website else ""
                 if dom and is_blocked_domain(dom):
                     dom = ""
                     website = ""
+                # Only treat untyped P140=Islam items as mosques if title or domain explicitly carries mosque/Islamic-center markers
+                if not is_likely_mosque(f"{title} {dom}", "Mosque" if is_typed_mosque else ""):
+                    continue
+                if any(b in title.lower() for b in BAD_TITLE_WORDS):
+                    continue
                 has_em = "@" in wd_email and not any(b in wd_email for b in JUNK_EMAIL_SUBSTRINGS)
+                if has_em and is_blocked_domain(norm_domain(wd_email.split("@", 1)[1])):
+                    has_em = False
+                    wd_email = ""
                 if not website and not has_em:
                     continue
                 if is_excluded_geo(f"{title} {country}", dom, wd_email):
@@ -1379,8 +1306,29 @@ def gather_free_canada_directory_candidates(seen_domains: Set[str], max_pages: i
     return candidates
 
 
+BARE_GEO_NAMES: Set[str] = (
+    {v.lower() for v in ISO_COUNTRY_NAMES.values()}
+    | set(HIGH_DIVERSITY_COUNTRIES)
+    | {
+        "europe", "asia", "africa", "americas", "north america", "south america",
+        "middle east", "united kingdom", "great britain", "england", "scotland",
+        "wales", "northern ireland", "united arab emirates", "republic of indonesia",
+        "mosque", "masjid", "islamic center", "islamic centre",
+    }
+)
+
+
+def is_bare_geo_name(title: str) -> bool:
+    t = re.sub(r"\s+", " ", (title or "").strip().lower())
+    return not t or t in BARE_GEO_NAMES
+
+
 def clean_mosque_title(raw_title: str, domain: str) -> str:
     t = (raw_title or "").strip()
+    if ";" in t:
+        semi_parts = [p.strip() for p in t.split(";") if p.strip()]
+        mosque_semi = [p for p in semi_parts if is_likely_mosque(p) and not any(b in p.lower() for b in BAD_TITLE_WORDS)]
+        t = mosque_semi[0] if mosque_semi else (semi_parts[0] if semi_parts else t)
     generic_pages = {
         "contact", "contact us", "contactus", "us", "kontakt", "impressum",
         "home", "homepage", "about", "about us", "welcome", "privacy policy",
@@ -1391,7 +1339,7 @@ def clean_mosque_title(raw_title: str, domain: str) -> str:
     for sep in (" | ", " — ", " – ", " I ", " - "):
         if sep in t:
             parts = [p.strip() for p in t.split(sep) if p.strip()]
-            good_parts = [p for p in parts if p.lower() not in generic_pages and len(p) >= 4]
+            good_parts = [p for p in parts if p.lower() not in generic_pages and not is_bare_geo_name(p) and len(p) >= 4]
             if good_parts:
                 # Prefer the segment that mentions mosque/masjid/islamic/center/muslim
                 mosque_parts = [p for p in good_parts if is_likely_mosque(p)]
@@ -1405,11 +1353,14 @@ def clean_mosque_title(raw_title: str, domain: str) -> str:
         if len(first_seg) >= 6:
             t = first_seg
     t = t.strip(" -|–—:,")
-    if not t or len(t) < 4 or t.isdigit() or t.lower() in generic_pages or "." in t:
-        base = domain.split(".")[0].replace("-", " ").replace("_", " ").strip()
-        base = re.sub(r"(masjid|mosque|moschee|centre|center|islamic)", r" \1 ", base, flags=re.I)
-        base = re.sub(r"\s+", " ", base).strip().title()
-        return base or "Mosque"
+    if not t or len(t) < 4 or t.isdigit() or t.lower() in generic_pages or is_bare_geo_name(t) or "." in t:
+        if domain and domain not in PUBLIC_DOMAINS and domain != "mosque":
+            base = domain.split(".")[0].replace("-", " ").replace("_", " ").strip()
+            base = re.sub(r"(masjid|mosque|moschee|mosquee|mezquita|mesquita|camii|centre|center|islamic)", r" \1 ", base, flags=re.I)
+            base = re.sub(r"\s+", " ", base).strip().title()
+            if base and not is_bare_geo_name(base) and len(base) >= 4:
+                return base[:75]
+        return ""
     return t[:75]
 
 
@@ -1450,13 +1401,19 @@ def enrich_single_candidate(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     for raw_em in candidate_emails:
         if any(w in raw_em.lower() for w in ("church", "bible", "temple", "synagogue", "baptist", "parish", "catholic", "anglican", "lutheran", "methodist")):
             continue
+        em_dom_check = norm_domain(raw_em.split("@", 1)[1]) if "@" in raw_em else ""
+        if is_blocked_domain(em_dom_check):
+            continue
         ok, mx_reason, clean_em = verify_email(raw_em)
         if ok:
             em_dom = norm_domain(clean_em.split("@", 1)[1]) if "@" in clean_em else ""
             effective_dom = dom if (dom and dom not in PUBLIC_DOMAINS) else (em_dom if em_dom not in PUBLIC_DOMAINS else "")
+            cleaned_brand = clean_mosque_title(cand["brand_name"], effective_dom)
+            if not cleaned_brand or is_bare_geo_name(cleaned_brand):
+                return None
             return {
                 **cand,
-                "brand_name": clean_mosque_title(cand["brand_name"], effective_dom or "mosque"),
+                "brand_name": cleaned_brand,
                 "website_url": resolved_url,
                 "website_domain": effective_dom,
                 "best_contact_email": clean_em,
@@ -1470,9 +1427,11 @@ def harvest_non_us_mosques(
     max_queries: int = 200,
     preserve_existing: bool = True,
     dry_run: bool = False,
+    use_serper: bool = True,
 ) -> Dict[str, Any]:
     load_dotenv(override=True)
-    api_key = os.getenv("SERPER_API_KEY", "").strip()
+    serper_disabled_env = os.getenv("SERPER_DISABLED", "").strip().lower() in ("1", "true", "yes")
+    api_key = "" if (not use_serper or serper_disabled_env) else os.getenv("SERPER_API_KEY", "").strip()
 
     sent_emails = load_sent_emails()
     sent_domains = load_sent_domains()
@@ -1500,6 +1459,18 @@ def harvest_non_us_mosques(
                     continue
                 if not item.get("schedule", {}).get("region_slot"):
                     continue
+                if is_bare_geo_name(item.get("brand_name", "")):
+                    continue
+                # Refresh preserved queued prospects onto the deterministic multi-variant template engine
+                ref_subj, ref_body = build_localized_pitch(
+                    item.get("brand_name", ""),
+                    item.get("city", ""),
+                    item.get("country", ""),
+                    item.get("language", "en"),
+                    seed_key=em,
+                )
+                item["cold_email_subject"] = ref_subj
+                item["cold_email_body"] = ref_body
                 seen_emails.add(em)
                 if dom and dom not in PUBLIC_DOMAINS:
                     seen_domains.add(dom)
@@ -1551,7 +1522,12 @@ def harvest_non_us_mosques(
     queries_used = 0
     per_slot_cap = max(15, int(target_new * 0.35))
     new_slot_counts = {"1": 0, "2": 0, "3": 0, "4": 0}
-    serper_exhausted = not bool(api_key)
+    known_exhausted_key = (h_state.get("exhausted_serper_key") or "").strip()
+    if api_key and api_key == known_exhausted_key:
+        print("ℹ️  Serper key is marked exhausted in state — skipping Serper in 0ms and using 100% free OSM Overpass + Wikidata engine.")
+        serper_exhausted = True
+    else:
+        serper_exhausted = not bool(api_key)
     pages_checked = 0
 
     while not serper_exhausted and len(newly_verified) < target_new and queries_used < max_queries and pages_checked < 3:
@@ -1599,7 +1575,9 @@ def harvest_non_us_mosques(
                     organic = serper_search_web(web_q, gl=gl, page=current_page, api_key=api_key)
                 completed_set.add(q_key)
             except SerperCreditsExhausted as e:
-                logger.warning(f"⚠️ Serper unavailable ({e}). Switching immediately to free global mosque discovery!")
+                logger.warning(f"⚠️ Serper unavailable ({e}). Caching exhausted key & switching immediately to free global mosque discovery!")
+                if api_key:
+                    h_state["exhausted_serper_key"] = api_key
                 serper_exhausted = True
                 break
 
@@ -1696,7 +1674,9 @@ def harvest_non_us_mosques(
                 if ed and ed not in PUBLIC_DOMAINS:
                     seen_domains.add(ed)
 
-                subj, body = build_localized_pitch(res["brand_name"], res["city"], res["country"], res["language"])
+                subj, body = build_localized_pitch(
+                    res["brand_name"], res["city"], res["country"], res["language"], seed_key=em
+                )
                 s_meta = SLOT_META[res["slot_id"]]
 
                 prospect = {
@@ -1787,7 +1767,9 @@ def harvest_non_us_mosques(
                 if ed and ed not in PUBLIC_DOMAINS:
                     seen_domains.add(ed)
 
-                subj, body = build_localized_pitch(res["brand_name"], res["city"], res["country"], res["language"])
+                subj, body = build_localized_pitch(
+                    res["brand_name"], res["city"], res["country"], res["language"], seed_key=em
+                )
                 s_meta = SLOT_META[res["slot_id"]]
                 newly_verified.append({
                     "brand_name": res["brand_name"],
@@ -1878,9 +1860,10 @@ def harvest_non_us_mosques(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Mishkah AI Automated Non-US Mosque Harvester")
+    parser = argparse.ArgumentParser(description="Mishkah AI 100% LLM-Free Non-US Mosque Harvester")
     parser.add_argument("--limit", "-l", type=int, default=240, help="Target NEW verified mosques to harvest (default: 240)")
     parser.add_argument("--max-queries", "-q", type=int, default=200, help="Max Serper /places queries per run (default: 200)")
+    parser.add_argument("--no-serper", action="store_true", help="Run 100% Serper-free using OpenStreetMap Overpass + Wikidata only")
     parser.add_argument("--no-preserve", action="store_true", help="Do not preserve existing unsent queue")
     parser.add_argument("--dry-run", action="store_true", help="Test harvest without saving files or advancing cursor")
     args = parser.parse_args()
@@ -1890,4 +1873,5 @@ if __name__ == "__main__":
         max_queries=args.max_queries,
         preserve_existing=not args.no_preserve,
         dry_run=args.dry_run,
+        use_serper=not args.no_serper,
     )
