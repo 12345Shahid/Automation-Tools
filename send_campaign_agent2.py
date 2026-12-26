@@ -236,7 +236,7 @@ def run_dispatcher(
             continue
         if email in sent_emails or email in seen_in_batch:
             continue
-        if dom and (dom in sent_domains or dom in seen_domains_in_batch):
+        if dom and dom not in PUBLIC_EMAIL_DOMAINS and (dom in sent_domains or dom in seen_domains_in_batch):
             continue
         if em_dom and em_dom not in PUBLIC_EMAIL_DOMAINS and (em_dom in sent_domains or em_dom in seen_domains_in_batch):
             continue
@@ -249,7 +249,7 @@ def run_dispatcher(
                 continue
 
         seen_in_batch.add(email)
-        if dom:
+        if dom and dom not in PUBLIC_EMAIL_DOMAINS:
             seen_domains_in_batch.add(dom)
         if em_dom and em_dom not in PUBLIC_EMAIL_DOMAINS:
             seen_domains_in_batch.add(em_dom)

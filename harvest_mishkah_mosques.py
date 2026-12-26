@@ -27,7 +27,7 @@ import re
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
-from urllib.parse import urlparse
+from urllib.parse import urlparse, unquote as urllib_unquote
 
 import requests
 from dotenv import load_dotenv
@@ -1030,72 +1030,276 @@ def _hunter_domain_lookup(domain: str) -> List[str]:
     return []
 
 
-def gather_free_wikidata_candidates(seen_domains: Set[str]) -> List[Dict[str, Any]]:
-    """Zero-API-cost global mosque & Islamic center discovery via Wikidata SPARQL (excluding USA & Hong Kong)."""
-    sparql = """
-    SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
-      VALUES ?type { wd:Q32815 wd:Q1327579 }
-      ?item wdt:P31 ?type .
-      ?item wdt:P17 ?country .
-      FILTER(?country != wd:Q30 && ?country != wd:Q8646)
-      { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
-      SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
-    }
-    LIMIT 3000
+ISO_COUNTRY_NAMES: Dict[str, str] = {
+    "MY": "Malaysia", "SG": "Singapore", "JP": "Japan", "KR": "South Korea", "TH": "Thailand",
+    "TW": "Taiwan", "ID": "Indonesia", "BN": "Brunei", "PH": "Philippines", "VN": "Vietnam",
+    "KH": "Cambodia", "AU": "Australia", "NZ": "New Zealand", "AE": "UAE", "QA": "Qatar",
+    "BH": "Bahrain", "OM": "Oman", "KW": "Kuwait", "SA": "Saudi Arabia", "JO": "Jordan",
+    "NP": "Nepal", "MV": "Maldives", "LK": "Sri Lanka", "MU": "Mauritius", "SC": "Seychelles",
+    "KE": "Kenya", "TZ": "Tanzania", "UG": "Uganda", "RW": "Rwanda", "ET": "Ethiopia",
+    "TR": "Turkey", "ES": "Spain", "IT": "Italy", "PT": "Portugal", "GR": "Greece",
+    "CY": "Cyprus", "MT": "Malta", "BA": "Bosnia", "AL": "Albania", "XK": "Kosovo",
+    "MK": "North Macedonia", "ME": "Montenegro", "AZ": "Azerbaijan", "GE": "Georgia",
+    "ZA": "South Africa", "NG": "Nigeria", "GH": "Ghana", "MA": "Morocco", "TN": "Tunisia",
+    "EG": "Egypt", "CH": "Switzerland", "LU": "Luxembourg", "NL": "Netherlands",
+    "BE": "Belgium", "AT": "Austria", "SE": "Sweden", "NO": "Norway", "DK": "Denmark",
+    "FI": "Finland", "IE": "Ireland", "GB": "UK", "FR": "France", "DE": "Germany",
+    "PL": "Poland", "CZ": "Czech Republic", "HU": "Hungary", "RO": "Romania", "BG": "Bulgaria",
+    "HR": "Croatia", "SI": "Slovenia", "BR": "Brazil", "MX": "Mexico", "PA": "Panama",
+    "CR": "Costa Rica", "CO": "Colombia", "AR": "Argentina", "CL": "Chile", "PE": "Peru",
+    "EC": "Ecuador", "UY": "Uruguay", "PY": "Paraguay", "TT": "Trinidad and Tobago",
+    "GY": "Guyana", "SR": "Suriname", "BB": "Barbados", "JM": "Jamaica", "BS": "Bahamas",
+    "CW": "Curacao", "CA": "Canada",
+}
+
+TLD_TO_COUNTRY: Dict[str, str] = {
+    "my": "Malaysia", "sg": "Singapore", "jp": "Japan", "kr": "South Korea", "th": "Thailand",
+    "tw": "Taiwan", "id": "Indonesia", "bn": "Brunei", "ph": "Philippines", "vn": "Vietnam",
+    "au": "Australia", "nz": "New Zealand", "ae": "UAE", "qa": "Qatar", "bh": "Bahrain",
+    "om": "Oman", "kw": "Kuwait", "sa": "Saudi Arabia", "jo": "Jordan", "np": "Nepal",
+    "mv": "Maldives", "lk": "Sri Lanka", "mu": "Mauritius", "ke": "Kenya", "tz": "Tanzania",
+    "tr": "Turkey", "es": "Spain", "it": "Italy", "pt": "Portugal", "gr": "Greece",
+    "cy": "Cyprus", "mt": "Malta", "ba": "Bosnia", "al": "Albania", "az": "Azerbaijan",
+    "ge": "Georgia", "za": "South Africa", "ng": "Nigeria", "ma": "Morocco", "tn": "Tunisia",
+    "eg": "Egypt", "ch": "Switzerland", "lu": "Luxembourg", "nl": "Netherlands", "be": "Belgium",
+    "at": "Austria", "se": "Sweden", "no": "Norway", "dk": "Denmark", "fi": "Finland",
+    "ie": "Ireland", "uk": "UK", "fr": "France", "de": "Germany", "pl": "Poland",
+    "cz": "Czech Republic", "hu": "Hungary", "ro": "Romania", "bg": "Bulgaria", "hr": "Croatia",
+    "si": "Slovenia", "br": "Brazil", "mx": "Mexico", "pa": "Panama", "cr": "Costa Rica",
+    "co": "Colombia", "ar": "Argentina", "cl": "Chile", "pe": "Peru", "ec": "Ecuador",
+    "uy": "Uruguay", "tt": "Trinidad and Tobago", "gy": "Guyana", "ca": "Canada",
+}
+
+
+def _infer_country_from_osm(tags: Dict[str, Any], dom: str, email: str, fallback_country: str) -> str:
+    raw_c = (tags.get("addr:country") or tags.get("ISO3166-1") or "").strip().upper()
+    if raw_c in ISO_COUNTRY_NAMES:
+        return ISO_COUNTRY_NAMES[raw_c]
+    for host in (dom, email.split("@", 1)[1] if "@" in email else ""):
+        if "." in host:
+            tld = host.rsplit(".", 1)[-1].lower()
+            if tld in TLD_TO_COUNTRY:
+                return TLD_TO_COUNTRY[tld]
+    return fallback_country
+
+
+def gather_free_overpass_candidates(seen_domains: Set[str], seen_emails: Set[str]) -> List[Dict[str, Any]]:
     """
+    Zero-API-cost global physical mosque & Islamic center discovery via OpenStreetMap Overpass API.
+    Strictly excludes US and Hong Kong, prioritizes high-language-diversity & tourism hubs first.
+    """
+    overpass_batches = [
+        ("1", 0, "Malaysia", "MY|SG|JP|KR|TH|TW|ID|BN|PH|VN|KH|AU|NZ"),
+        ("2", 0, "UAE", "AE|QA|BH|OM|KW|SA|JO|NP|MV|LK|MU|SC|KE|TZ|UG|RW|ET"),
+        ("3", 0, "Turkey", "TR|ES|IT|PT|GR|CY|MT|BA|AL|XK|MK|ME|AZ|GE|ZA|NG|GH|MA|TN|EG|CH|LU"),
+        ("4", 0, "Brazil", "BR|MX|PA|CR|CO|AR|CL|PE|EC|UY|PY|TT|GY|SR|BB|JM|BS|CW"),
+        ("3", 1, "Europe", "NL|BE|AT|SE|NO|DK|FI|IE|PL|CZ|HU|RO|BG|HR|SI|GB|FR|DE"),
+        ("4", 1, "Canada", "CA"),
+    ]
+    endpoints = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter",
+    ]
     candidates: List[Dict[str, Any]] = []
     local_doms: Set[str] = set()
-    try:
-        r = requests.get(
-            "https://query.wikidata.org/sparql",
-            params={"query": sparql, "format": "json"},
-            headers={"User-Agent": "MishkahAI-MosqueFinder/2.0 (https://github.com/12345Shahid)"},
-            timeout=25,
-        )
-        if r.status_code != 200:
-            logger.warning(f"Wikidata SPARQL status {r.status_code}")
-            return []
-        rows = r.json().get("results", {}).get('bindings', [])
-        for row in rows:
-            title = (row.get("itemLabel", {}).get("value") or "").strip()
-            country = (row.get("countryLabel", {}).get("value") or "").strip()
-            website = (row.get("website", {}).get("value") or "").strip()
-            wd_email = (row.get("email", {}).get("value") or "").strip().lower()
-            if wd_email.startswith("mailto:"):
-                wd_email = wd_email[7:]
-            if not title or (title.startswith("Q") and title[1:].isdigit()):
+    local_ems: Set[str] = set()
+
+    for slot_id, priority_tier, default_country, iso_regex in overpass_batches:
+        ov_query = f"""[out:json][timeout:30];
+area["ISO3166-1"~"^({iso_regex})$"]->.a;
+(
+  nwr["religion"="muslim"]["website"](area.a);
+  nwr["religion"="muslim"]["contact:website"](area.a);
+  nwr["religion"="muslim"]["url"](area.a);
+  nwr["religion"="muslim"]["email"](area.a);
+  nwr["religion"="muslim"]["contact:email"](area.a);
+  nwr["building"="mosque"]["website"](area.a);
+  nwr["building"="mosque"]["contact:website"](area.a);
+  nwr["building"="mosque"]["email"](area.a);
+  nwr["building"="mosque"]["contact:email"](area.a);
+);
+out tags 5000;"""
+        elements: List[Dict[str, Any]] = []
+        for ep in endpoints:
+            try:
+                r = requests.post(
+                    ep,
+                    data={"data": ov_query},
+                    headers={"User-Agent": "MishkahAI-MosqueFinder/2.2 (https://github.com/12345Shahid)"},
+                    timeout=35,
+                )
+                if r.status_code == 200:
+                    elements = r.json().get("elements", []) or []
+                    break
+            except Exception as e:
+                logger.warning(f"Overpass ({ep}) batch Slot {slot_id} error: {e}")
+
+        for el in elements:
+            tags = el.get("tags") or {}
+            title = (tags.get("name:en") or tags.get("int_name") or tags.get("name") or tags.get("official_name") or "").strip()
+            website = (tags.get("website") or tags.get("contact:website") or tags.get("url") or "").strip()
+            osm_em = (tags.get("email") or tags.get("contact:email") or "").strip().lower()
+            if ";" in osm_em:
+                osm_em = osm_em.split(";", 1)[0].strip()
+            if osm_em.startswith("mailto:"):
+                osm_em = osm_em[7:].strip()
+            if ";" in website:
+                website = website.split(";", 1)[0].strip()
+
+            # Reject schools/cemeteries/shops tagged religion=muslim unless also mosque/islamic center
+            amenity = (tags.get("amenity") or "").lower()
+            if amenity in ("school", "kindergarten", "grave_yard", "hospital", "clinic", "restaurant", "fast_food"):
                 continue
-            if not is_likely_mosque(title, "Mosque"):
+            if not title:
+                title = "Islamic Center"
+            if any(b in title.lower() for b in BAD_TITLE_WORDS):
                 continue
-            t_low = title.lower()
-            if any(b in t_low for b in BAD_TITLE_WORDS):
+
+            dom = norm_domain(website) if website else ""
+            if dom and is_blocked_domain(dom):
+                dom = ""
+                website = ""
+
+            has_valid_osm_em = "@" in osm_em and not any(b in osm_em for b in JUNK_EMAIL_SUBSTRINGS)
+            if not website and not has_valid_osm_em:
                 continue
-            if not website and "@" in wd_email:
-                website = "https://" + wd_email.split("@", 1)[1]
-            if not website:
+
+            city = (tags.get("addr:city") or tags.get("addr:suburb") or tags.get("addr:town") or "").strip()
+            country = _infer_country_from_osm(tags, dom, osm_em, default_country)
+            if not city:
+                city = country
+
+            geo_blob = f"{title} {city} {country} {tags.get('addr:full', '')} {tags.get('addr:street', '')}"
+            if is_excluded_geo(geo_blob, dom, osm_em):
                 continue
-            dom = norm_domain(website)
-            if is_blocked_domain(dom) or is_excluded_geo(f"{title} {country}", dom, wd_email):
+
+            if has_valid_osm_em and (osm_em in seen_emails or osm_em in local_ems):
+                if not dom or dom in PUBLIC_DOMAINS:
+                    continue
+
+            if dom and dom not in PUBLIC_DOMAINS:
+                if dom in seen_domains or dom in local_doms:
+                    continue
+                local_doms.add(dom)
+            elif has_valid_osm_em:
+                local_ems.add(osm_em)
+            else:
                 continue
-            if dom in seen_domains or dom in local_doms:
-                continue
-            local_doms.add(dom)
-            slot_id, lang = _country_to_slot_lang(country)
-            is_high_div = 0 if country.strip().lower() in HIGH_DIVERSITY_COUNTRIES else 1
+
+            _, inferred_lang = _country_to_slot_lang(country)
+            if dom.endswith((".de", ".at")) and country in ("Europe", "Germany", "Austria"):
+                inferred_lang = "de"
+            elif dom.endswith(".fr") or country in ("France", "Morocco"):
+                inferred_lang = "fr"
+
+            is_high_div = 0 if (priority_tier == 0 or country.lower() in HIGH_DIVERSITY_COUNTRIES) else 1
+            # Prefer candidates that ALREADY carry a direct email in OpenStreetMap tags (instant MX verify, no crawl needed!)
+            direct_em_boost = 0 if has_valid_osm_em else 1
+
             candidates.append({
                 "brand_name": title,
                 "raw_website": website,
-                "address": country,
-                "city": country,
+                "address": f"{city}, {country}",
+                "city": city,
                 "country": country,
                 "slot_id": slot_id,
-                "language": lang,
-                "snippet_emails": [wd_email] if wd_email else [],
-                "_priority": is_high_div,
+                "language": inferred_lang,
+                "snippet_emails": [osm_em] if has_valid_osm_em else [],
+                "_priority": (is_high_div, direct_em_boost),
             })
-    except Exception as e:
-        logger.warning(f"Wikidata fallback error: {e}")
-    # Prioritize high-diversity / tourism countries ahead of generic European/Canadian entries
+
+    candidates.sort(key=lambda c: c.get("_priority", (1, 1)))
+    return candidates
+
+
+def gather_free_wikidata_candidates(seen_domains: Set[str], seen_emails: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
+    """Zero-API-cost global mosque & Islamic center discovery via Wikidata SPARQL (excluding USA & Hong Kong)."""
+    seen_em_set = seen_emails or set()
+    queries = [
+        """
+        SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
+          VALUES ?type { wd:Q32815 wd:Q1327579 }
+          ?item wdt:P31 ?type .
+          ?item wdt:P17 ?country .
+          FILTER(?country != wd:Q30 && ?country != wd:Q8646)
+          { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
+          SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
+        }
+        LIMIT 3000
+        """,
+        """
+        SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
+          ?item wdt:P140 wd:Q432 .
+          ?item wdt:P17 ?country .
+          FILTER(?country != wd:Q30 && ?country != wd:Q8646)
+          { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
+          SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
+        }
+        LIMIT 2500
+        """,
+    ]
+    candidates: List[Dict[str, Any]] = []
+    local_doms: Set[str] = set()
+    local_ems: Set[str] = set()
+    for sparql in queries:
+        try:
+            r = requests.get(
+                "https://query.wikidata.org/sparql",
+                params={"query": sparql, "format": "json"},
+                headers={"User-Agent": "MishkahAI-MosqueFinder/2.2 (https://github.com/12345Shahid)"},
+                timeout=25,
+            )
+            if r.status_code != 200:
+                logger.warning(f"Wikidata SPARQL status {r.status_code}")
+                continue
+            rows = r.json().get("results", {}).get("bindings", [])
+            for row in rows:
+                title = (row.get("itemLabel", {}).get("value") or "").strip()
+                country = (row.get("countryLabel", {}).get("value") or "").strip()
+                website = (row.get("website", {}).get("value") or "").strip()
+                wd_email = (row.get("email", {}).get("value") or "").strip().lower()
+                if wd_email.startswith("mailto:"):
+                    wd_email = wd_email[7:]
+                if not title or (title.startswith("Q") and title[1:].isdigit()):
+                    continue
+                if not is_likely_mosque(title, "Mosque"):
+                    continue
+                if any(b in title.lower() for b in BAD_TITLE_WORDS):
+                    continue
+                dom = norm_domain(website) if website else ""
+                if dom and is_blocked_domain(dom):
+                    dom = ""
+                    website = ""
+                has_em = "@" in wd_email and not any(b in wd_email for b in JUNK_EMAIL_SUBSTRINGS)
+                if not website and not has_em:
+                    continue
+                if is_excluded_geo(f"{title} {country}", dom, wd_email):
+                    continue
+                if dom and dom not in PUBLIC_DOMAINS:
+                    if dom in seen_domains or dom in local_doms:
+                        continue
+                    local_doms.add(dom)
+                elif has_em:
+                    if wd_email in seen_em_set or wd_email in local_ems:
+                        continue
+                    local_ems.add(wd_email)
+                else:
+                    continue
+                slot_id, lang = _country_to_slot_lang(country)
+                is_high_div = 0 if country.strip().lower() in HIGH_DIVERSITY_COUNTRIES else 1
+                candidates.append({
+                    "brand_name": title,
+                    "raw_website": website,
+                    "address": country,
+                    "city": country,
+                    "country": country,
+                    "slot_id": slot_id,
+                    "language": lang,
+                    "snippet_emails": [wd_email] if has_em else [],
+                    "_priority": is_high_div,
+                })
+        except Exception as e:
+            logger.warning(f"Wikidata fallback error: {e}")
     candidates.sort(key=lambda c: c.get("_priority", 1))
     return candidates
 
@@ -1210,48 +1414,55 @@ def clean_mosque_title(raw_title: str, domain: str) -> str:
 
 
 def enrich_single_candidate(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Resolves URL, checks direct snippet emails or fast-crawls site, runs live DNS MX verification."""
-    resolved_url = resolve_website_url(cand["raw_website"])
-    dom = norm_domain(resolved_url)
-    if is_blocked_domain(dom):
-        return None
+    """Resolves URL, checks direct OSM/Wikidata/snippet emails or fast-crawls site, runs live DNS MX verification."""
+    raw_web = (cand.get("raw_website") or "").strip()
+    resolved_url = resolve_website_url(raw_web) if raw_web else ""
+    dom = norm_domain(resolved_url) if resolved_url else ""
+    if dom and is_blocked_domain(dom):
+        dom = ""
+        resolved_url = ""
+
     geo_blob = f"{cand.get('brand_name', '')} {cand.get('address', '')} {cand.get('city', '')} {cand.get('country', '')}"
     if is_excluded_geo(geo_blob, dom):
         return None
 
     candidate_emails: List[str] = []
-    # Check pre-extracted snippet emails matching this mosque's own domain first
+    # Check pre-extracted direct/snippet emails first (e.g. OpenStreetMap email/contact:email or Wikidata P968)
     for sem in cand.get("snippet_emails", []):
-        sem_low = sem.strip().lower()
+        sem_low = urllib_unquote(sem).strip().lower() if "%" in sem else sem.strip().lower()
         if any(b in sem_low for b in JUNK_EMAIL_SUBSTRINGS) or is_hong_kong_target("", dom, sem_low):
             continue
         sed = norm_domain(sem_low.split("@", 1)[1]) if "@" in sem_low else ""
-        if sed == dom or sed.endswith("." + dom) or sed in PUBLIC_DOMAINS:
+        if not sed or is_blocked_domain(sed):
+            continue
+        if not dom or sed == dom or sed.endswith("." + dom) or sed in PUBLIC_DOMAINS or not cand.get("from_organic"):
             candidate_emails.append(sem_low)
 
-    if not candidate_emails:
+    if not candidate_emails and resolved_url and dom:
         candidate_emails = crawl_mosque_website_emails(
             resolved_url, dom, require_mosque_html=bool(cand.get("from_organic"))
         )
-    if not candidate_emails:
+    if not candidate_emails and dom:
         candidate_emails = _hunter_domain_lookup(dom)
     if not candidate_emails:
-        return {"_dead_domain": dom}
+        return {"_dead_domain": dom} if dom else None
 
     for raw_em in candidate_emails:
         if any(w in raw_em.lower() for w in ("church", "bible", "temple", "synagogue", "baptist", "parish", "catholic", "anglican", "lutheran", "methodist")):
             continue
         ok, mx_reason, clean_em = verify_email(raw_em)
         if ok:
+            em_dom = norm_domain(clean_em.split("@", 1)[1]) if "@" in clean_em else ""
+            effective_dom = dom if (dom and dom not in PUBLIC_DOMAINS) else (em_dom if em_dom not in PUBLIC_DOMAINS else "")
             return {
                 **cand,
-                "brand_name": clean_mosque_title(cand["brand_name"], dom),
+                "brand_name": clean_mosque_title(cand["brand_name"], effective_dom or "mosque"),
                 "website_url": resolved_url,
-                "website_domain": dom,
+                "website_domain": effective_dom,
                 "best_contact_email": clean_em,
                 "mx_server": mx_reason,
             }
-    return None
+    return {"_dead_domain": dom} if dom else None
 
 
 def harvest_non_us_mosques(
@@ -1519,27 +1730,36 @@ def harvest_non_us_mosques(
                 completed_set.clear()
             pages_checked += 1
 
-    # Free Zero-API-Credit Fallback (Wikidata SPARQL prioritized by high-diversity hubs; no Canada suburb flood)
+    # Free Zero-API-Credit Global Mosque Discovery (OpenStreetMap Overpass Physical Mosques + Wikidata SPARQL)
     if len(newly_verified) < target_new:
-        print("🌐 Running Zero-API-Cost Global Mosque Discovery (Wikidata SPARQL — Diversity Hubs Priority)...")
-        free_cands: List[Dict[str, Any]] = []
-        wd_cands = gather_free_wikidata_candidates(seen_domains)
+        print("🌐 Running Zero-API-Cost Global Mosque Discovery (OpenStreetMap Overpass + Wikidata — Diversity Hubs First)...")
+        osm_cands = gather_free_overpass_candidates(seen_domains, seen_emails)
+        wd_cands = gather_free_wikidata_candidates(seen_domains, seen_emails)
         by_s: Dict[str, List[Dict[str, Any]]] = {"1": [], "2": [], "3": [], "4": []}
-        for c in wd_cands:
+        seen_free_keys: Set[str] = set()
+        for c in osm_cands + wd_cands:
+            k = norm_domain(c.get("raw_website") or "")
+            if not k or k in PUBLIC_DOMAINS:
+                k = (c.get("snippet_emails") or [""])[0]
+            if not k or k in seen_free_keys:
+                continue
+            seen_free_keys.add(k)
             by_s[c["slot_id"]].append(c)
+
+        free_cands: List[Dict[str, Any]] = []
         max_l = max((len(v) for v in by_s.values()), default=0)
         for idx in range(max_l):
             for sid in ("1", "2", "3", "4"):
                 if idx < len(by_s[sid]):
                     free_cands.append(by_s[sid][idx])
 
-        print(f"   ↳ Discovered {len(free_cands)} fresh unseen candidate mosque websites (WD={len(wd_cands)}). Enriching...")
-        chunk_size = 45
+        print(f"   ↳ Discovered {len(free_cands)} fresh unseen physical mosques (OSM={len(osm_cands)}, WD={len(wd_cands)}). Enriching...")
+        chunk_size = 80
         for start in range(0, len(free_cands), chunk_size):
             if len(newly_verified) >= target_new:
                 break
             batch = free_cands[start : start + chunk_size]
-            with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=20) as ex:
                 results = list(ex.map(enrich_single_candidate, batch))
             for res in results:
                 if not res:
