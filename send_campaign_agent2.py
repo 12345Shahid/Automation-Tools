@@ -29,6 +29,38 @@ from src.email_sender import EmailSender
 from src.email_verifier import verify_email
 from mishkah_followup_engine import record_initial_send, STATE_FILE as FOLLOWUP_STATE_FILE
 from mishkah_templates import build_localized_pitch
+from mishkah_ai_helper import ai_personalize_tourist_pitch
+
+PRIORITY_TOURIST_COUNTRIES = {"malaysia", "thailand", "maldives"}
+ALLOWED_MY_GOV_HINTS = (
+    "masjid", "islam", "jawi", "jais", "jaim", "jaik", "jheaipp", "jheains",
+    "mainpp", "maim", "muis", "maij", "maidam", "mssaas", "jakim",
+)
+ALLOWED_MV_GOV_DOMAINS = {
+    "islamicaffairs.gov.mv", "malecity.gov.mv", "adducity.gov.mv",
+    "fuvahmulah.gov.mv", "maafushi.gov.mv", "kulhudhuffushicity.gov.mv",
+    "ukulhas.gov.mv", "dhigurah.gov.mv", "thulusdhoo.gov.mv", "rasdhoo.gov.mv",
+    "gulhi.gov.mv", "dhangethi.gov.mv", "huraa.gov.mv", "naifaru.gov.mv",
+    "maamigili.gov.mv", "fonadhoo.gov.mv", "vilufushi.gov.mv", "eydhafushi.gov.mv",
+    "mathiveri.gov.mv", "feridhoo.gov.mv", "fulhadhoo.gov.mv", "goidhoo.gov.mv",
+    "kudahuvadhoo.gov.mv", "dhiffushi.gov.mv", "guraidhoo.gov.mv", "thoddoo.gov.mv",
+    "fulidhoo.gov.mv", "dharavandhoo.gov.mv", "hangnaameedhoo.gov.mv",
+    "himmafushi.gov.mv", "omadhoo.gov.mv", "keyodhoo.gov.mv", "felidhoo.gov.mv",
+    "thinadhoo.gov.mv", "thinadhoocity.gov.mv", "gan.gov.mv", "mahibadhoo.gov.mv",
+    "velidhoo.gov.mv", "ungoofaru.gov.mv", "manadhoo.gov.mv", "nilandhoo.gov.mv",
+    "veymandoo.gov.mv", "villingili.gov.mv", "bodufolhudhoo.gov.mv", "aamaalhos.gov.mv",
+    "kamadhoo.gov.mv", "kendhoo.gov.mv", "kudarikilu.gov.mv", "fenfushi.gov.mv",
+    "meedhoo.gov.mv", "bodufulhadhoo.gov.mv",
+}
+
+
+def _is_allowed_mosque_gov(dom: str) -> bool:
+    d = _norm_domain(dom)
+    if not d:
+        return False
+    if d.endswith(".gov.my") and any(h in d for h in ALLOWED_MY_GOV_HINTS):
+        return True
+    return d in ALLOWED_MV_GOV_DOMAINS or any(d.endswith("." + a) for a in ALLOWED_MV_GOV_DOMAINS)
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] [agent2_dispatcher]: %(message)s")
@@ -58,8 +90,14 @@ TRACKING_COLUMNS = [
 
 
 PUBLIC_EMAIL_DOMAINS = {
-    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "live.com",
-    "yahoo.com", "yahoo.co.uk", "yahoo.com.au", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com"
+    "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.co.uk",
+    "live.com", "live.co.uk", "yahoo.com", "yahoo.co.uk", "yahoo.com.au",
+    "yahoo.ca", "yahoo.com.my", "yahoo.com.sg", "yahoo.co.id", "ymail.com",
+    "rocketmail.com", "hotmail.my", "hotmail.sg", "hotmail.es", "hotmail.fr",
+    "hotmail.de", "outlook.my", "outlook.sg", "outlook.co.th", "outlook.co",
+    "singnet.com.sg", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com",
+    "btinternet.com", "sky.com", "gmx.de", "web.de", "t-online.de", "orange.fr",
+    "free.fr", "wanadoo.fr", "laposte.net", "mail.com",
 }
 
 
@@ -231,13 +269,14 @@ def run_dispatcher(
             continue
         if dom.endswith((".hk", ".us", ".gov", ".mil", ".edu")) or em_dom.endswith((".hk", ".us", ".gov", ".mil", ".edu")):
             continue
-        if any(g in dom or g in em_dom for g in (".gov.", ".gob.", ".gouv.", ".go.id", ".go.kr", ".go.jp", ".go.th", ".go.my", ".go.ke", ".go.tz", "comune.", "komdigi.")):
+        is_allowed_gov = _is_allowed_mosque_gov(dom) or _is_allowed_mosque_gov(em_dom)
+        if not is_allowed_gov and any(g in dom or g in em_dom for g in (".gov.", ".gob.", ".gouv.", ".go.id", ".go.kr", ".go.jp", ".go.th", ".go.my", ".go.ke", ".go.tz", "comune.", "komdigi.")):
             continue
         if title_low in ("indonesia", "malaysia", "europe", "germany", "france", "turkey", "canada", "uk", "uae", "qatar", "brazil"):
             continue
-        if em_dom in ("exemple.com", "example.com", "example.org", "viator.com", "getyourguide.com", "pbase.com", "advantour.com", "erbimelektronik.com", "exploregranada.org"):
+        if em_dom in ("exemple.com", "example.com", "example.org", "viator.com", "getyourguide.com", "pbase.com", "advantour.com", "erbimelektronik.com", "exploregranada.org", "company.com", "evil.com", "theearth.com", "infinite.com", "thic.or.th", "forevervacation.com", "holidaygogogo.com", "holidify.com", "timeout.com", "persee.fr", "phuket.net", "ffthai.com"):
             continue
-        if any(bad in title_low for bad in ("sound system", ": history", "guided tour", "private transfer", "junk removal", "movers", "cleaning service", "pest control", "car rental", "plumber", "locksmith", "primary school", "high school", "secondary school", "kindergarten")):
+        if any(bad in title_low for bad in ("sound system", ": history", "guided tour", "private transfer", "junk removal", "movers", "cleaning service", "pest control", "car rental", "plumber", "locksmith", "primary school", "high school", "secondary school", "kindergarten", "grammar school", "preparatory school", "girls school", "boys school", "schools trust", "health service", "grabfeld", "friedhof", "burial")):
             continue
         if email in sent_emails or email in seen_in_batch:
             continue
@@ -263,10 +302,20 @@ def run_dispatcher(
         else:
             overflow_leads.append(l)
 
+    def _dispatch_priority(item: Dict[str, Any]):
+        co = (item.get("country") or "").strip().lower()
+        is_target = 0 if co in PRIORITY_TOURIST_COUNTRIES else 1
+        t_score = int(item.get("tourist_score") or 5)
+        return (is_target, -t_score)
+
+    valid_leads.sort(key=_dispatch_priority)
+    overflow_leads.sort(key=_dispatch_priority)
+
     if allow_overflow and len(valid_leads) < max_emails and overflow_leads:
         needed_extra = max_emails - len(valid_leads)
         print(f"🔄 [Overflow Fill] Slot {slot_filter} had {len(valid_leads)} leads; filling +{min(needed_extra, len(overflow_leads))} ready diversity leads to hit full batch target ({max_emails}).")
         valid_leads.extend(overflow_leads[:needed_extra])
+        valid_leads.sort(key=_dispatch_priority)
 
     filter_info = f" in Slot {slot_filter}" if slot_filter else ""
     print(f"Total leads in file: {len(leads)} | Already contacted by Agent 2: {len(sent_emails)} | Qualified to send: {len(valid_leads)}\n")
@@ -284,11 +333,14 @@ def run_dispatcher(
         subject = (lead.get("cold_email_subject") or "").strip()
         body = (lead.get("cold_email_body") or "").strip()
         if not subject or not body:
-            subject, body = build_localized_pitch(
-                brand,
-                lead.get("city", ""),
-                lead.get("country", ""),
-                lead.get("language", "en"),
+            subject, body, _ = ai_personalize_tourist_pitch(
+                name=brand,
+                city=lead.get("city", ""),
+                country=lead.get("country", ""),
+                lang=lead.get("language", "en"),
+                tourist_hook=lead.get("tourist_hook", ""),
+                tourist_score=int(lead.get("tourist_score") or 7),
+                entity_type=lead.get("entity_type", "mosque"),
                 seed_key=raw_to_email,
             )
         product = lead.get("product_name", "")

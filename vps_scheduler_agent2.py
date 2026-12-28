@@ -75,10 +75,10 @@ TRACKER_SYNC_HOUR = 18
 TRACKER_SYNC_MINUTE = 0
 
 SCHEDULE_MAP = [
-    {"slot": "1", "name": "Slot 1: Asia-Pacific Tourism & Multi-Lingual Hubs (MY, SG, JP, KR, TH, TW, ID, AU, NZ)", "trigger_hour": 12, "trigger_minute": 0, "max_per_slot": 56, "allow_overflow": True},
-    {"slot": "2", "name": "Slot 2: Gulf Expat Hubs, South Asia Tourism & Indian Ocean (UAE, QA, BH, OM, KW, NP, MV, LK, MU, KE)", "trigger_hour": 14, "trigger_minute": 15, "max_per_slot": 56, "allow_overflow": True},
-    {"slot": "3", "name": "Slot 3: Eurasian/Med Tourism Crossroads & Cosmopolitan Capitals (TR, Balkans, ES, IT, PT, GR, ZA, EU/UK Hubs)", "trigger_hour": 16, "trigger_minute": 30, "max_per_slot": 56, "allow_overflow": True},
-    {"slot": "4", "name": "Slot 4: Latin America, Caribbean & Cosmopolitan Americas Gateways (BR, MX, PA, CO, AR, TT, CA Hubs)", "trigger_hour": 20, "trigger_minute": 0, "max_per_slot": 104, "allow_overflow": True},
+    {"slot": "1", "name": "Slot 1: Malaysia & Thailand Tourist Mosques (KL, Putrajaya, Penang, Langkawi, Melaka, Sabah, Bangkok, Phuket, Krabi, Chiang Mai)", "trigger_hour": 12, "trigger_minute": 0, "max_per_slot": 56, "allow_overflow": True},
+    {"slot": "2", "name": "Slot 2: Maldives Tourist Islands & Regional Tourist Hubs (Male, Hulhumale, Maafushi, Dhigurah, Ukulhas, Addu, Fuvahmulah)", "trigger_hour": 14, "trigger_minute": 15, "max_per_slot": 56, "allow_overflow": True},
+    {"slot": "3", "name": "Slot 3: Priority MY/TH/MV Overflow & Eurasian/Med Tourism Crossroads", "trigger_hour": 16, "trigger_minute": 30, "max_per_slot": 56, "allow_overflow": True},
+    {"slot": "4", "name": "Slot 4: Priority MY/TH/MV Overflow & Americas Gateways", "trigger_hour": 20, "trigger_minute": 0, "max_per_slot": 104, "allow_overflow": True},
     {"slot": "5", "name": "Slot 5: Daily Safe-Quota Completion Sweep (Fills all 8 accounts up to 224/day)", "trigger_hour": 21, "trigger_minute": 30, "max_per_slot": 120, "allow_overflow": True, "is_sweep": True},
 ]
 

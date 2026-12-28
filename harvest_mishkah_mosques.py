@@ -28,7 +28,11 @@ from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlparse, unquote as urllib_unquote
 
 import requests
+import urllib3
+from bs4 import BeautifulSoup
 from dotenv import load_dotenv
+
+urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -37,6 +41,50 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.email_verifier import verify_email
 from send_campaign_agent2 import load_sent_domains, load_sent_emails
 from mishkah_templates import build_localized_pitch
+from mishkah_ai_helper import (
+    ai_extract_obfuscated_email,
+    ai_personalize_tourist_pitch,
+    ai_verify_and_score_mosques,
+    deterministic_tourist_assessment,
+    get_ai_status,
+    reset_ai_run_budget,
+)
+
+PRIORITY_TOURIST_COUNTRIES = {"malaysia", "thailand", "maldives"}
+
+ALLOWED_MY_GOV_HINTS = (
+    "masjid", "islam", "jawi", "jais", "jaim", "jaik", "jheaipp", "jheains",
+    "mainpp", "maim", "muis", "maij", "maidam", "mssaas", "jakim",
+)
+
+ALLOWED_MV_GOV_DOMAINS = {
+    "islamicaffairs.gov.mv", "malecity.gov.mv", "adducity.gov.mv",
+    "fuvahmulah.gov.mv", "maafushi.gov.mv", "kulhudhuffushicity.gov.mv",
+    "ukulhas.gov.mv", "dhigurah.gov.mv", "thulusdhoo.gov.mv", "rasdhoo.gov.mv",
+    "gulhi.gov.mv", "dhangethi.gov.mv", "huraa.gov.mv", "naifaru.gov.mv",
+    "maamigili.gov.mv", "fonadhoo.gov.mv", "vilufushi.gov.mv", "eydhafushi.gov.mv",
+    "mathiveri.gov.mv", "feridhoo.gov.mv", "fulhadhoo.gov.mv", "goidhoo.gov.mv",
+    "kudahuvadhoo.gov.mv", "dhiffushi.gov.mv", "guraidhoo.gov.mv", "thoddoo.gov.mv",
+    "fulidhoo.gov.mv", "dharavandhoo.gov.mv", "hangnaameedhoo.gov.mv",
+    "himmafushi.gov.mv", "omadhoo.gov.mv", "keyodhoo.gov.mv", "felidhoo.gov.mv",
+    "thinadhoo.gov.mv", "thinadhoocity.gov.mv", "gan.gov.mv", "mahibadhoo.gov.mv",
+    "velidhoo.gov.mv", "ungoofaru.gov.mv", "manadhoo.gov.mv", "nilandhoo.gov.mv",
+    "veymandoo.gov.mv", "villingili.gov.mv", "bodufolhudhoo.gov.mv", "aamaalhos.gov.mv",
+    "kamadhoo.gov.mv", "kendhoo.gov.mv", "kudarikilu.gov.mv", "fenfushi.gov.mv",
+    "meedhoo.gov.mv", "bodufulhadhoo.gov.mv",
+}
+
+
+def is_allowed_tourist_mosque_gov_domain(dom: str) -> bool:
+    """Allows verified Malaysia state/federal mosque portals (.gov.my) and Maldives mosque/island councils (.gov.mv)."""
+    d = (dom or "").strip().lower()
+    if not d:
+        return False
+    if d.endswith(".gov.my") and any(h in d for h in ALLOWED_MY_GOV_HINTS):
+        return True
+    if d in ALLOWED_MV_GOV_DOMAINS or any(d.endswith("." + a) for a in ALLOWED_MV_GOV_DOMAINS):
+        return True
+    return False
 
 load_dotenv()
 
@@ -54,7 +102,10 @@ HARVESTER_STATE_FILE = DATA_DIR / "mishkah_harvester_state.json"
 PUBLIC_DOMAINS = {
     "gmail.com", "googlemail.com", "outlook.com", "hotmail.com", "hotmail.co.uk",
     "live.com", "live.co.uk", "yahoo.com", "yahoo.co.uk", "yahoo.com.au",
-    "yahoo.ca", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com",
+    "yahoo.ca", "yahoo.com.my", "yahoo.com.sg", "yahoo.co.id", "ymail.com",
+    "rocketmail.com", "hotmail.my", "hotmail.sg", "hotmail.es", "hotmail.fr",
+    "hotmail.de", "outlook.my", "outlook.sg", "outlook.co.th", "outlook.co",
+    "singnet.com.sg", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com",
     "btinternet.com", "sky.com", "gmx.de", "web.de", "t-online.de", "orange.fr",
     "free.fr", "wanadoo.fr", "laposte.net", "mail.com",
 }
@@ -91,7 +142,12 @@ BLOCKED_SITE_DOMAINS = {
     "pennyappeal.org", "10mag.com", "ilmify.app", "rentechdigital.com",
     "halalbiz.ca", "ontariobusinesslist.com", "nationaltrust.com.au", "themuslimvibe.com",
     "prayersconnect.com", "istanbulmosques.com", "advantour.com", "erbimelektronik.com",
-    "exploregranada.org",
+    "exploregranada.org", "forevervacation.com", "holidaygogogo.com", "holidify.com",
+    "timeout.com", "onpenang.com", "visitselangor.com", "persee.fr", "goldenpages.co",
+    "phuket.net", "ffthai.com", "lexissuitespenang.com", "halal-navi.com",
+    "infaqpay.my", "masjidpro.my", "jejakmasjid.my", "wao.org.my", "contact.page",
+    "infinite.com", "thic.or.th", "qiyam.com.my", "infobelpro.com", "dialisis.my",
+    "smasjid.my", "downtownjb.my", "mymasjid.my",
 }
 
 JUNK_EMAIL_SUBSTRINGS = (
@@ -105,6 +161,11 @@ JUNK_EMAIL_SUBSTRINGS = (
     "@www.", "bbc.co.uk", "parliament.uk", "charitychoice.co.uk", "minbar.fr",
     "mosquedirectory.", "salatomatic.", "islamicfinder.", "mawaqit.", "justgiving.",
     "viator.com", "getyourguide.", "expedia.", "booking.com", "pbase.com",
+    "needhelp@company.com", "kingsman@evil.com", "test@theearth.com",
+    "info@thic.or.th", "qiyamapp.official@gmail.com", "info@infinite.com",
+    "forevervacation.com", "holidaygogogo.com", "holidify.com", "timeout.com",
+    "onpenang.com", "visitselangor.com", "persee.fr", "phuket.net", "ffthai.com",
+    "lexis.my", "halal-navi.com", "hpcs.com.my", "contact.page",
 )
 
 BAD_TITLE_WORDS = (
@@ -130,6 +191,8 @@ BAD_TITLE_WORDS = (
     "digital marketing", "seo agency", "web design", "courier", "cargo", "salon",
     "appliance repair", "ac repair", "handyman", "roofing", "laundry",
     "primary school", "secondary school", "high school", "kindergarten", "nursery school", "preschool",
+    "grammar school", "preparatory school", "girls school", "boys school", "schools trust",
+    "health service", "medical clinic", "hospital", "grabfeld", "friedhof", "burial",
 )
 
 MOSQUE_TITLE_HINTS = (
@@ -165,25 +228,25 @@ US_STATE_ZIP_RE = re.compile(
 
 SLOT_META = {
     "1": {
-        "region_slot": "Slot 1: Asia-Pacific Tourism & Multi-Lingual Hubs (MY, SG, JP, KR, TH, TW, ID, AU, NZ)",
-        "timezone": "MYT / SGT / JST / KST / ICT / AEST",
-        "local_window": "01:30 PM – 06:30 PM Local",
-        "optimal_bst_window": "12:30 PM BST (UTC+6)",
+        "region_slot": "Slot 1: Malaysia & Thailand Tourist Mosques (KL, Putrajaya, Penang, Langkawi, Melaka, Sabah, Bangkok, Phuket, Krabi, Chiang Mai)",
+        "timezone": "MYT / ICT (UTC+7/+8)",
+        "local_window": "01:00 PM – 03:30 PM Local",
+        "optimal_bst_window": "12:00 PM BST (UTC+6)",
     },
     "2": {
-        "region_slot": "Slot 2: Gulf Expat Hubs, South Asia Tourism & Indian Ocean (UAE, QA, BH, OM, KW, NP, MV, LK, MU, KE)",
-        "timezone": "GST / AST / NPT / MVT / EAT",
-        "local_window": "11:30 AM – 02:15 PM Local",
-        "optimal_bst_window": "02:30 PM BST (UTC+6)",
+        "region_slot": "Slot 2: Maldives Tourist Islands & Regional Tourist Hubs (Male, Hulhumale, Maafushi, Dhigurah, Ukulhas, Addu, Fuvahmulah)",
+        "timezone": "MVT / GST (UTC+5/+4)",
+        "local_window": "01:15 PM – 03:15 PM Local",
+        "optimal_bst_window": "02:15 PM BST (UTC+6)",
     },
     "3": {
-        "region_slot": "Slot 3: Eurasian/Med Tourism Crossroads & Cosmopolitan Capitals (TR, Balkans, ES, IT, PT, GR, ZA, EU/UK Hubs)",
-        "timezone": "TRT / EET / CET / GMT / SAST",
-        "local_window": "10:00 AM – 01:00 PM Local",
-        "optimal_bst_window": "04:00 PM BST (UTC+6)",
+        "region_slot": "Slot 3: Eurasian/Med Tourism Crossroads & Secondary Global Overflow (TR, Balkans, ES, IT, PT, GR, EU/UK)",
+        "timezone": "TRT / EET / CET / GMT",
+        "local_window": "10:30 AM – 01:30 PM Local",
+        "optimal_bst_window": "04:30 PM BST (UTC+6)",
     },
     "4": {
-        "region_slot": "Slot 4: Latin America, Caribbean & Cosmopolitan Americas Gateways (BR, MX, PA, CO, AR, TT, CA Hubs)",
+        "region_slot": "Slot 4: Americas & Secondary Global Overflow (BR, MX, PA, CO, AR, TT, CA)",
         "timezone": "BRT / EST / CST / PST",
         "local_window": "09:00 AM – 12:00 PM Local",
         "optimal_bst_window": "08:00 PM BST (UTC+6)",
@@ -620,6 +683,8 @@ def is_likely_mosque(title: str, category: str = "") -> bool:
 def is_blocked_domain(dom: str) -> bool:
     if not dom:
         return True
+    if is_allowed_tourist_mosque_gov_domain(dom):
+        return False
     if dom.endswith((".hk", ".us", ".gov", ".mil", ".edu")):
         return True
     if any(g in dom for g in (
@@ -665,6 +730,17 @@ def resolve_website_url(raw_url: str) -> str:
     return u
 
 
+def _deobfuscate_email_text(txt: str) -> str:
+    """Decodes common mosque-directory email obfuscations like name[dot]x[@]gmail[dot]com."""
+    t = re.sub(r"\s*\[\s*dot\s*\]\s*", ".", txt, flags=re.I)
+    t = re.sub(r"\s*\(\s*dot\s*\)\s*", ".", t, flags=re.I)
+    t = re.sub(r"\s*\[\s*@\s*\]\s*", "@", t, flags=re.I)
+    t = re.sub(r"\s*\[\s*at\s*\]\s*", "@", t, flags=re.I)
+    t = re.sub(r"\s*\(\s*at\s*\)\s*", "@", t, flags=re.I)
+    t = re.sub(r"\s*\(\s*@\s*\)\s*", "@", t, flags=re.I)
+    return t
+
+
 def _extract_emails_from_html(html: str) -> Set[str]:
     found: Set[str] = set()
     for cf_hex in re.findall(r'data-cfemail=["\']([0-9a-fA-F]+)["\']', html):
@@ -674,10 +750,23 @@ def _extract_emails_from_html(html: str) -> Set[str]:
     for m in re.findall(r"mailto:([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})", html, flags=re.I):
         found.add(m.lower().strip())
     # Replace HTML tags with spaces BEFORE plain-text regex so adjacent tags never glue text onto an email
-    plain = re.sub(r"<[^>]+>", " ", html)
+    plain = _deobfuscate_email_text(re.sub(r"<[^>]+>", " ", html))
     for m in re.findall(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", plain):
         found.add(m.lower().strip())
     return found
+
+
+def _safe_http_get(url: str, headers: Dict[str, str], timeout: float = 4.5) -> Optional[requests.Response]:
+    """GET with automatic SSL verify=False retry for Malaysian/Maldivian .gov.my/.gov.mv intermediate certs."""
+    try:
+        return requests.get(url, timeout=timeout, headers=headers, allow_redirects=True)
+    except requests.exceptions.SSLError:
+        try:
+            return requests.get(url, timeout=timeout, headers=headers, allow_redirects=True, verify=False)
+        except Exception:
+            return None
+    except Exception:
+        return None
 
 
 def _discover_contact_links(html: str, root: str, expected_domain: str) -> List[str]:
@@ -726,15 +815,22 @@ def _html_looks_like_real_mosque(html: str) -> bool:
     return hits >= 2
 
 
-def crawl_mosque_website_emails(base_url: str, expected_domain: str, require_mosque_html: bool = False) -> List[str]:
+def crawl_mosque_website_emails(
+    base_url: str,
+    expected_domain: str,
+    require_mosque_html: bool = False,
+    mosque_name: str = "",
+    allow_ai_extract: bool = False,
+) -> Tuple[List[str], str]:
     """
-    Fast-fail mosque crawler: fetches homepage (timeout=3.5s), immediately bails if
-    unreachable, optionally verifies worship/mosque HTML markers for organic search links,
-    discovers real internal contact/impressum links from homepage HTML,
-    and checks at most 2 contact pages.
+    Fast-fail mosque crawler: fetches homepage (with SSL retry for .gov.my/.gov.mv),
+    optionally verifies worship/mosque HTML markers for organic search links,
+    discovers real internal contact/hubungi/impressum links, checks at most 2 contact pages,
+    and ONLY invokes Gemini obfuscated email extraction if regex found 0 emails on a reachable site.
+    Returns (sorted_emails, clean_page_snippet).
     """
     if not base_url:
-        return []
+        return [], ""
     parsed = urlparse(base_url)
     root = f"{parsed.scheme or 'https'}://{parsed.netloc}"
     headers = {
@@ -744,16 +840,20 @@ def crawl_mosque_website_emails(base_url: str, expected_domain: str, require_mos
 
     found_raw: Set[str] = set()
     home_html = ""
-    try:
-        r = requests.get(base_url, timeout=3.5, headers=headers, allow_redirects=True)
-        if r.status_code == 200 and r.text:
-            home_html = r.text
-            if require_mosque_html and not _html_looks_like_real_mosque(home_html):
-                return []
-            found_raw.update(_extract_emails_from_html(home_html))
-    except Exception:
-        # Fast-fail if primary URL does not respond
-        return []
+    contact_html = ""
+    r = _safe_http_get(base_url, headers=headers, timeout=4.5)
+    if r is None or r.status_code != 200 or not r.text:
+        return [], ""
+
+    home_html = r.text
+    if require_mosque_html and not _html_looks_like_real_mosque(home_html):
+        return [], ""
+    found_raw.update(_extract_emails_from_html(home_html))
+
+    # Build a clean short text snippet for downstream AI tourist verification
+    snippet_clean = re.sub(r"<script[^>]*>.*?</script>|<style[^>]*>.*?</style>", " ", home_html[:15000], flags=re.S | re.I)
+    snippet_clean = re.sub(r"<[^>]+>", " ", snippet_clean)
+    snippet_clean = re.sub(r"\s+", " ", snippet_clean).strip()[:260]
 
     has_direct_domain_email = any(
         em.endswith("@" + expected_domain) and not any(b in em for b in JUNK_EMAIL_SUBSTRINGS)
@@ -763,18 +863,21 @@ def crawl_mosque_website_emails(base_url: str, expected_domain: str, require_mos
     if not has_direct_domain_email:
         follow_urls = _discover_contact_links(home_html, root, expected_domain)
         if not follow_urls:
-            follow_urls = [f"{root}/contact", f"{root}/contact-us"]
+            follow_urls = [f"{root}/contact", f"{root}/contact-us", f"{root}/hubungi-kami", f"{root}/en/contact"]
         for url in follow_urls[:2]:
             if url == base_url:
                 continue
-            try:
-                r = requests.get(url, timeout=3.5, headers=headers, allow_redirects=True)
-                if r.status_code == 200 and r.text:
-                    found_raw.update(_extract_emails_from_html(r.text))
-                    if any(em.endswith("@" + expected_domain) for em in found_raw):
-                        break
-            except Exception:
-                continue
+            r2 = _safe_http_get(url, headers=headers, timeout=4.0)
+            if r2 is not None and r2.status_code == 200 and r2.text:
+                contact_html = r2.text
+                found_raw.update(_extract_emails_from_html(r2.text))
+                if any(em.endswith("@" + expected_domain) for em in found_raw):
+                    break
+
+    # Selective AI Touchpoint #2: ONLY when regex+deobfuscation found zero emails on a reachable mosque site
+    if not found_raw and allow_ai_extract:
+        ai_ems = ai_extract_obfuscated_email(contact_html or home_html, expected_domain, mosque_name)
+        found_raw.update(ai_ems)
 
     cleaned: Set[str] = set()
     for em in found_raw:
@@ -791,17 +894,17 @@ def crawl_mosque_website_emails(base_url: str, expected_domain: str, require_mos
         ed = norm_domain(em.split("@", 1)[1])
         same_dom = 0 if (expected_domain and (ed == expected_domain or ed.endswith("." + expected_domain))) else (1 if ed in PUBLIC_DOMAINS else 2)
         local = em.split("@", 1)[0]
-        if any(local.startswith(p) for p in ("imam", "secretary", "vorstand", "secretariat", "admin", "office", "board", "committee", "trustees", "chairman", "president")):
+        if any(local.startswith(p) for p in ("imam", "secretary", "secretariat", "vorstand", "admin", "office", "board", "committee", "trustees", "chairman", "president", "pro", "pr", "tourism")):
             role_rank = 0
         elif any(local.startswith(p) for p in ("info", "contact", "kontakt", "enquiries", "enquire", "enquiry", "hello", "mosque", "masjid", "general", "mail", "salam", "post")):
             role_rank = 1
-        elif any(local.startswith(p) for p in ("donations", "zakat", "finance", "events", "education", "madrasa", "nikah")):
+        elif any(local.startswith(p) for p in ("donations", "zakat", "finance", "events", "education", "madrasa", "nikah", "budget", "asset", "procurement")):
             role_rank = 3
         else:
             role_rank = 2
         return (same_dom, role_rank, em)
 
-    return sorted(list(cleaned), key=priority_key)
+    return sorted(list(cleaned), key=priority_key), snippet_clean
 
 
 def load_harvester_state() -> Dict[str, Any]:
@@ -1135,14 +1238,15 @@ def gather_free_wikidata_candidates(seen_domains: Set[str], seen_emails: Optiona
             True,
             """
             SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
-              VALUES ?type { wd:Q32815 wd:Q1327579 }
+              VALUES ?rootType { wd:Q32815 wd:Q1327579 }
+              ?type wdt:P279* ?rootType .
               ?item wdt:P31 ?type .
               ?item wdt:P17 ?country .
               FILTER(?country != wd:Q30 && ?country != wd:Q8646)
               { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
               SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
             }
-            LIMIT 3000
+            LIMIT 4500
             """,
         ),
         (
@@ -1389,10 +1493,18 @@ def enrich_single_candidate(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         if not dom or sed == dom or sed.endswith("." + dom) or sed in PUBLIC_DOMAINS or not cand.get("from_organic"):
             candidate_emails.append(sem_low)
 
+    page_snippet = (cand.get("page_snippet") or "").strip()
     if not candidate_emails and resolved_url and dom:
-        candidate_emails = crawl_mosque_website_emails(
-            resolved_url, dom, require_mosque_html=bool(cand.get("from_organic"))
+        is_priority_country = (cand.get("country") or "").strip().lower() in PRIORITY_TOURIST_COUNTRIES
+        candidate_emails, crawled_snippet = crawl_mosque_website_emails(
+            resolved_url,
+            dom,
+            require_mosque_html=bool(cand.get("from_organic")),
+            mosque_name=cand.get("brand_name", ""),
+            allow_ai_extract=is_priority_country,
         )
+        if crawled_snippet and not page_snippet:
+            page_snippet = crawled_snippet
     if not candidate_emails and dom:
         candidate_emails = _hunter_domain_lookup(dom)
     if not candidate_emails:
@@ -1418,8 +1530,592 @@ def enrich_single_candidate(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
                 "website_domain": effective_dom,
                 "best_contact_email": clean_em,
                 "mx_server": mx_reason,
+                "page_snippet": page_snippet,
             }
     return {"_dead_domain": dom} if dom else None
+
+
+# =============================================================================
+# PRIORITY TIER-0 HARVESTERS: MALAYSIA, THAILAND & MALDIVES TOURIST MOSQUES
+# =============================================================================
+
+THAI_TOURIST_PROVINCE_RANK: Dict[str, int] = {
+    "phuket": 10, "krabi": 10, "bangkok": 10, "chiang mai": 9, "chonburi": 9,
+    "pattaya": 9, "surat thani": 9, "samui": 9, "songkhla": 9, "hat yai": 9,
+    "phang nga": 9, "prachuap khiri khan": 8, "hua hin": 8, "satun": 8,
+    "chiang rai": 8, "ayutthaya": 8, "rayong": 7, "trang": 7, "phetchaburi": 7,
+    "kanchanaburi": 7, "nonthaburi": 7, "pathum thani": 7, "samut prakan": 7,
+    "pattani": 6, "yala": 6, "narathiwat": 6, "nakhon si thammarat": 6,
+}
+
+KL_TOURIST_AREA_HINTS = (
+    "hang tuah", "bukit bintang", "klcc", "ampang", "titiwangsa", "kampung baru",
+    "kg. baru", "kg baru", "jamek", "bangsar", "brickfields", "sentral", "damai",
+    "jalan ipoh", "sentul", "setapak", "wangsa", "putrajaya", "taman desa",
+    "bukit jalil", "sri petaling", "cheras", "duta", "negara", "wilayah",
+)
+
+
+def gather_malaysia_tourist_mosques(seen_domains: Set[str], seen_emails: Set[str]) -> List[Dict[str, Any]]:
+    """
+    Zero-API-cost Malaysia Tourist Mosque Discovery:
+      1. Iconic Malaysian tourist mosques & state Islamic authorities (.gov.my / official domains).
+      2. Official JAWI Kuala Lumpur & Putrajaya Mosque Directory (with [dot]/[@] de-obfuscation).
+      3. OpenStreetMap Overpass Malaysia physical mosques.
+    """
+    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+    candidates: List[Dict[str, Any]] = []
+    local_keys: Set[str] = set()
+
+    def _add(c: Dict[str, Any]):
+        k = (c.get("snippet_emails") or [""])[0] or norm_domain(c.get("raw_website") or "")
+        if not k or k in local_keys or k in seen_emails or (k not in PUBLIC_DOMAINS and k in seen_domains):
+            return
+        local_keys.add(k)
+        candidates.append(c)
+
+    # 1. Iconic Malaysian Tourist Mosques & State Islamic Religious Authorities
+    curated_my = [
+        ("Masjid Negara (National Mosque of Malaysia)", "Kuala Lumpur", "https://masjidnegara.gov.my", ["pro@masjidnegara.gov.my"], "mosque", "Malaysia's iconic National Mosque in central Kuala Lumpur visited daily by international tourists"),
+        ("Masjid Tuanku Mizan Zainal Abidin (Iron Mosque)", "Putrajaya", "https://www.masjidtuankumizan.gov.my", ["admin@masjidtuankumizan.gov.my"], "mosque", "Putrajaya's landmark lakeside Iron Mosque visited by international Muslim tour groups"),
+        ("Masjid Wilayah Persekutuan (Federal Territory Mosque)", "Kuala Lumpur", "https://masjidwilayah.gov.my", [], "mosque", "Kuala Lumpur's grand Ottoman-style tourist landmark mosque with dedicated international visitor tours"),
+        ("Masjid Kapitan Keling", "George Town", "https://masjidkapitankeling.com", [], "mosque", "Penang's most famous UNESCO George Town heritage mosque visited daily by international tourists"),
+        ("Majlis Agama Islam Melaka (MAIM)", "Melaka", "https://www.maim.gov.my", ["admin@maim.gov.my"], "committee", "Oversees Melaka's iconic tourist mosques including Masjid Selat Melaka and Kampung Hulu Mosque"),
+        ("Majlis Ugama Islam Sabah (MUIS)", "Kota Kinabalu", "https://muis.sabah.gov.my", ["muis@sabah.gov.my"], "committee", "Oversees Sabah's famous tourist mosques including Kota Kinabalu Floating City Mosque"),
+        ("Jabatan Hal Ehwal Agama Islam Negeri Sabah (JHEAINS)", "Kota Kinabalu", "https://jheains.sabah.gov.my", ["jheains@sabah.gov.my"], "committee", "Administers mosques across Kota Kinabalu and Sabah's major tourist destinations"),
+        ("Jabatan Agama Islam Sarawak (JAIS)", "Kuching", "https://jais.sarawak.gov.my", ["kgjaishq@sarawak.gov.my"], "committee", "Administers Kuching Floating Mosque and mosques across Sarawak's tourist districts"),
+        ("Majlis Agama Islam Negeri Johor (MAINJ)", "Johor Bahru", "https://www.maij.gov.my", [], "committee", "Oversees Sultan Abu Bakar State Mosque and Johor Bahru's major cross-border visitor mosques"),
+        ("MAIDAM Terengganu", "Kuala Terengganu", "https://www.maidam.gov.my", [], "committee", "Oversees Kuala Terengganu's Crystal Mosque and Redang/Perhentian island gateway mosques"),
+    ]
+    for name, city, web, ems, ent, snippet in curated_my:
+        _add({
+            "brand_name": name,
+            "raw_website": web,
+            "address": f"{city}, Malaysia",
+            "city": city,
+            "country": "Malaysia",
+            "slot_id": "1",
+            "language": "en",
+            "snippet_emails": ems,
+            "entity_type": ent,
+            "page_snippet": snippet,
+            "_priority": (0, 0),
+        })
+
+    # 2. Live crawl of Official JAWI Kuala Lumpur & Putrajaya Mosque Directory
+    try:
+        rj = _safe_http_get(
+            "https://www.jawi.gov.my/bahagian-jawi-3/pengurusan-masjid/masjid-a-surau?view=items&limit=0",
+            headers=headers,
+            timeout=18,
+        )
+        if rj is not None and rj.status_code == 200 and rj.text:
+            sj = BeautifulSoup(rj.text, "html.parser")
+            for tr in sj.find_all("tr"):
+                raw_txt = re.sub(r"\s+", " ", tr.get_text(" ")).strip()
+                if not raw_txt or ("emel" not in raw_txt.lower() and "@" not in raw_txt and "[@]" not in raw_txt):
+                    continue
+                dec = _deobfuscate_email_text(raw_txt)
+                ems = [
+                    e.lower().strip()
+                    for e in re.findall(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", dec)
+                    if not any(b in e.lower() for b in JUNK_EMAIL_SUBSTRINGS)
+                ]
+                if not ems:
+                    continue
+                # Extract mosque name before 'Alamat'
+                m_name = re.split(r"\bAlamat\b", raw_txt, maxsplit=1, flags=re.I)[0].strip(" ,:-")
+                if not m_name or len(m_name) < 4:
+                    continue
+                m_addr_match = re.search(r"Alamat\s+(.*?)(?:\s+Koordinat|\s+Telefon|\s+Emel|$)", raw_txt, flags=re.I)
+                addr_clean = m_addr_match.group(1).strip()[:120] if m_addr_match else "Kuala Lumpur, Malaysia"
+                city_guess = "Putrajaya" if "putrajaya" in addr_clean.lower() else ("Labuan" if "labuan" in addr_clean.lower() else "Kuala Lumpur")
+                is_central_kl = 0 if any(h in (m_name + " " + addr_clean).lower() for h in KL_TOURIST_AREA_HINTS) else 1
+                _add({
+                    "brand_name": m_name.title() if m_name.isupper() else m_name,
+                    "raw_website": "",
+                    "address": f"{addr_clean}, Malaysia",
+                    "city": city_guess,
+                    "country": "Malaysia",
+                    "slot_id": "1",
+                    "language": "en",
+                    "snippet_emails": [ems[0]],
+                    "entity_type": "mosque",
+                    "page_snippet": f"Official JAWI registered {city_guess} mosque at {addr_clean}",
+                    "_priority": (0, is_central_kl),
+                })
+    except Exception as e:
+        logger.warning(f"JAWI KL directory fetch warning: {e}")
+
+    # 2b. Official JAIS Selangor Mosque Directory (Greater KL: Sepang/KLIA/Cyberjaya, Petaling Jaya/Subang/Shah Alam, Gombak, Klang, Hulu Langat)
+    jais_cache_file = DATA_DIR / "jais_mosques_cache.json"
+    jais_records: List[Dict[str, Any]] = []
+    if jais_cache_file.exists():
+        try:
+            jais_records = json.loads(jais_cache_file.read_text(encoding="utf-8"))
+        except Exception:
+            jais_records = []
+    if not jais_records:
+        try:
+            rl = _safe_http_get("https://e-masjid.jais.gov.my/dashboard/listmasjid", headers=headers, timeout=18)
+            if rl is not None and rl.status_code == 200 and rl.text:
+                sl = BeautifulSoup(rl.text, "html.parser")
+                profile_jobs: List[Tuple[str, str, str]] = []
+                seen_jais_hrefs: Set[str] = set()
+                for tr in sl.find_all("tr"):
+                    a = tr.find("a", href=re.compile(r"/profail/masjid/\d+/showhome"))
+                    if not a:
+                        continue
+                    href = a.get("href", "").strip()
+                    if not href or href in seen_jais_hrefs:
+                        continue
+                    seen_jais_hrefs.add(href)
+                    tds = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+                    m_title = tds[1] if len(tds) > 1 else a.get_text(" ", strip=True)
+                    daerah = tds[2] if len(tds) > 2 else "Selangor"
+                    profile_jobs.append((href, m_title, daerah))
+
+                def _fetch_jais_profile(job: Tuple[str, str, str]) -> Optional[Dict[str, Any]]:
+                    href, raw_name, daerah = job
+                    full_u = href if href.startswith("http") else f"https://e-masjid.jais.gov.my{href}"
+                    rp = _safe_http_get(full_u, headers=headers, timeout=10)
+                    if rp is None or rp.status_code != 200 or not rp.text:
+                        return None
+                    dec_p = _deobfuscate_email_text(rp.text)
+                    p_ems = [
+                        e.lower().strip()
+                        for e in re.findall(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", dec_p)
+                        if "jais.gov.my" not in e.lower() and not any(b in e.lower() for b in JUNK_EMAIL_SUBSTRINGS)
+                    ]
+                    if not p_ems:
+                        return None
+                    sp = BeautifulSoup(rp.text, "html.parser")
+                    txt_p = re.sub(r"\s+", " ", sp.get_text(" ")).strip()
+                    bandar_m = re.search(r"Bandar\s+([A-Za-z\s]+?)(?:\s+\d{5}|\s+Daerah|$)", txt_p)
+                    bandar = bandar_m.group(1).strip().title() if bandar_m else daerah.strip().title()
+                    return {
+                        "name": raw_name.title() if raw_name.isupper() else raw_name,
+                        "city": bandar or daerah.title() or "Shah Alam",
+                        "district": daerah.title(),
+                        "email": p_ems[0],
+                    }
+
+                if profile_jobs:
+                    print(f"   ↳ Caching {len(profile_jobs)} official JAIS Selangor (Greater KL) mosque profiles...")
+                    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
+                        for j_res in ex.map(_fetch_jais_profile, profile_jobs):
+                            if j_res:
+                                jais_records.append(j_res)
+                    if jais_records:
+                        jais_cache_file.parent.mkdir(parents=True, exist_ok=True)
+                        jais_cache_file.write_text(json.dumps(jais_records, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception as e:
+            logger.warning(f"JAIS Selangor directory fetch warning: {e}")
+
+    selangor_tourist_districts = {"sepang": 0, "petaling": 0, "gombak": 1, "hulu langat": 1, "klang": 1}
+    for jr in jais_records:
+        j_name = (jr.get("name") or "").strip()
+        j_city = (jr.get("city") or "Shah Alam").strip()
+        j_dist = (jr.get("district") or "Selangor").strip()
+        j_em = (jr.get("email") or "").strip().lower()
+        if not j_name or not j_em or any(b in j_name.lower() for b in BAD_TITLE_WORDS):
+            continue
+        d_rank = selangor_tourist_districts.get(j_dist.lower(), 2)
+        _add({
+            "brand_name": j_name,
+            "raw_website": "",
+            "address": f"{j_city}, {j_dist}, Selangor, Malaysia",
+            "city": j_city,
+            "country": "Malaysia",
+            "slot_id": "1",
+            "language": "en",
+            "snippet_emails": [j_em],
+            "entity_type": "mosque",
+            "page_snippet": f"Official JAIS registered mosque in {j_city} ({j_dist}, Greater KL / Selangor)",
+            "_priority": (0, d_rank),
+        })
+
+    # 3. Dedicated OpenStreetMap Overpass for Malaysia
+    try:
+        ov_q = """[out:json][timeout:25];
+area["ISO3166-1"="MY"]->.a;
+(
+  nwr["religion"="muslim"]["website"](area.a);
+  nwr["religion"="muslim"]["contact:website"](area.a);
+  nwr["religion"="muslim"]["email"](area.a);
+  nwr["religion"="muslim"]["contact:email"](area.a);
+  nwr["building"="mosque"]["website"](area.a);
+  nwr["building"="mosque"]["email"](area.a);
+);
+out tags 2000;"""
+        r_ov = requests.post("https://overpass-api.de/api/interpreter", data={"data": ov_q}, headers={"User-Agent": "MishkahAI-MosqueFinder/3.0"}, timeout=30)
+        if r_ov.status_code == 200:
+            for el in r_ov.json().get("elements", []) or []:
+                tags = el.get("tags") or {}
+                amenity = (tags.get("amenity") or "").lower()
+                if amenity in ("school", "kindergarten", "grave_yard", "hospital", "clinic", "restaurant", "fast_food", "university", "college", "library"):
+                    continue
+                title = (tags.get("name:en") or tags.get("int_name") or tags.get("name") or "").strip()
+                web = (tags.get("website") or tags.get("contact:website") or "").split(";", 1)[0].strip()
+                osm_em = (tags.get("email") or tags.get("contact:email") or "").split(";", 1)[0].replace("mailto:", "").strip().lower()
+                dom = norm_domain(web) if web else ""
+                if dom and is_blocked_domain(dom):
+                    dom, web = "", ""
+                if not web and "@" not in osm_em:
+                    continue
+                if not title or not is_likely_mosque(f"{title} {dom} {osm_em}", "") or any(b in title.lower() for b in BAD_TITLE_WORDS):
+                    continue
+                city, _ = _infer_city_country_from_osm(tags, title, dom, osm_em, "Malaysia")
+                _add({
+                    "brand_name": title,
+                    "raw_website": web,
+                    "address": f"{city}, Malaysia" if city else "Malaysia",
+                    "city": city or "Kuala Lumpur",
+                    "country": "Malaysia",
+                    "slot_id": "1",
+                    "language": "en",
+                    "snippet_emails": [osm_em] if "@" in osm_em else [],
+                    "entity_type": "mosque",
+                    "page_snippet": f"OpenStreetMap physical mosque in {city or 'Malaysia'}",
+                    "_priority": (0, 1),
+                })
+    except Exception as e:
+        logger.warning(f"Overpass MY fetch warning: {e}")
+
+    candidates.sort(key=lambda c: c.get("_priority", (1, 1)))
+    return candidates
+
+
+def gather_thailand_tourist_mosques(seen_domains: Set[str], seen_emails: Set[str]) -> List[Dict[str, Any]]:
+    """
+    Zero-API-cost Thailand Tourist Mosque & Provincial Islamic Committee Discovery:
+      1. Live crawl of THIC Official Provincial Islamic Committees (pages 1..7),
+         ranked with #1 tourist provinces FIRST (Phuket, Krabi, Bangkok, Chiang Mai,
+         Chonburi/Pattaya, Surat Thani/Koh Samui, Songkhla/Hat Yai, Phang Nga, Hua Hin, Satun).
+      2. Dedicated OpenStreetMap Overpass Thailand physical mosques.
+    """
+    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+    candidates: List[Dict[str, Any]] = []
+    local_keys: Set[str] = set()
+
+    def _add(c: Dict[str, Any]):
+        k = (c.get("snippet_emails") or [""])[0] or norm_domain(c.get("raw_website") or "")
+        if not k or k in local_keys or k in seen_emails or (k not in PUBLIC_DOMAINS and k in seen_domains):
+            return
+        local_keys.add(k)
+        candidates.append(c)
+
+    # 1. Live crawl of THIC Thailand Provincial Islamic Committees (pages 1..7)
+    for page in range(1, 8):
+        u = "https://www.thic.or.th/en/office/lists/province" if page == 1 else f"https://www.thic.or.th/en/office/lists/province/{page}"
+        rp = _safe_http_get(u, headers=headers, timeout=10)
+        if rp is None or rp.status_code != 200:
+            continue
+        sp = BeautifulSoup(rp.text, "html.parser")
+        for a in sp.find_all("a", href=re.compile(r"/en/office/detail/province/\d+")):
+            blk = a.find_parent(["div", "li", "article", "tr"])
+            if not blk:
+                continue
+            txt = re.sub(r"\s+", " ", blk.get_text(" ")).strip()
+            dec = _deobfuscate_email_text(txt)
+            ems = [
+                e.lower().strip()
+                for e in re.findall(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", dec)
+                if "thic.or.th" not in e.lower() and not any(b in e.lower() for b in JUNK_EMAIL_SUBSTRINGS)
+            ]
+            if not ems:
+                continue
+            name_part = re.split(r"\bAddress\s*:", txt, maxsplit=1, flags=re.I)[0].strip(" .:-")
+            if not name_part or len(name_part) < 5:
+                continue
+            # Detect tourist province rank
+            txt_low = txt.lower()
+            prov_score = 5
+            matched_city = "Thailand"
+            for prov, sc in THAI_TOURIST_PROVINCE_RANK.items():
+                if prov in txt_low:
+                    if sc > prov_score:
+                        prov_score = sc
+                        matched_city = prov.title()
+            addr_m = re.search(r"Address\s*:\s*(.*?)(?:\s+Telphone|\s+Telephone|\s+Email|$)", txt, flags=re.I)
+            addr_clean = addr_m.group(1).strip()[:120] if addr_m else f"{matched_city}, Thailand"
+            _add({
+                "brand_name": name_part,
+                "raw_website": "",
+                "address": addr_clean,
+                "city": matched_city,
+                "country": "Thailand",
+                "slot_id": "1",
+                "language": "en",
+                "snippet_emails": [ems[0]],
+                "entity_type": "committee",
+                "page_snippet": f"Official Thai Provincial Islamic Committee overseeing mosques in {matched_city} ({addr_clean})",
+                "_priority": (0, -prov_score),
+            })
+
+    # 2. Dedicated OpenStreetMap Overpass for Thailand
+    try:
+        ov_q = """[out:json][timeout:25];
+area["ISO3166-1"="TH"]->.a;
+(
+  nwr["religion"="muslim"]["website"](area.a);
+  nwr["religion"="muslim"]["contact:website"](area.a);
+  nwr["religion"="muslim"]["email"](area.a);
+  nwr["religion"="muslim"]["contact:email"](area.a);
+  nwr["building"="mosque"]["website"](area.a);
+  nwr["building"="mosque"]["email"](area.a);
+);
+out tags 1000;"""
+        r_ov = requests.post("https://overpass-api.de/api/interpreter", data={"data": ov_q}, headers={"User-Agent": "MishkahAI-MosqueFinder/3.0"}, timeout=30)
+        if r_ov.status_code == 200:
+            for el in r_ov.json().get("elements", []) or []:
+                tags = el.get("tags") or {}
+                title = (tags.get("name:en") or tags.get("int_name") or tags.get("name") or "").strip()
+                web = (tags.get("website") or tags.get("contact:website") or "").split(";", 1)[0].strip()
+                osm_em = (tags.get("email") or tags.get("contact:email") or "").split(";", 1)[0].replace("mailto:", "").strip().lower()
+                dom = norm_domain(web) if web else ""
+                if dom and is_blocked_domain(dom):
+                    dom, web = "", ""
+                if not web and "@" not in osm_em:
+                    continue
+                if not title or not is_likely_mosque(f"{title} {dom} {osm_em}", "") or any(b in title.lower() for b in BAD_TITLE_WORDS):
+                    continue
+                city, _ = _infer_city_country_from_osm(tags, title, dom, osm_em, "Thailand")
+                _add({
+                    "brand_name": title,
+                    "raw_website": web,
+                    "address": f"{city}, Thailand" if city else "Thailand",
+                    "city": city or "Bangkok",
+                    "country": "Thailand",
+                    "slot_id": "1",
+                    "language": "en",
+                    "snippet_emails": [osm_em] if "@" in osm_em else [],
+                    "entity_type": "mosque",
+                    "page_snippet": f"OpenStreetMap physical mosque in {city or 'Thailand'}",
+                    "_priority": (0, -8),
+                })
+    except Exception as e:
+        logger.warning(f"Overpass TH fetch warning: {e}")
+
+    candidates.sort(key=lambda c: c.get("_priority", (1, 0)))
+    return candidates
+
+
+def gather_maldives_tourist_mosques(seen_domains: Set[str], seen_emails: Set[str]) -> List[Dict[str, Any]]:
+    """
+    Zero-API-cost Maldives Tourist Island Mosque Authority & Council Discovery:
+      In the Maldives, inhabited tourist island mosques and national mosques are officially
+      administered by the Ministry of Islamic Affairs, City Councils (Malé, Addu, Fuvahmulah,
+      Kulhudhuffushi), and Local Tourist Island Councils (Maafushi, Dhigurah, Ukulhas,
+      Thulusdhoo, Rasdhoo, Gulhi, Dhangethi, Huraa, Naifaru, Maamigili, Fonadhoo, etc.).
+    """
+    candidates: List[Dict[str, Any]] = []
+    local_keys: Set[str] = set()
+
+    def _add(c: Dict[str, Any]):
+        k = (c.get("snippet_emails") or [""])[0] or norm_domain(c.get("raw_website") or "")
+        if not k or k in local_keys or k in seen_emails or (k not in PUBLIC_DOMAINS and k in seen_domains):
+            return
+        local_keys.add(k)
+        candidates.append(c)
+
+    curated_mv = [
+        ("Ministry of Islamic Affairs Maldives (Islamic Centre / Grand Friday Mosque)", "Male", "https://islamicaffairs.gov.mv", ["info@islamicaffairs.gov.mv"], "council", 10, "Administers Grand Friday Mosque (Islamic Centre) and King Salman Mosque in Male visited by tourists"),
+        ("Male City Council (Male, Hulhumale & Villimale Mosques)", "Male", "https://malecity.gov.mv/en/contact", ["secretariat@malecity.gov.mv"], "council", 10, "Manages neighborhood and beachfront mosques across Male, Hulhumale, and Villimale"),
+        ("Maafushi Island Council (Maafushi Mosques)", "Maafushi", "https://maafushi.gov.mv", ["info@maafushi.gov.mv"], "council", 10, "Maldives #1 local tourist island welcoming thousands of international Muslim guesthouse tourists"),
+        ("Dhigurah Island Council (Dhigurah Mosques)", "Dhigurah", "https://dhigurah.gov.mv", ["info@dhigurah.gov.mv"], "council", 9, "Famous South Ari Atoll tourist island welcoming international visitors year-round"),
+        ("Ukulhas Island Council (Ukulhas Mosques)", "Ukulhas", "https://ukulhas.gov.mv", ["hello@ukulhas.gov.mv"], "council", 9, "Award-winning Maldives eco-tourism island with vibrant international guesthouse community"),
+        ("Fuvahmulah City Council (Fuvahmulah Mosques)", "Fuvahmulah", "https://fuvahmulah.gov.mv", ["info@fuvahmulah.gov.mv"], "council", 9, "Renowned Maldives eco-tourism and diving destination managing local Friday mosques"),
+        ("Addu City Council (Addu City Mosques)", "Addu City", "https://adducity.gov.mv", ["info@adducity.gov.mv", "admin@adducity.gov.mv"], "council", 8, "Southern Maldives international airport hub overseeing mosques across Hithadhoo, Feydhoo, and Maradhoo"),
+        ("Kulhudhuffushi City Council (Kulhudhuffushi Mosques)", "Kulhudhuffushi", "https://kulhudhuffushicity.gov.mv", ["tourism@kulhudhuffushicity.gov.mv"], "council", 8, "Northern Maldives regional hub managing local mosques and visitor outreach"),
+        ("Thulusdhoo Island Council (Thulusdhoo Mosques)", "Thulusdhoo", "https://thulusdhoo.gov.mv", [], "council", 9, "Kaafu Atoll surf and guesthouse tourist island near Male"),
+        ("Rasdhoo Island Council (Rasdhoo Mosques)", "Rasdhoo", "https://rasdhoo.gov.mv", [], "council", 9, "Alif Alif Atoll diving and guesthouse tourist island"),
+        ("Gulhi Island Council (Gulhi Mosques)", "Gulhi", "https://gulhi.gov.mv", [], "council", 8, "Popular Kaafu Atoll tourist island near Maafushi and Male"),
+        ("Dhangethi Island Council (Dhangethi Mosques)", "Dhangethi", "https://dhangethi.gov.mv", [], "council", 8, "South Ari Atoll tourist island welcoming international guests"),
+        ("Huraa Island Council (Huraa Mosques)", "Huraa", "https://huraa.gov.mv", [], "council", 8, "North Male Atoll tourist island surrounded by luxury resorts"),
+        ("Maamigili Island Council (Maamigili Mosques)", "Maamigili", "https://maamigili.gov.mv", ["info@maamigili.gov.mv"], "council", 8, "South Ari Atoll airport gateway island serving international tourists"),
+        ("Naifaru Island Council (Naifaru Mosques)", "Naifaru", "https://naifaru.gov.mv", ["info@naifaru.gov.mv"], "council", 7, "Lhaviyani Atoll capital island and tourist resort hub"),
+        ("Fonadhoo Island Council (Fonadhoo Mosques)", "Fonadhoo", "https://fonadhoo.gov.mv", ["info@fonadhoo.gov.mv"], "council", 7, "Laamu Atoll capital island and growing tourist destination"),
+        ("Eydhafushi Island Council (Eydhafushi Mosques)", "Eydhafushi", "https://eydhafushi.gov.mv", [], "council", 8, "Baa Atoll UNESCO Biosphere Reserve capital and resort hub"),
+        ("Mathiveri Island Council (Mathiveri Mosques)", "Mathiveri", "https://mathiveri.gov.mv", [], "council", 8, "Alif Alif Atoll popular local tourist island"),
+        ("Feridhoo Island Council (Feridhoo Mosques)", "Feridhoo", "https://feridhoo.gov.mv", [], "council", 7, "Alif Alif Atoll guesthouse tourist island"),
+        ("Fulhadhoo Island Council (Fulhadhoo Mosques)", "Fulhadhoo", "https://fulhadhoo.gov.mv", [], "council", 8, "Baa Atoll scenic tourist island welcoming international travellers"),
+        ("Vilufushi Island Council (Vilufushi Mosques)", "Vilufushi", "https://vilufushi.gov.mv", ["info@vilufushi.gov.mv"], "council", 7, "Thaa Atoll community island"),
+        ("Thoddoo Island Council (Thoddoo Mosques)", "Thoddoo", "https://thoddoo.gov.mv", ["info@thoddoo.gov.mv"], "council", 9, "Alif Alif Atoll famous agricultural & beach guesthouse tourist island"),
+        ("Dhiffushi Island Council (Dhiffushi Mosques)", "Dhiffushi", "https://dhiffushi.gov.mv", ["info@dhiffushi.gov.mv"], "council", 9, "Kaafu Atoll popular tourist guesthouse island near Male"),
+        ("Guraidhoo Island Council (Guraidhoo Mosques)", "Guraidhoo", "https://guraidhoo.gov.mv", ["info@guraidhoo.gov.mv"], "council", 9, "South Male Atoll surfing & diving tourist island"),
+        ("Fulidhoo Island Council (Fulidhoo Mosques)", "Fulidhoo", "https://fulidhoo.gov.mv", ["info@fulidhoo.gov.mv"], "council", 9, "Vaavu Atoll famous shark/ray beach tourist island"),
+        ("Dharavandhoo Island Council (Dharavandhoo Mosques)", "Dharavandhoo", "https://dharavandhoo.gov.mv", ["info@dharavandhoo.gov.mv"], "council", 9, "Baa Atoll Hanifaru Bay airport & UNESCO Biosphere tourist island"),
+        ("Hangnaameedhoo Island Council (Hangnaameedhoo Mosques)", "Hangnaameedhoo", "https://hangnaameedhoo.gov.mv", ["info@hangnaameedhoo.gov.mv"], "council", 8, "South Ari Atoll guesthouse & coral reef tourist island"),
+        ("Himmafushi Island Council (Himmafushi Mosques)", "Himmafushi", "https://himmafushi.gov.mv", ["info@himmafushi.gov.mv"], "council", 9, "North Male Atoll famous Jailbreaks surf tourist island"),
+        ("Goidhoo Island Council (Goidhoo Mosques)", "Goidhoo", "https://goidhoo.gov.mv", ["info@goidhoo.gov.mv"], "council", 8, "Baa Atoll lagoon tourist island"),
+        ("Kudahuvadhoo Island Council (Kudahuvadhoo Mosques)", "Kudahuvadhoo", "https://kudahuvadhoo.gov.mv", ["info@kudahuvadhoo.gov.mv"], "council", 8, "Dhaalu Atoll airport gateway & historic coral mosque island"),
+        ("Omadhoo Island Council (Omadhoo Mosques)", "Omadhoo", "https://omadhoo.gov.mv", ["info@omadhoo.gov.mv"], "council", 8, "South Ari Atoll boutique guesthouse tourist island"),
+        ("Keyodhoo Island Council (Keyodhoo Mosques)", "Keyodhoo", "https://keyodhoo.gov.mv", ["info@keyodhoo.gov.mv"], "council", 8, "Vaavu Atoll shipwreck & guesthouse tourist island"),
+        ("Felidhoo Island Council (Felidhoo Mosques)", "Felidhoo", "https://felidhoo.gov.mv", ["info@felidhoo.gov.mv"], "council", 8, "Vaavu Atoll capital & tourist guesthouse island"),
+        ("Thinadhoo City Council (Thinadhoo Mosques)", "Thinadhoo", "https://thinadhoo.gov.mv", ["info@thinadhoo.gov.mv"], "council", 8, "Gaafu Dhaalu Atoll regional city managing local Friday mosques"),
+        ("Gan Island Council (Laamu Gan Mosques)", "Gan", "https://gan.gov.mv", ["info@gan.gov.mv"], "council", 8, "Laamu Atoll largest island & Kadhdhoo airport tourist gateway"),
+        ("Mahibadhoo Island Council (Mahibadhoo Mosques)", "Mahibadhoo", "https://mahibadhoo.gov.mv", ["info@mahibadhoo.gov.mv"], "council", 8, "South Ari Atoll capital & diving guesthouse island"),
+        ("Bodufolhudhoo Island Council (Bodufolhudhoo Mosques)", "Bodufolhudhoo", "https://bodufolhudhoo.gov.mv", ["info@bodufolhudhoo.gov.mv"], "council", 8, "North Ari Atoll manta-ray tourist island"),
+        ("Maalhos Island Council (Maalhos Mosques)", "Maalhos", "https://aamaalhos.gov.mv", ["info@aamaalhos.gov.mv"], "council", 8, "Alif Alif Atoll boutique tourist island"),
+        ("Kamadhoo Island Council (Kamadhoo Mosques)", "Kamadhoo", "https://kamadhoo.gov.mv", ["info@kamadhoo.gov.mv"], "council", 8, "Baa Atoll Biosphere tourist guesthouse island"),
+        ("Kendhoo Island Council (Kendhoo Mosques)", "Kendhoo", "https://kendhoo.gov.mv", ["info@kendhoo.gov.mv"], "council", 8, "Baa Atoll historic Islamic heritage & visitor island"),
+        ("Fenfushi Island Council (Fenfushi Mosques)", "Fenfushi", "https://fenfushi.gov.mv", ["info@fenfushi.gov.mv"], "council", 8, "South Ari Atoll historic Friday Mosque heritage island"),
+        ("Velidhoo Island Council (Velidhoo Mosques)", "Velidhoo", "https://velidhoo.gov.mv", ["info@velidhoo.gov.mv"], "council", 7, "Noonu Atoll luxury resort hub island"),
+        ("Manadhoo Island Council (Manadhoo Mosques)", "Manadhoo", "https://manadhoo.gov.mv", ["info@manadhoo.gov.mv"], "council", 7, "Noonu Atoll capital island"),
+        ("Ungoofaru Island Council (Ungoofaru Mosques)", "Ungoofaru", "https://ungoofaru.gov.mv", ["info@ungoofaru.gov.mv"], "council", 7, "Raa Atoll capital & regional gateway island"),
+        ("Nilandhoo Island Council (Nilandhoo Mosques)", "Nilandhoo", "https://nilandhoo.gov.mv", ["info@nilandhoo.gov.mv"], "council", 7, "Faafu Atoll capital & historic Aasaari Miskiy mosque island"),
+        ("Veymandoo Island Council (Veymandoo Mosques)", "Veymandoo", "https://veymandoo.gov.mv", ["info@veymandoo.gov.mv"], "council", 7, "Thaa Atoll capital island"),
+        ("Villingili Island Council (Gaafu Alif Villingili Mosques)", "Villingili", "https://villingili.gov.mv", ["info@villingili.gov.mv"], "council", 7, "Gaafu Alif Atoll capital & Kooddoo airport gateway island"),
+    ]
+    for name, city, web, ems, ent, t_sc, snippet in curated_mv:
+        _add({
+            "brand_name": name,
+            "raw_website": web,
+            "address": f"{city}, Maldives",
+            "city": city,
+            "country": "Maldives",
+            "slot_id": "2",
+            "language": "en",
+            "snippet_emails": ems,
+            "entity_type": ent,
+            "page_snippet": snippet,
+            "_priority": (0, -t_sc),
+        })
+
+    candidates.sort(key=lambda c: c.get("_priority", (1, 0)))
+    return candidates
+
+
+def gather_singapore_muis_mosques(seen_domains: Set[str], seen_emails: Set[str]) -> List[Dict[str, Any]]:
+    """Zero-API-cost Official MUIS Singapore Mosque Directory (69+ multilingual tourist & expat mosques)."""
+    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+    candidates: List[Dict[str, Any]] = []
+    local_ems: Set[str] = set()
+    try:
+        r = _safe_http_get("https://www.muis.gov.sg/community/mosque/mosque-directory/", headers=headers, timeout=15)
+        if r is not None and r.status_code == 200 and r.text:
+            soup = BeautifulSoup(r.text, "html.parser")
+            for tr in soup.find_all("tr"):
+                tds = [td.get_text(" ", strip=True) for td in tr.find_all("td")]
+                if len(tds) < 2:
+                    continue
+                row_txt = " | ".join(tds)
+                ems = [
+                    e.lower().strip()
+                    for e in re.findall(r"[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}", row_txt)
+                    if "muis.gov.sg" not in e.lower() and not any(b in e.lower() for b in JUNK_EMAIL_SUBSTRINGS)
+                ]
+                if not ems:
+                    continue
+                em = ems[0]
+                ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
+                if em in seen_emails or em in local_ems:
+                    continue
+                if ed and ed not in PUBLIC_DOMAINS and ed in seen_domains:
+                    continue
+                local_ems.add(em)
+                raw_name = tds[0].strip()
+                if not raw_name:
+                    continue
+                m_name = raw_name if any(w in raw_name.lower() for w in ("masjid", "mosque")) else f"Masjid {raw_name}"
+                addr = tds[1].strip() if len(tds) > 1 else "Singapore"
+                candidates.append({
+                    "brand_name": m_name,
+                    "raw_website": f"https://{ed}" if (ed and ed not in PUBLIC_DOMAINS) else "",
+                    "address": f"{addr}, Singapore",
+                    "city": "Singapore",
+                    "country": "Singapore",
+                    "slot_id": "1",
+                    "language": "en",
+                    "snippet_emails": [em],
+                    "entity_type": "mosque",
+                    "page_snippet": f"Official MUIS Singapore mosque at {addr}, Singapore serving diverse international worshippers",
+                    "_priority": (0, 0),
+                })
+    except Exception as e:
+        logger.warning(f"MUIS Singapore mosque directory warning: {e}")
+    return candidates
+
+
+def _build_prospect_entry(
+    res: Dict[str, Any],
+    use_ai_pitch: bool = True,
+) -> Dict[str, Any]:
+    """Builds a standardized prospect dict using selective Gemini pitch personalization with deterministic fallback."""
+    em = res["best_contact_email"].strip().lower()
+    dom = norm_domain(res.get("website_domain") or "")
+    t_score = int(res.get("tourist_score") or 5)
+    t_hook = (res.get("tourist_hook") or "").strip()
+    ent_type = (res.get("entity_type") or "mosque").strip().lower()
+
+    if use_ai_pitch:
+        subj, body, used_ai = ai_personalize_tourist_pitch(
+            name=res["brand_name"],
+            city=res.get("city", ""),
+            country=res.get("country", ""),
+            lang=res.get("language", "en"),
+            tourist_hook=t_hook,
+            tourist_score=t_score,
+            entity_type=ent_type,
+            seed_key=em,
+        )
+    else:
+        subj, body = build_localized_pitch(
+            res["brand_name"],
+            res.get("city", ""),
+            res.get("country", ""),
+            res.get("language", "en"),
+            seed_key=em,
+            tourist_hook=t_hook,
+            entity_type=ent_type,
+        )
+        used_ai = False
+
+    s_meta = SLOT_META[res["slot_id"]]
+    return {
+        "brand_name": res["brand_name"],
+        "best_contact_email": em,
+        "mx_server": res["mx_server"],
+        "website_domain": dom,
+        "product_name": "Mishkah AI (Real-Time Khutbah Translation)",
+        "product_price": "Free Friday Trial",
+        "city": res.get("city", ""),
+        "country": res.get("country", ""),
+        "language": res.get("language", "en"),
+        "address": res.get("address", ""),
+        "entity_type": ent_type,
+        "tourist_score": t_score,
+        "tourist_hook": t_hook,
+        "ai_verified": bool(res.get("ai_verified", False)),
+        "ai_personalized": used_ai,
+        "schedule": {
+            "region_slot": s_meta["region_slot"],
+            "timezone": s_meta["timezone"],
+            "local_window": s_meta["local_window"],
+            "optimal_bst_window": s_meta["optimal_bst_window"],
+        },
+        "cold_email_subject": subj,
+        "cold_email_body": body,
+    }
+
+
+def _priority_sort_key(item: Dict[str, Any]) -> Tuple[int, int, int]:
+    """Ranks Malaysia, Thailand, and Maldives high-tourist mosques FIRST in the outreach queue."""
+    c_low = (item.get("country") or "").strip().lower()
+    if c_low == "malaysia":
+        c_rank = 0
+    elif c_low == "thailand":
+        c_rank = 1
+    elif c_low == "maldives":
+        c_rank = 2
+    else:
+        c_rank = 5
+    t_score = int(item.get("tourist_score") or 5)
+    # Within MY/TH/MV, sort strictly by tourist_score descending first, then interleave across MY/TH/MV
+    if c_rank <= 2:
+        return (0, -t_score, c_rank)
+    return (1, -t_score, c_rank)
 
 
 def harvest_non_us_mosques(
@@ -1428,8 +2124,10 @@ def harvest_non_us_mosques(
     preserve_existing: bool = True,
     dry_run: bool = False,
     use_serper: bool = True,
+    allow_global_overflow: bool = True,
 ) -> Dict[str, Any]:
     load_dotenv(override=True)
+    reset_ai_run_budget()
     serper_disabled_env = os.getenv("SERPER_DISABLED", "").strip().lower() in ("1", "true", "yes")
     api_key = "" if (not use_serper or serper_disabled_env) else os.getenv("SERPER_API_KEY", "").strip()
 
@@ -1447,9 +2145,9 @@ def harvest_non_us_mosques(
                 em = (item.get("best_contact_email") or "").strip().lower()
                 dom = norm_domain(item.get("website_domain") or "")
                 ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
-                if not em or em in seen_emails:
+                if not em or em in seen_emails or any(b in em for b in JUNK_EMAIL_SUBSTRINGS):
                     continue
-                if is_blocked_domain(dom) or (ed and ed not in PUBLIC_DOMAINS and is_blocked_domain(ed)):
+                if (dom and is_blocked_domain(dom)) or (ed and ed not in PUBLIC_DOMAINS and is_blocked_domain(ed)):
                     continue
                 if is_excluded_geo(f"{item.get('brand_name','')} {item.get('address','')} {item.get('city','')} {item.get('country','')}", dom, em):
                     continue
@@ -1461,16 +2159,19 @@ def harvest_non_us_mosques(
                     continue
                 if is_bare_geo_name(item.get("brand_name", "")):
                     continue
-                # Refresh preserved queued prospects onto the deterministic multi-variant template engine
-                ref_subj, ref_body = build_localized_pitch(
-                    item.get("brand_name", ""),
-                    item.get("city", ""),
-                    item.get("country", ""),
-                    item.get("language", "en"),
-                    seed_key=em,
-                )
-                item["cold_email_subject"] = ref_subj
-                item["cold_email_body"] = ref_body
+                # Preserve AI-personalized MY/TH/MV pitches if already crafted; otherwise ensure clean localized copy
+                if not item.get("ai_personalized"):
+                    ref_subj, ref_body = build_localized_pitch(
+                        item.get("brand_name", ""),
+                        item.get("city", ""),
+                        item.get("country", ""),
+                        item.get("language", "en"),
+                        seed_key=em,
+                        tourist_hook=item.get("tourist_hook", ""),
+                        entity_type=item.get("entity_type", "mosque"),
+                    )
+                    item["cold_email_subject"] = ref_subj
+                    item["cold_email_body"] = ref_body
                 seen_emails.add(em)
                 if dom and dom not in PUBLIC_DOMAINS:
                     seen_domains.add(dom)
@@ -1513,18 +2214,89 @@ def harvest_non_us_mosques(
         h_state["current_page"] = 1
 
     print("=" * 80)
-    print(f"🕌 MISHKAH AI: Automated Non-US Mosque Harvester (Target: {target_new} NEW verified mosques)")
+    print(f"🕌 MISHKAH AI: Priority Tourist Mosque Harvester (Malaysia, Thailand & Maldives FIRST | Target: {target_new} NEW)")
     print(f"🛡️  Deduplication Guard: {len(sent_emails)} contacted emails & {len(sent_domains)} mosque domains loaded")
-    print(f"📦 Preserved Unsent Queue: {len(existing_pending)} mosques {existing_slot_counts} | Discovery Page: {current_page}")
+    print(f"📦 Preserved Unsent Queue: {len(existing_pending)} mosques {existing_slot_counts} | Gemini AI: {'ACTIVE (Selective + Fallback)' if get_ai_status()['active'] else 'FALLBACK (Deterministic)'}")
     print("=" * 80)
 
     newly_verified: List[Dict[str, Any]] = []
     queries_used = 0
     per_slot_cap = max(15, int(target_new * 0.35))
     new_slot_counts = {"1": 0, "2": 0, "3": 0, "4": 0}
+    ai_personalized_count = 0
+
+    # =========================================================================
+    # TIER-0 PRIORITY: MALAYSIA, THAILAND & MALDIVES TOURIST MOSQUES FIRST
+    # =========================================================================
+    print("🌴 [Tier-0 Priority] Harvesting high-tourist mosques in Malaysia, Thailand & Maldives...")
+    my_cands = gather_malaysia_tourist_mosques(seen_domains, seen_emails)
+    th_cands = gather_thailand_tourist_mosques(seen_domains, seen_emails)
+    mv_cands = gather_maldives_tourist_mosques(seen_domains, seen_emails)
+
+    # Interleave Malaysia, Thailand, and Maldives so all 3 target countries are represented cleanly
+    tier0_raw: List[Dict[str, Any]] = []
+    max_t0 = max(len(my_cands), len(th_cands), len(mv_cands), 0)
+    for idx in range(max_t0):
+        if idx < len(my_cands):
+            tier0_raw.append(my_cands[idx])
+        if idx < len(th_cands):
+            tier0_raw.append(th_cands[idx])
+        if idx < len(mv_cands):
+            tier0_raw.append(mv_cands[idx])
+
+    print(f"   ↳ Discovered {len(tier0_raw)} unseen MY/TH/MV tourist candidates (MY={len(my_cands)}, TH={len(th_cands)}, MV={len(mv_cands)}). Enriching & MX-verifying...")
+    tier0_enriched: List[Dict[str, Any]] = []
+    if tier0_raw:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
+            t0_results = list(ex.map(enrich_single_candidate, tier0_raw))
+        for res in t0_results:
+            if not res:
+                continue
+            if "_dead_domain" in res:
+                dd = res["_dead_domain"]
+                if dd and dd not in PUBLIC_DOMAINS:
+                    dead_domains.add(dd)
+                    seen_domains.add(dd)
+                continue
+            em = res["best_contact_email"].strip().lower()
+            dom = norm_domain(res.get("website_domain") or "")
+            ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
+            if em in seen_emails:
+                continue
+            if dom and dom not in PUBLIC_DOMAINS and dom in seen_domains:
+                continue
+            if ed and ed not in PUBLIC_DOMAINS and ed in seen_domains:
+                continue
+            seen_emails.add(em)
+            if dom and dom not in PUBLIC_DOMAINS:
+                seen_domains.add(dom)
+            if ed and ed not in PUBLIC_DOMAINS:
+                seen_domains.add(ed)
+            tier0_enriched.append(res)
+
+    if tier0_enriched:
+        print(f"   🤖 [Selective Gemini AI] Verifying & tourist-scoring {len(tier0_enriched)} MX-verified MY/TH/MV leads (automatic deterministic fallback if quota runs out)...")
+        tier0_scored = ai_verify_and_score_mosques(tier0_enriched)
+        # Sort highest tourist traffic FIRST
+        tier0_scored.sort(key=lambda c: -int(c.get("tourist_score") or 5))
+
+        for res in tier0_scored:
+            if len(newly_verified) >= target_new:
+                break
+            prospect = _build_prospect_entry(res, use_ai_pitch=True)
+            if prospect.get("ai_personalized"):
+                ai_personalized_count += 1
+            newly_verified.append(prospect)
+            new_slot_counts[res["slot_id"]] += 1
+            ai_tag = "AI" if prospect.get("ai_personalized") else "TPL"
+            print(
+                f"   🌴 [{len(newly_verified)}/{target_new}] PASSED [Score:{prospect['tourist_score']}/10 | {ai_tag}] "
+                f"({res['country']}/{res['city']}): {prospect['brand_name']} -> {prospect['best_contact_email']}"
+            )
+
     known_exhausted_key = (h_state.get("exhausted_serper_key") or "").strip()
     if api_key and api_key == known_exhausted_key:
-        print("ℹ️  Serper key is marked exhausted in state — skipping Serper in 0ms and using 100% free OSM Overpass + Wikidata engine.")
+        print("ℹ️  Serper key is marked exhausted in state — skipping Serper in 0ms.")
         serper_exhausted = True
     else:
         serper_exhausted = not bool(api_key)
@@ -1710,14 +2482,16 @@ def harvest_non_us_mosques(
                 completed_set.clear()
             pages_checked += 1
 
-    # Free Zero-API-Credit Global Mosque Discovery (OpenStreetMap Overpass Physical Mosques + Wikidata SPARQL)
-    if len(newly_verified) < target_new:
-        print("🌐 Running Zero-API-Cost Global Mosque Discovery (OpenStreetMap Overpass + Wikidata — Diversity Hubs First)...")
+    # Secondary Global Overflow Discovery (ONLY if Tier-0 MY/TH/MV + Serper didn't fill target AND overflow enabled)
+    if allow_global_overflow and len(newly_verified) < target_new:
+        print("🌐 Running Secondary Global Overflow Discovery (Singapore MUIS + OSM Overpass + Wikidata + Canada Directory — Zero AI tokens used)...")
+        sg_cands = gather_singapore_muis_mosques(seen_domains, seen_emails)
         osm_cands = gather_free_overpass_candidates(seen_domains, seen_emails)
         wd_cands = gather_free_wikidata_candidates(seen_domains, seen_emails)
+        ca_cands = gather_free_canada_directory_candidates(seen_domains, max_pages=220)
         by_s: Dict[str, List[Dict[str, Any]]] = {"1": [], "2": [], "3": [], "4": []}
         seen_free_keys: Set[str] = set()
-        for c in osm_cands + wd_cands:
+        for c in sg_cands + osm_cands + wd_cands + ca_cands:
             k = norm_domain(c.get("raw_website") or "")
             if not k or k in PUBLIC_DOMAINS:
                 k = (c.get("snippet_emails") or [""])[0]
@@ -1733,7 +2507,7 @@ def harvest_non_us_mosques(
                 if idx < len(by_s[sid]):
                     free_cands.append(by_s[sid][idx])
 
-        print(f"   ↳ Discovered {len(free_cands)} fresh unseen physical mosques (OSM={len(osm_cands)}, WD={len(wd_cands)}). Enriching...")
+        print(f"   ↳ Discovered {len(free_cands)} fresh unseen physical mosques (SG={len(sg_cands)}, OSM={len(osm_cands)}, WD={len(wd_cands)}, CA={len(ca_cands)}). Enriching...")
         chunk_size = 80
         for start in range(0, len(free_cands), chunk_size):
             if len(newly_verified) >= target_new:
@@ -1794,7 +2568,9 @@ def harvest_non_us_mosques(
                 new_slot_counts[res["slot_id"]] += 1
                 print(f"   ✨ [{len(newly_verified)}/{target_new}] PASSED ({res['country']}/{res['language']}): {res['brand_name']} -> {em} (MX: {res['mx_server']})")
 
-    combined = existing_pending + newly_verified
+    combined = newly_verified + existing_pending
+    # Always prioritize Malaysia, Thailand & Maldives high-tourist mosques at the VERY FRONT of the queue
+    combined.sort(key=_priority_sort_key)
 
     if not dry_run:
         h_state["completed_queries"] = sorted(list(completed_set))
@@ -1842,8 +2618,19 @@ def harvest_non_us_mosques(
                 slot_totals[sid] += 1
                 break
 
+    priority_counts = {"Malaysia": 0, "Thailand": 0, "Maldives": 0, "Other": 0}
+    for p in combined:
+        co = (p.get("country") or "").strip()
+        if co in priority_counts:
+            priority_counts[co] += 1
+        else:
+            priority_counts["Other"] += 1
+
+    ai_st = get_ai_status()
     print("=" * 80)
     print(f"🎉 Harvest Complete! New Verified: {len(newly_verified)} | Preserved: {len(existing_pending)} | Total Queued: {len(combined)}")
+    print(f"🌴 Priority Tourist Mix: Malaysia={priority_counts['Malaysia']} | Thailand={priority_counts['Thailand']} | Maldives={priority_counts['Maldives']} | Overflow={priority_counts['Other']}")
+    print(f"🤖 Gemini AI Usage: calls={ai_st['calls_made_this_run']}/{ai_st['max_calls_per_run']} | AI-personalized pitches={ai_personalized_count} | Fallback active={not ai_st['active']}")
     print(f"📊 Slot Breakdown: Slot 1={slot_totals['1']} | Slot 2={slot_totals['2']} | Slot 3={slot_totals['3']} | Slot 4={slot_totals['4']}")
     if not dry_run:
         print(f"📁 JSON: file://{OUTPUT_JSON}")
@@ -1854,17 +2641,21 @@ def harvest_non_us_mosques(
         "new_verified": len(newly_verified),
         "preserved": len(existing_pending),
         "total_queued": len(combined),
+        "priority_counts": priority_counts,
+        "ai_status": ai_st,
+        "ai_personalized_count": ai_personalized_count,
         "slot_totals": slot_totals,
         "queries_used": queries_used,
     }
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Mishkah AI 100% LLM-Free Non-US Mosque Harvester")
+    parser = argparse.ArgumentParser(description="Mishkah AI Priority Tourist Mosque Harvester (Malaysia, Thailand & Maldives + Selective Gemini AI)")
     parser.add_argument("--limit", "-l", type=int, default=240, help="Target NEW verified mosques to harvest (default: 240)")
     parser.add_argument("--max-queries", "-q", type=int, default=200, help="Max Serper /places queries per run (default: 200)")
-    parser.add_argument("--no-serper", action="store_true", help="Run 100% Serper-free using OpenStreetMap Overpass + Wikidata only")
+    parser.add_argument("--no-serper", action="store_true", help="Run 100% Serper-free")
     parser.add_argument("--no-preserve", action="store_true", help="Do not preserve existing unsent queue")
+    parser.add_argument("--priority-only", action="store_true", help="Harvest ONLY Malaysia, Thailand & Maldives tourist mosques (skip global overflow)")
     parser.add_argument("--dry-run", action="store_true", help="Test harvest without saving files or advancing cursor")
     args = parser.parse_args()
 
@@ -1874,4 +2665,5 @@ if __name__ == "__main__":
         preserve_existing=not args.no_preserve,
         dry_run=args.dry_run,
         use_serper=not args.no_serper,
+        allow_global_overflow=not args.priority_only,
     )

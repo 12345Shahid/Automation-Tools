@@ -128,10 +128,13 @@ def build_localized_pitch(
     country: str,
     lang: str = "en",
     seed_key: str = "",
+    tourist_hook: str = "",
+    entity_type: str = "mosque",
 ) -> Tuple[str, str]:
     """
     Generates culturally tailored Email #1 (zero pricing, free Friday Jumu'ah trial)
     using 100% deterministic multi-variant templates (zero LLMs).
+    Serves as the primary zero-cost template engine AND automatic fallback when Gemini AI is unavailable.
     """
     clean_name = _clean_text(name) or "your mosque"
     key = (seed_key or f"{clean_name}|{city}|{country}|{lang}").strip().lower()
@@ -253,19 +256,55 @@ def build_localized_pitch(
             f"Every Friday, {clean_name} brings together local residents, expat families, and international guests{loc} from dozens of linguistic backgrounds. Bridging Arabic with English, Urdu, Malayalam, Bengali, Bahasa, Tagalog, and Turkish during Jumu'ah lets every worshipper connect deeply with the Khutbah.",
         ]
         target_langs = "English, Urdu, Malayalam, Bengali, Bahasa, Tagalog, Turkish, French, and more"
-    elif c_low in ("malaysia", "singapore", "brunei", "indonesia"):
+    elif c_low == "malaysia":
+        if entity_type in ("committee", "council"):
+            region_contexts = [
+                f"I am reaching out to {clean_name} because mosques{loc} welcome thousands of international Muslim tourists, travellers, students, and expats every week. When the Friday Khutbah is delivered in Bahasa Melayu, visiting worshippers from the Middle East, Europe, South Asia, China, and across the world often struggle to follow the message in real time.",
+                f"Every Friday, the mosques under {clean_name}{loc} host both local Malaysian families and large numbers of international Muslim tourists and guests. Helping visiting Muslims follow the Bahasa Melayu Khutbah live in their own language makes their Jumu'ah experience deeply memorable.",
+            ]
+        else:
+            region_contexts = [
+                f"I am reaching out because {clean_name} is a cherished destination{loc} for both local worshippers and international Muslim tourists, travellers, and expat families. When the Friday Khutbah is delivered in Bahasa Melayu, international guests speaking English, Arabic, Urdu, Bengali, Turkish, Mandarin, or Tamil often miss the full message.",
+                f"Because {clean_name}{loc} welcomes local congregants alongside international Muslim tourists and visitors from around the world, offering real-time Khutbah translation alongside the Bahasa Melayu sermon makes every visiting Muslim feel immediately at home.",
+            ]
+        target_langs = "English, Arabic, Bahasa, Urdu, Bengali, Mandarin, Tamil, Turkish, French, and more"
+    elif c_low == "thailand":
+        if entity_type in ("committee", "council"):
+            region_contexts = [
+                f"I am reaching out to {clean_name} because mosques{loc} welcome a huge number of international Muslim tourists every week—especially travellers from Malaysia, Indonesia, the Middle East, Europe, and South Asia. When the Friday Khutbah is delivered in Thai, visiting Muslim tourists rarely understand the reminder unless live translation is available.",
+                f"With Thailand's booming halal tourism{loc}, mosques overseen by {clean_name} regularly host international Muslim visitors alongside local Thai worshippers. Bridging the Thai Friday Khutbah into Arabic, English, Bahasa, Urdu, and Turkish in real time makes Jumu'ah truly welcoming for every guest.",
+            ]
+        else:
+            region_contexts = [
+                f"I am reaching out because {clean_name}{loc} serves both local Thai Muslims and a large flow of international Muslim tourists and expats. When the Friday Khutbah is delivered in Thai while visitors speak English, Arabic, Bahasa Melayu/Indonesia, Urdu, Bengali, or Turkish, live translation lets every guest connect deeply with Jumu'ah.",
+                f"At {clean_name}{loc}, Friday prayer brings together the local community and international Muslim travellers from across Asia, the Gulf, and Europe—making real-time Khutbah translation across 30+ languages extraordinarily impactful.",
+            ]
+        target_langs = "Thai, English, Arabic, Bahasa Melayu, Indonesian, Urdu, Turkish, Mandarin, and more"
+    elif c_low == "maldives":
+        if entity_type in ("committee", "council"):
+            region_contexts = [
+                f"I am reaching out to {clean_name} because mosques{loc} welcome growing numbers of international Muslim tourists and guesthouse visitors alongside the local Maldivian community. When the Friday Khutbah is delivered in Dhivehi, international Muslim guests from the Middle East, Europe, Southeast Asia, and South Asia would love to follow the sermon in real time.",
+                f"As halal tourism continues to grow{loc}, the mosques under {clean_name} serve both local residents and visiting Muslim travellers from around the world. Bridging the Dhivehi Friday Khutbah live into English, Arabic, Bahasa, Urdu, Turkish, and French turns Jumu'ah into an unforgettable experience for visitors.",
+            ]
+        else:
+            region_contexts = [
+                f"I am reaching out because {clean_name}{loc} welcomes both local Maldivian worshippers and international Muslim tourists visiting the islands. While the Friday Khutbah is delivered in Dhivehi, helping visiting Muslims follow live in English, Arabic, Bahasa, Urdu, and French creates an extraordinary Jumu'ah experience.",
+                f"Because {clean_name}{loc} hosts local residents alongside international Muslim travellers and resort/guesthouse visitors, making the Dhivehi Friday Khutbah accessible live in 30+ languages lets every guest benefit fully from Jumu'ah.",
+            ]
+        target_langs = "English, Arabic, Bahasa, Urdu, Bengali, Turkish, French, German, and more"
+    elif c_low in ("singapore", "brunei", "indonesia"):
         region_contexts = [
             f"I am reaching out because {clean_name} welcomes both local worshippers and many international Muslim travellers, university students, and expat residents{loc}. With congregants speaking Bahasa, English, Arabic, Tamil, Bengali, Urdu, and Mandarin, helping visitors and non-local speakers follow every Friday Khutbah deepens the whole community's connection.",
             f"Because {clean_name} serves local families alongside international Muslim tourists, students, and expat professionals{loc}, a single Khutbah language often cannot reach attendees who speak English, Arabic, Bahasa, Tamil, Urdu, Bengali, or Mandarin.",
         ]
         target_langs = "English, Arabic, Bahasa, Mandarin, Tamil, Urdu, Bengali, and more"
-    elif c_low in ("japan", "south korea", "korea", "thailand", "taiwan", "philippines", "vietnam", "cambodia"):
+    elif c_low in ("japan", "south korea", "korea", "taiwan", "philippines", "vietnam", "cambodia"):
         region_contexts = [
             f"I am reaching out because {clean_name} is a vital spiritual home{loc} for local Muslims alongside international Muslim tourists, students, and expat families from around the world. When one congregation brings together local speakers with Bahasa, English, Arabic, Urdu, Bengali, and Turkish speakers, no single language can reach every worshipper during Jumu'ah.",
             f"At {clean_name}{loc}, Friday prayer naturally unites local Muslims with international travellers, exchange students, and expat residents speaking Bahasa, English, Arabic, Urdu, Turkish, and local Asian languages—making live Khutbah accessibility extraordinarily valuable.",
         ]
-        target_langs = "Japanese, Korean, Thai, English, Bahasa, Arabic, Urdu, Turkish, Mandarin, and more"
-    elif c_low in ("nepal", "maldives", "sri lanka", "mauritius", "seychelles"):
+        target_langs = "Japanese, Korean, English, Bahasa, Arabic, Urdu, Turkish, Mandarin, and more"
+    elif c_low in ("nepal", "sri lanka", "mauritius", "seychelles"):
         region_contexts = [
             f"I am reaching out because {clean_name} serves both the local Muslim community and many international Muslim travellers and residents{loc}. Bridging local languages with English, Arabic, Urdu, Bahasa, and French during the Friday Khutbah makes visitors and younger congregants feel immediately included.",
             f"Because {clean_name} welcomes local worshippers as well as international Muslim visitors and guests{loc}, helping attendees follow the Friday Khutbah across local languages, English, Arabic, Urdu, Bahasa, and French creates a truly welcoming Jumu'ah experience.",
@@ -312,13 +351,31 @@ def build_localized_pitch(
         ]
         target_langs = "English, Arabic, Urdu, Bahasa, Turkish, French, Somali, and more"
 
-    subjects_en = [
-        f"Live Khutbah translation for {poss_target} (Free Friday trial)",
-        f"Real-time Friday Khutbah translation for {clean_name} (Free Jumu'ah trial)",
-        f"Helping international & non-Arabic worshippers at {clean_name} follow Jumu'ah",
-        f"Live QR-code Khutbah translation for {clean_name} — Free Friday trial",
-        f"Quick question for {clean_name} — live multilingual Jumu'ah translation",
-    ]
+    if entity_type in ("committee", "council") and c_low in ("malaysia", "thailand", "maldives"):
+        subjects_en = [
+            f"Live Khutbah translation for Muslim tourists in {city or country} (Free Friday pilot)",
+            f"Helping international Muslim tourists follow Jumu'ah in {city or country} — Free trial",
+            f"Live QR-code Khutbah translation for tourist mosques under {clean_name}",
+            f"Quick question for {clean_name} — multilingual live Jumu'ah translation",
+        ]
+        ctas_en = [
+            f"We would love to offer {clean_name} a completely free pilot at one or two of your busiest tourist-area mosques for an upcoming Jumu'ah so your team can see visitor feedback firsthand.\n\nWould you be open to a quick 10-minute chat or a free Friday demo?",
+            f"We would be honored to run a 100% complimentary Jumu'ah trial with {clean_name} at a key tourist-hub mosque{loc}, with zero hardware setup or obligation.\n\nWould you have 10 minutes this week to see a quick live demo?",
+        ]
+    else:
+        subjects_en = [
+            f"Live Khutbah translation for {poss_target} (Free Friday trial)",
+            f"Real-time Friday Khutbah translation for {clean_name} (Free Jumu'ah trial)",
+            f"Helping international & Muslim tourists at {clean_name} follow Jumu'ah" if c_low in ("malaysia", "thailand", "maldives") else f"Helping international & non-Arabic worshippers at {clean_name} follow Jumu'ah",
+            f"Live QR-code Khutbah translation for {clean_name} — Free Friday trial",
+            f"Quick question for {clean_name} — live multilingual Jumu'ah translation",
+        ]
+        ctas_en = [
+            f"We would love to offer {clean_name} a completely free trial for an upcoming Jumu'ah so your board and congregation can experience it firsthand.\n\nWould you be open to a quick 10-minute chat or a free Jumu'ah demo this Friday?",
+            f"We would be honored to give {clean_name} a 100% free trial for an upcoming Friday prayer so your committee and worshippers can test it live with no obligation.\n\nWould you have 10 minutes this week for a brief call or a free Friday demo?",
+            f"To make it effortless to evaluate, we are offering {clean_name} a complimentary live trial for an upcoming Jumu'ah so you can hear direct feedback from your community.\n\nWould a quick 10-minute intro chat or a free trial setup for an upcoming Friday work for your team?",
+            f"We would love to set up a completely free Friday Jumu'ah trial for {clean_name} so your leadership and community can see it in action.\n\nAre you open to a short 10-minute call this week to see a quick live demo?",
+        ]
 
     openings_en = [
         f"As-salamu alaykum {clean_name} team,\n\nI hope this message finds you and your congregation{loc} in the best of health and iman.",
@@ -337,13 +394,6 @@ def build_localized_pitch(
         "Congregants and visitors simply scan a QR code at the entrance to read or listen to the live translation on their own phone—requiring zero hardware installation and zero disruption to the Khatib.",
         "Worshippers just scan a simple QR code poster at the door to follow along in text or headphones on their phone—no special hardware to install and no change at all to how the Imam delivers the Khutbah.",
         "Setup takes minutes with a simple QR code at the entrance so attendees can read or listen live on their phones—zero new audio equipment needed and zero distraction for the Khatib.",
-    ]
-
-    ctas_en = [
-        f"We would love to offer {clean_name} a completely free trial for an upcoming Jumu'ah so your board and congregation can experience it firsthand.\n\nWould you be open to a quick 10-minute chat or a free Jumu'ah demo this Friday?",
-        f"We would be honored to give {clean_name} a 100% free trial for an upcoming Friday prayer so your committee and worshippers can test it live with no obligation.\n\nWould you have 10 minutes this week for a brief call or a free Friday demo?",
-        f"To make it effortless to evaluate, we are offering {clean_name} a complimentary live trial for an upcoming Jumu'ah so you can hear direct feedback from your community.\n\nWould a quick 10-minute intro chat or a free trial setup for an upcoming Friday work for your team?",
-        f"We would love to set up a completely free Friday Jumu'ah trial for {clean_name} so your leadership and community can see it in action.\n\nAre you open to a short 10-minute call this week to see a quick live demo?",
     ]
 
     closings_en = [
