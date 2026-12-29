@@ -18,11 +18,13 @@ import argparse
 import concurrent.futures
 import csv
 import datetime
+import io
 import json
 import logging
 import os
 import re
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set, Tuple
 from urllib.parse import urlparse, unquote as urllib_unquote
@@ -773,7 +775,11 @@ def _discover_contact_links(html: str, root: str, expected_domain: str) -> List[
     """Discovers up to 2 real contact/impressum internal links directly from the homepage."""
     links: List[str] = []
     seen: Set[str] = set()
-    keywords = ("contact", "kontakt", "impressum", "contactez", "enquir", "get-in-touch", "reach-us", "about")
+    keywords = (
+        "contact", "kontakt", "impressum", "contactez", "nous-contacter", "enquir",
+        "get-in-touch", "reach-us", "hubungi", "iletisim", "contacto", "contato",
+        "contatti", "about", "over-ons", "ueber-uns",
+    )
     for href in re.findall(r'href=["\']([^"\'#]+)["\']', html, flags=re.I):
         h = href.strip()
         if not h or h.startswith(("mailto:", "tel:", "javascript:")):
@@ -1029,7 +1035,14 @@ ISO_COUNTRY_NAMES: Dict[str, str] = {
     "CR": "Costa Rica", "CO": "Colombia", "AR": "Argentina", "CL": "Chile", "PE": "Peru",
     "EC": "Ecuador", "UY": "Uruguay", "PY": "Paraguay", "TT": "Trinidad and Tobago",
     "GY": "Guyana", "SR": "Suriname", "BB": "Barbados", "JM": "Jamaica", "BS": "Bahamas",
-    "CW": "Curacao", "CA": "Canada",
+    "CW": "Curacao", "CA": "Canada", "IN": "India", "PK": "Pakistan", "BD": "Bangladesh",
+    "KZ": "Kazakhstan", "UZ": "Uzbekistan", "KG": "Kyrgyzstan", "TJ": "Tajikistan",
+    "DZ": "Algeria", "LY": "Libya", "SD": "Sudan", "LB": "Lebanon", "IQ": "Iraq",
+    "SN": "Senegal", "GM": "Gambia", "ML": "Mali", "CI": "Ivory Coast", "CM": "Cameroon",
+    "BW": "Botswana", "ZM": "Zambia", "ZW": "Zimbabwe", "MW": "Malawi", "MZ": "Mozambique",
+    "MG": "Madagascar", "NA": "Namibia", "RE": "Reunion", "FJ": "Fiji",
+    "RS": "Serbia", "LT": "Lithuania", "LV": "Latvia", "EE": "Estonia", "IS": "Iceland",
+    "RU": "Russia", "UA": "Ukraine", "SK": "Slovakia",
 }
 
 TLD_TO_COUNTRY: Dict[str, str] = {
@@ -1048,6 +1061,10 @@ TLD_TO_COUNTRY: Dict[str, str] = {
     "si": "Slovenia", "br": "Brazil", "mx": "Mexico", "pa": "Panama", "cr": "Costa Rica",
     "co": "Colombia", "ar": "Argentina", "cl": "Chile", "pe": "Peru", "ec": "Ecuador",
     "uy": "Uruguay", "tt": "Trinidad and Tobago", "gy": "Guyana", "ca": "Canada",
+    "in": "India", "pk": "Pakistan", "bd": "Bangladesh", "kz": "Kazakhstan", "uz": "Uzbekistan",
+    "kg": "Kyrgyzstan", "dz": "Algeria", "lb": "Lebanon", "iq": "Iraq", "sn": "Senegal",
+    "ci": "Ivory Coast", "rs": "Serbia", "lt": "Lithuania", "lv": "Latvia", "ee": "Estonia",
+    "is": "Iceland", "fj": "Fiji", "re": "Reunion", "ru": "Russia", "ua": "Ukraine",
 }
 
 
@@ -1093,11 +1110,13 @@ def gather_free_overpass_candidates(seen_domains: Set[str], seen_emails: Set[str
     Strictly excludes US and Hong Kong, prioritizes high-language-diversity & tourism hubs first.
     """
     overpass_batches = [
-        ("1", 0, "", "MY|SG|JP|KR|TH|TW|ID|BN|PH|VN|KH|AU|NZ"),
+        ("1", 0, "", "MY|SG|JP|KR|TH|TW|ID|BN|PH|VN|KH|AU|NZ|FJ"),
         ("2", 0, "", "AE|QA|BH|OM|KW|SA|JO|NP|MV|LK|MU|SC|KE|TZ|UG|RW|ET"),
-        ("3", 0, "", "TR|ES|IT|PT|GR|CY|MT|BA|AL|XK|MK|ME|AZ|GE|ZA|NG|GH|MA|TN|EG|CH|LU"),
+        ("2", 0, "", "IN|PK|BD|KZ|UZ|KG|TJ"),
+        ("3", 0, "", "TR|ES|IT|PT|GR|CY|MT|BA|AL|XK|MK|ME|RS|AZ|GE|ZA|NG|GH|MA|TN|EG|CH|LU"),
+        ("3", 0, "", "DZ|LB|IQ|LY|SD|SN|GM|CI|CM|BW|ZM|ZW|MW|MZ|MG|NA|RE"),
         ("4", 0, "", "BR|MX|PA|CR|CO|AR|CL|PE|EC|UY|PY|TT|GY|SR|BB|JM|BS|CW"),
-        ("3", 1, "", "NL|BE|AT|SE|NO|DK|FI|IE|PL|CZ|HU|RO|BG|HR|SI|GB|FR|DE"),
+        ("3", 1, "", "NL|BE|AT|SE|NO|DK|FI|IE|PL|CZ|SK|HU|RO|BG|HR|SI|LT|LV|EE|IS|RU|UA|GB|FR|DE"),
         ("4", 1, "Canada", "CA"),
     ]
     endpoints = [
@@ -1238,15 +1257,14 @@ def gather_free_wikidata_candidates(seen_domains: Set[str], seen_emails: Optiona
             True,
             """
             SELECT ?itemLabel ?countryLabel ?website ?email WHERE {
-              VALUES ?rootType { wd:Q32815 wd:Q1327579 }
-              ?type wdt:P279* ?rootType .
+              VALUES ?type { wd:Q32815 wd:Q1327579 wd:Q15243209 wd:Q5594818 wd:Q3274415 wd:Q1255507 }
               ?item wdt:P31 ?type .
               ?item wdt:P17 ?country .
               FILTER(?country != wd:Q30 && ?country != wd:Q8646)
               { ?item wdt:P856 ?website . } UNION { ?item wdt:P968 ?email . }
               SERVICE wikibase:label { bd:serviceParam wikibase:language "en,de,fr,es,pt,tr,ms". }
             }
-            LIMIT 4500
+            LIMIT 4000
             """,
         ),
         (
@@ -1335,11 +1353,14 @@ def gather_free_wikidata_candidates(seen_domains: Set[str], seen_emails: Optiona
     return candidates
 
 
-def gather_free_canada_directory_candidates(seen_domains: Set[str], max_pages: int = 80) -> List[Dict[str, Any]]:
-    """Zero-API-cost Canada mosque discovery via mosquedirectory.ca."""
+def gather_free_canada_directory_candidates(seen_domains: Set[str], max_pages: int = 200) -> List[Dict[str, Any]]:
+    """Zero-API-cost Canada mosque discovery via mosquedirectory.ca across all provinces."""
     headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/126.0"}
-    provinces = ["ontario", "quebec", "alberta", "british-columbia", "manitoba", "saskatchewan", "nova-scotia"]
-    detail_urls: List[Tuple[str, str]] = []
+    provinces = [
+        "ontario", "quebec", "alberta", "british-columbia", "manitoba",
+        "saskatchewan", "nova-scotia", "new-brunswick", "newfoundland-and-labrador", "prince-edward-island",
+    ]
+    by_prov: Dict[str, List[Tuple[str, str]]] = {p: [] for p in provinces}
     seen_det: Set[str] = set()
 
     for prov in provinces:
@@ -1353,9 +1374,17 @@ def gather_free_canada_directory_candidates(seen_domains: Set[str], max_pages: i
                     if full not in seen_det:
                         seen_det.add(full)
                         city_slug = full.strip("/").split("/")[-2].replace("-", " ").title()
-                        detail_urls.append((full, city_slug))
+                        by_prov[prov].append((full, city_slug))
         except Exception:
             continue
+
+    # Interleave across all provinces so every province is covered even when max_pages < total
+    detail_urls: List[Tuple[str, str]] = []
+    max_p_len = max((len(v) for v in by_prov.values()), default=0)
+    for i in range(max_p_len):
+        for p in provinces:
+            if i < len(by_prov[p]):
+                detail_urls.append(by_prov[p][i])
 
     def _fetch_detail(item: Tuple[str, str]) -> Optional[Dict[str, Any]]:
         url, city_name = item
@@ -2038,6 +2067,180 @@ def gather_singapore_muis_mosques(seen_domains: Set[str], seen_emails: Set[str])
     return candidates
 
 
+def gather_nz_charities_mosques(seen_domains: Set[str], seen_emails: Set[str]) -> List[Dict[str, Any]]:
+    """Zero-API-cost Official New Zealand Charities Register OData API for Mosques & Islamic Centres."""
+    headers = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+    candidates: List[Dict[str, Any]] = []
+    local_ems: Set[str] = set()
+    odata_url = (
+        "https://www.odata.charities.govt.nz/Organisations"
+        "?$filter=substringof(%27Mosque%27,Name)%20or%20substringof(%27Islamic%27,Name)%20or%20substringof(%27Masjid%27,Name)%20or%20substringof(%27Muslim%27,Name)"
+        "&$select=Name,CharityEmailAddress,WebSiteURL&$top=250&$format=json"
+    )
+    try:
+        r = requests.get(odata_url, headers=headers, timeout=18)
+        if r.status_code == 200:
+            rows = r.json().get("d", []) or []
+            if isinstance(rows, dict):
+                rows = rows.get("results", []) or []
+            for row in rows:
+                name = (row.get("Name") or "").strip()
+                em = (row.get("CharityEmailAddress") or "").strip().lower()
+                web = (row.get("WebSiteURL") or "").strip()
+                if not name or any(b in name.lower() for b in BAD_TITLE_WORDS):
+                    continue
+                if not is_likely_mosque(name, ""):
+                    continue
+                dom = norm_domain(web) if web else ""
+                if dom and is_blocked_domain(dom):
+                    dom, web = "", ""
+                has_em = "@" in em and not any(b in em for b in JUNK_EMAIL_SUBSTRINGS)
+                if has_em and is_blocked_domain(norm_domain(em.split("@", 1)[1])):
+                    has_em, em = False, ""
+                if not web and not has_em:
+                    continue
+                if has_em and (em in seen_emails or em in local_ems):
+                    continue
+                if dom and dom not in PUBLIC_DOMAINS and dom in seen_domains:
+                    continue
+                if has_em:
+                    local_ems.add(em)
+                city = "Auckland"
+                for nz_c in ("Wellington", "Christchurch", "Hamilton", "Dunedin", "Queenstown", "Palmerston North", "Tauranga", "Rotorua", "Napier", "Invercargill"):
+                    if nz_c.lower() in name.lower():
+                        city = nz_c
+                        break
+                candidates.append({
+                    "brand_name": name,
+                    "raw_website": web,
+                    "address": f"{city}, New Zealand",
+                    "city": city,
+                    "country": "New Zealand",
+                    "slot_id": "1",
+                    "language": "en",
+                    "snippet_emails": [em] if has_em else [],
+                    "entity_type": "mosque",
+                    "page_snippet": f"Official registered mosque / Islamic centre in {city}, New Zealand",
+                    "_priority": (0, 0),
+                })
+    except Exception as e:
+        logger.warning(f"NZ Charities OData fetch warning: {e}")
+    return candidates
+
+
+def gather_uk_registered_mosques(seen_domains: Set[str], seen_emails: Set[str]) -> List[Dict[str, Any]]:
+    """
+    Zero-API-cost Official UK Registered Mosque & Islamic Centre Open-Data Extract (~700 active mosques).
+    Caches parsed mosque rows in `data/uk_mosques_cache.json` so the zip is downloaded only once.
+    Prioritizes cosmopolitan tourist & expat hubs (London, Oxford, Cambridge, Birmingham, Manchester, Bristol, Leicester).
+    """
+    uk_cache_file = DATA_DIR / "uk_mosques_cache.json"
+    uk_records: List[Dict[str, Any]] = []
+    if uk_cache_file.exists():
+        try:
+            uk_records = json.loads(uk_cache_file.read_text(encoding="utf-8"))
+        except Exception:
+            uk_records = []
+
+    if not uk_records:
+        try:
+            print("   ↳ Downloading & caching official UK registered mosque directory extract...")
+            r = requests.get(
+                "https://ccewuksprdoneregsadata1.blob.core.windows.net/data/json/publicextract.charity.zip",
+                timeout=35,
+            )
+            if r.status_code == 200 and r.content:
+                zf = zipfile.ZipFile(io.BytesIO(r.content))
+                data = json.loads(zf.read(zf.namelist()[0]).decode("utf-8-sig"))
+                mosque_re = re.compile(
+                    r"\b(mosque|mosques|masjid|musjid|jamia|jummah|jumma|islamic\s+centre|islamic\s+center|islamic\s+cultural\s+centre|islamic\s+association|muslim\s+community\s+centre|muslim\s+cultural\s+centre|muslim\s+welfare\s+association)\b",
+                    re.I,
+                )
+                bad_re = re.compile(
+                    r"\b(school|schools|academy|relief|orphan|orphans|aid|appeal|hospital|clinic|cemetery|burial|funeral|housing|scouts|nursery|kindergarten|college|university|almshouse|almshouses|church|christian|st\.\s*james|saint\s+james)\b",
+                    re.I,
+                )
+                for row in data:
+                    if (row.get("charity_registration_status") or "").lower() != "registered":
+                        continue
+                    if row.get("linked_charity_number", 0) not in (0, "0", None):
+                        continue
+                    raw_name = (row.get("charity_name") or "").strip()
+                    act = (row.get("charity_activities") or "").strip()
+                    em = (row.get("charity_contact_email") or "").strip().lower()
+                    web = (row.get("charity_contact_web") or "").strip()
+                    if not em or "@" not in em or not raw_name:
+                        continue
+                    if bad_re.search(raw_name):
+                        continue
+                    if not (
+                        mosque_re.search(raw_name)
+                        or (
+                            re.search(r"\b(mosque|masjid)\b", act, re.I)
+                            and re.search(r"\b(islamic|muslim|masjid|mosque|jamia|darul|markaz)\b", raw_name, re.I)
+                        )
+                    ):
+                        continue
+                    city = (
+                        row.get("charity_contact_address4")
+                        or row.get("charity_contact_address3")
+                        or row.get("charity_contact_address5")
+                        or "London"
+                    ).strip()
+                    clean_n = raw_name.title() if raw_name.isupper() else raw_name
+                    clean_n = re.sub(r"\s+\b(Limited|Ltd)\b\.?$", "", clean_n, flags=re.I).strip()
+                    uk_records.append({
+                        "name": clean_n,
+                        "email": em,
+                        "website": "" if web.lower() in ("n.a", "n/a", "none", "no.websiteavailable") else web,
+                        "city": city.title() if city.isupper() else city,
+                    })
+                if uk_records:
+                    uk_cache_file.parent.mkdir(parents=True, exist_ok=True)
+                    uk_cache_file.write_text(json.dumps(uk_records, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception as e:
+            logger.warning(f"UK registered mosque extract warning: {e}")
+
+    cosmopolitan_uk_hubs = ("london", "oxford", "cambridge", "birmingham", "manchester", "bristol", "leicester", "cardiff", "leeds", "liverpool")
+    candidates: List[Dict[str, Any]] = []
+    local_ems: Set[str] = set()
+    for ur in uk_records:
+        em = (ur.get("email") or "").strip().lower()
+        name = (ur.get("name") or "").strip()
+        web = (ur.get("website") or "").strip()
+        city = (ur.get("city") or "London").strip()
+        if not em or "@" not in em or em in seen_emails or em in local_ems:
+            continue
+        if any(b in em for b in JUNK_EMAIL_SUBSTRINGS) or any(b in name.lower() for b in BAD_TITLE_WORDS):
+            continue
+        ed = norm_domain(em.split("@", 1)[1])
+        dom = norm_domain(web) if web else ""
+        if is_blocked_domain(ed):
+            continue
+        if dom and is_blocked_domain(dom):
+            dom, web = "", ""
+        if dom and dom not in PUBLIC_DOMAINS and dom in seen_domains:
+            continue
+        if ed and ed not in PUBLIC_DOMAINS and ed in seen_domains:
+            continue
+        local_ems.add(em)
+        hub_rank = 0 if any(h in f"{name} {city}".lower() for h in cosmopolitan_uk_hubs) else 1
+        candidates.append({
+            "brand_name": name,
+            "raw_website": web,
+            "address": f"{city}, UK",
+            "city": city,
+            "country": "UK",
+            "slot_id": "3",
+            "language": "en",
+            "snippet_emails": [em],
+            "entity_type": "mosque",
+            "_priority": (hub_rank, 0),
+        })
+    candidates.sort(key=lambda c: c.get("_priority", (1, 0)))
+    return candidates
+
+
 def _build_prospect_entry(
     res: Dict[str, Any],
     use_ai_pitch: bool = True,
@@ -2484,14 +2687,16 @@ def harvest_non_us_mosques(
 
     # Secondary Global Overflow Discovery (ONLY if Tier-0 MY/TH/MV + Serper didn't fill target AND overflow enabled)
     if allow_global_overflow and len(newly_verified) < target_new:
-        print("🌐 Running Secondary Global Overflow Discovery (Singapore MUIS + OSM Overpass + Wikidata + Canada Directory — Zero AI tokens used)...")
+        print("🌐 Running Secondary Global Overflow Discovery (Singapore MUIS + NZ Charities + OSM Overpass + Wikidata + Canada + UK Registries — Zero AI tokens used)...")
         sg_cands = gather_singapore_muis_mosques(seen_domains, seen_emails)
+        nz_cands = gather_nz_charities_mosques(seen_domains, seen_emails)
         osm_cands = gather_free_overpass_candidates(seen_domains, seen_emails)
         wd_cands = gather_free_wikidata_candidates(seen_domains, seen_emails)
         ca_cands = gather_free_canada_directory_candidates(seen_domains, max_pages=220)
+        uk_cands = gather_uk_registered_mosques(seen_domains, seen_emails)
         by_s: Dict[str, List[Dict[str, Any]]] = {"1": [], "2": [], "3": [], "4": []}
         seen_free_keys: Set[str] = set()
-        for c in sg_cands + osm_cands + wd_cands + ca_cands:
+        for c in sg_cands + nz_cands + osm_cands + wd_cands + ca_cands + uk_cands:
             k = norm_domain(c.get("raw_website") or "")
             if not k or k in PUBLIC_DOMAINS:
                 k = (c.get("snippet_emails") or [""])[0]
@@ -2507,7 +2712,10 @@ def harvest_non_us_mosques(
                 if idx < len(by_s[sid]):
                     free_cands.append(by_s[sid][idx])
 
-        print(f"   ↳ Discovered {len(free_cands)} fresh unseen physical mosques (SG={len(sg_cands)}, OSM={len(osm_cands)}, WD={len(wd_cands)}, CA={len(ca_cands)}). Enriching...")
+        print(
+            f"   ↳ Discovered {len(free_cands)} fresh unseen physical mosques "
+            f"(SG={len(sg_cands)}, NZ={len(nz_cands)}, OSM={len(osm_cands)}, WD={len(wd_cands)}, CA={len(ca_cands)}, UK={len(uk_cands)}). Enriching..."
+        )
         chunk_size = 80
         for start in range(0, len(free_cands), chunk_size):
             if len(newly_verified) >= target_new:
