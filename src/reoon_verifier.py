@@ -443,7 +443,8 @@ class ReoonKeyRotator:
             masked = key_info["masked"]
             kid = key_info["key_id"]
             try:
-                with httpx.Client(timeout=28.0, follow_redirects=True) as client:
+                # Reoon Power Mode performs live deep SMTP handshakes which can take up to 55s on slow mail servers.
+                with httpx.Client(timeout=55.0, follow_redirects=True) as client:
                     resp = client.get(
                         REOON_VERIFY_URL,
                         params={"email": em, "key": api_key, "mode": "power"},
@@ -554,8 +555,37 @@ class ReoonKeyRotator:
                 else:
                     self._refund_reservation(api_key, used_daily, cooldown_sec=60.0)
                     continue
+            except httpx.ReadTimeout:
+                # ReadTimeout after 55s means the TARGET mosque's mail server hung/tar-pitted SMTP (not a bad Reoon key!).
+                # Do NOT retry on another key (which would waste credits) and cache as 'unknown' (unverifiable -> skip).
+                logger.warning(f"Reoon Power Mode 55s target-SMTP timeout for {em} on key #{key_info['slot']} ({masked}); marking status='unknown' (skip).")
+                now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat()
+                with self._connect() as conn:
+                    conn.execute(
+                        """
+                        INSERT INTO reoon_verifications (
+                            email, status, approved, overall_score, is_safe_to_send,
+                            is_deliverable, is_catch_all, is_role_account, key_id, raw_json, verified_at
+                        )
+                        VALUES (?, 'unknown', 0, 0, 0, 0, 0, 0, ?, '{"status":"unknown","reason":"smtp_read_timeout_55s"}', ?)
+                        ON CONFLICT(email) DO UPDATE SET
+                            status = 'unknown',
+                            approved = 0,
+                            verified_at = excluded.verified_at
+                        """,
+                        (em, kid, now_iso),
+                    )
+                return {
+                    "checked": True,
+                    "cached": False,
+                    "approved": False,
+                    "status": "unknown",
+                    "overall_score": 0,
+                    "reason": f"Reoon skipped status='unknown' (target SMTP server timed out >55s) [Key #{key_info['slot']} {masked}]",
+                    "key_masked": masked,
+                }
             except Exception as e:
-                logger.warning(f"Reoon Power Mode error on key #{key_info['slot']} ({masked}) for {em}: {e}")
+                logger.warning(f"Reoon Power Mode transport error on key #{key_info['slot']} ({masked}) for {em}: {e}")
                 self._refund_reservation(api_key, used_daily, cooldown_sec=30.0)
                 continue
 

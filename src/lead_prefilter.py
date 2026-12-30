@@ -113,7 +113,7 @@ JUNK_SCRAPED_EMAIL_SUBSTRINGS = (
     "facebook.com", "instagram.com", "twitter.com", "@www.",
     "mosquedirectory.", "salatomatic.", "islamicfinder.", "mawaqit.",
     "justgiving.", "viator.com", "getyourguide.", "expedia.", "booking.com",
-    "r.jina.ai", "jina.ai",
+    "r.jina.ai", "jina.ai", "vk.com", "notify.vk.com",
 )
 
 CONTACT_LINK_KEYWORDS_PRIMARY = (

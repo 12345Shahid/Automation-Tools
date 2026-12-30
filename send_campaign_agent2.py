@@ -401,8 +401,12 @@ def run_dispatcher(
                     print(f"   🛡️ [REOON POWER SKIP] {brand} ({to_email}): {rv['reason']}.")
                     continue
                 if not rv["checked"]:
-                    print(f"⏸️ [REOON QUOTA GUARD] Pausing batch before sending unverified {to_email}: {rv['reason']}.")
-                    break
+                    if rv.get("status") == "quota_exhausted":
+                        print(f"⏸️ [REOON QUOTA GUARD] Pausing batch before sending unverified {to_email}: {rv['reason']}.")
+                        break
+                    reoon_skipped_count += 1
+                    print(f"   ⚠️ [REOON API TIMEOUT SKIP] Skipping {brand} ({to_email}): {rv['reason']}.")
+                    continue
                 reoon_note = rv["reason"]
 
         next_sender = email_sender.get_next_sender()
