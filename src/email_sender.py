@@ -156,16 +156,29 @@ class EmailSender:
         return [s for s in self.senders if s["email"] in available_emails]
 
     def get_next_sender(self, exclude_emails: Optional[set] = None) -> Optional[Dict[str, Any]]:
-        """Pick the next available active sender under daily quota in round-robin order."""
+        """
+        Pick the next available active sender under daily quota using Least-Sent-Today Round-Robin.
+        Guarantees that any daily batch (e.g. 120–160 Reoon-verified emails) is distributed evenly
+        across all 8 Gmail accounts (within ±1 email per account).
+        """
         excluded = {e.lower() for e in (exclude_emails or set())}
-        available = [s for s in self.get_available_senders() if s["email"].lower() not in excluded]
-        if not available:
+        stats = self.get_sender_stats()
+        eligible_stats = [
+            st for st in stats
+            if st["active"] and not st["is_limit_reached"] and st["email"].lower() not in excluded
+        ]
+        if not eligible_stats:
             return None
 
-        # Round robin over available senders
-        idx = EmailSender._rotation_index % len(available)
+        min_sent = min(int(st["sent_today"]) for st in eligible_stats)
+        lowest_emails = {st["email"].lower() for st in eligible_stats if int(st["sent_today"]) == min_sent}
+        lowest_senders = [s for s in self.senders if s["email"].lower() in lowest_emails]
+        if not lowest_senders:
+            return None
+
+        idx = EmailSender._rotation_index % len(lowest_senders)
         EmailSender._rotation_index += 1
-        return available[idx]
+        return lowest_senders[idx]
 
     def test_connection(self, account_email: Optional[str] = None) -> Tuple[bool, str]:
         """Test SMTP server connectivity and authentication."""

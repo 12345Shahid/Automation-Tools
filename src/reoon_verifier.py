@@ -25,6 +25,7 @@ Architecture (Steps 4 & 5 of the <2% Bounce Pipeline):
           and any `role_account` where `is_safe_to_send` or `is_deliverable` is False.
 """
 
+import concurrent.futures
 import datetime
 import hashlib
 import json
@@ -34,7 +35,7 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 import httpx
 from dotenv import load_dotenv
@@ -607,3 +608,114 @@ def get_reoon_rotator() -> ReoonKeyRotator:
             if _ROTATOR_SINGLETON is None:
                 _ROTATOR_SINGLETON = ReoonKeyRotator()
     return _ROTATOR_SINGLETON
+
+
+def verify_batch_from_prospects_file(
+    prospects_path: Path,
+    sent_emails: Set[str],
+    max_to_verify: int = 200,
+    workers: int = 5,
+) -> Dict[str, Any]:
+    """
+    Takes up to `max_to_verify` (default: 200 = 10 keys x 20 daily verifications) unsent
+    $0-pre-filtered leads from `prospects_path`, verifies them concurrently in Reoon Power Mode
+    across the 10-key rotator, prunes all rejected leads (`invalid`, `disabled`, `inbox_full`,
+    `disposable`, `spamtrap`, `catch_all`, `unknown`), and writes back the updated queue.
+    """
+    p_file = Path(prospects_path)
+    if not p_file.exists():
+        return {"checked_now": 0, "approved_now": 0, "rejected_now": 0, "total_verified_ready": 0}
+
+    rot = get_reoon_rotator()
+    pool_before = rot.sync_balances(force=True)
+    avail_daily = int(pool_before.get("usable_credits_now", 0))
+    verify_budget = min(max_to_verify, avail_daily)
+
+    leads: List[Dict[str, Any]] = json.loads(p_file.read_text(encoding="utf-8"))
+    sent_low = {e.strip().lower() for e in sent_emails if e}
+
+    # First apply any already-cached SQLite Reoon verdicts at 0 credit cost
+    kept_leads: List[Dict[str, Any]] = []
+    need_live_indices: List[int] = []
+    cached_rejected = 0
+
+    for item in leads:
+        em = (item.get("best_contact_email") or "").strip().lower()
+        if not em or em in sent_low:
+            continue
+        cached = rot.get_cached_verification(em)
+        if cached is not None:
+            if not cached["approved"]:
+                cached_rejected += 1
+                continue
+            item["reoon_verified"] = True
+            item["reoon_status"] = cached["status"]
+            item["reoon_score"] = int(cached.get("overall_score") or 0)
+            kept_leads.append(item)
+        else:
+            item["reoon_verified"] = False
+            item["reoon_status"] = "pending_reoon"
+            idx_pos = len(kept_leads)
+            kept_leads.append(item)
+            need_live_indices.append(idx_pos)
+
+    targets_idx = need_live_indices[:verify_budget]
+    checked_now = 0
+    approved_now = 0
+    rejected_now = 0
+    status_breakdown: Dict[str, int] = {}
+
+    if targets_idx:
+        print(
+            f"🔐 [Reoon 10-Key Batch Verifier] Verifying {len(targets_idx)} $0-pre-filtered leads in Power Mode "
+            f"(available free daily credits={avail_daily}, workers={workers})..."
+        )
+
+        def _check_idx(i_pos: int) -> Tuple[int, Dict[str, Any]]:
+            em_target = kept_leads[i_pos]["best_contact_email"].strip().lower()
+            return i_pos, rot.verify_email_power(em_target)
+
+        drop_indices: Set[int] = set()
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, workers)) as ex:
+            for i_pos, rv in ex.map(_check_idx, targets_idx):
+                if not rv.get("checked"):
+                    continue
+                checked_now += 1
+                st_lbl = str(rv.get("status") or "unknown")
+                status_breakdown[st_lbl] = status_breakdown.get(st_lbl, 0) + 1
+                em_disp = kept_leads[i_pos]["best_contact_email"]
+                if rv.get("approved"):
+                    approved_now += 1
+                    kept_leads[i_pos]["reoon_verified"] = True
+                    kept_leads[i_pos]["reoon_status"] = st_lbl
+                    kept_leads[i_pos]["reoon_score"] = int(rv.get("overall_score") or 0)
+                    print(f"   ✅ [{checked_now}/{len(targets_idx)}] APPROVED ({st_lbl}, score={rv.get('overall_score')}): {em_disp}")
+                else:
+                    rejected_now += 1
+                    drop_indices.add(i_pos)
+                    print(f"   🛡️ [{checked_now}/{len(targets_idx)}] SKIPPED ({st_lbl}): {em_disp}")
+
+        if drop_indices:
+            kept_leads = [item for idx_i, item in enumerate(kept_leads) if idx_i not in drop_indices]
+
+    # Put Reoon-verified safe leads first
+    kept_leads.sort(key=lambda x: 0 if x.get("reoon_verified") else 1)
+
+    tmp_path = str(p_file) + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(kept_leads, f, indent=2, ensure_ascii=False)
+    os.replace(tmp_path, p_file)
+
+    total_verified_ready = sum(1 for x in kept_leads if x.get("reoon_verified"))
+    pool_after = rot.sync_balances(force=True)
+    return {
+        "checked_now": checked_now,
+        "approved_now": approved_now,
+        "rejected_now": rejected_now,
+        "cached_rejected_pruned": cached_rejected,
+        "status_breakdown": status_breakdown,
+        "total_verified_ready": total_verified_ready,
+        "total_unverified_buffer": len(kept_leads) - total_verified_ready,
+        "remaining_daily_credits": pool_after.get("remaining_daily_credits", 0),
+        "remaining_instant_credits": pool_after.get("remaining_instant_credits", 0),
+    }

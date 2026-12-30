@@ -2372,6 +2372,7 @@ def harvest_non_us_mosques(
     dry_run: bool = False,
     use_serper: bool = True,
     allow_global_overflow: bool = True,
+    verify_with_reoon: bool = False,
 ) -> Dict[str, Any]:
     load_dotenv(override=True)
     reset_ai_run_budget()
@@ -2400,8 +2401,8 @@ def harvest_non_us_mosques(
                 reoon_rejected_new += 1
                 return False, cached
             return True, cached
-        if dry_run or reoon_quota_hit or not reoon.keys:
-            return True, {"checked": False, "approved": False, "status": "pending_reoon", "overall_score": 0, "reason": "Pending Reoon check"}
+        if dry_run or not verify_with_reoon or reoon_quota_hit or not reoon.keys:
+            return True, {"checked": False, "approved": False, "status": "pending_reoon", "overall_score": 0, "reason": "Pending 200-lead Reoon batch check"}
         rv = reoon.verify_email_power(email_addr)
         if not rv["checked"]:
             if rv.get("status") == "quota_exhausted":
