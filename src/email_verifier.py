@@ -89,12 +89,24 @@ def check_mx_record(domain: str, timeout: float = 3.0) -> Tuple[bool, str]:
 
     try:
         answers = resolver.resolve(clean_dom, "MX")
-        if answers and len(answers) > 0:
-            primary_mx = str(answers[0].exchange).rstrip(".")
-            if not primary_mx or primary_mx == "localhost":
-                return False, "Null or localhost MX record"
-            return True, primary_mx
-    except (dns.resolver.NoAnswer, dns.resolver.NXDOMAIN):
+        mx_hosts = sorted(
+            [(int(r.preference), str(r.exchange).strip().lower().rstrip(".")) for r in answers],
+            key=lambda x: x[0],
+        )
+        for _, mx_host in mx_hosts[:3]:
+            if not mx_host or mx_host in (".", "localhost") or any(
+                p in mx_host for p in ("sedoparking", "parkingcrew", "bodis.com", "above.com", "rookdns", "parklogic", "0.0.0.0", "127.0.0.1")
+            ):
+                continue
+            for rtype in ("A", "AAAA"):
+                try:
+                    ip_ans = resolver.resolve(mx_host, rtype)
+                    if ip_ans and len(ip_ans) > 0:
+                        return True, mx_host
+                except Exception:
+                    continue
+        return False, "Null, parked, or unresolvable MX record"
+    except (dns.resolver.NoAnswer, dns.resolver.NXDOMAIN, dns.resolver.NoNameservers):
         return False, "No MX records found (domain cannot receive email)"
     except dns.resolver.Timeout:
         return False, "DNS MX lookup timed out"

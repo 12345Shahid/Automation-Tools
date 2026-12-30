@@ -27,6 +27,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.email_sender import EmailSender
 from src.email_verifier import verify_email
+from src.lead_prefilter import LeadDedupeStore, check_domain_live_mx, validate_email_syntax_strict
 from mishkah_followup_engine import record_initial_send, STATE_FILE as FOLLOWUP_STATE_FILE
 from mishkah_templates import build_localized_pitch
 from mishkah_ai_helper import ai_personalize_tourist_pitch
@@ -245,6 +246,8 @@ def run_dispatcher(
     with open(target_file, "r", encoding="utf-8") as f:
         leads = json.load(f)
 
+    dedupe_store = LeadDedupeStore()
+    dedupe_store.sync_historical_records()
     sent_emails = load_sent_emails()
     sent_domains = load_sent_domains()
     seen_in_batch = set()
@@ -259,6 +262,13 @@ def run_dispatcher(
         dom = _norm_domain(l.get("website_domain") or "")
         em_dom = _norm_domain(email.split("@", 1)[1]) if "@" in email else ""
         if not email or "@" not in email or email == "need manual check":
+            continue
+        # Anti-bounce gate: drop legacy unverified directory-only freemails that lack a live mosque website
+        if not l.get("prefilter_verified") and not dom and em_dom in PUBLIC_EMAIL_DOMAINS:
+            continue
+        if dedupe_store.is_email_blocked_or_sent(email):
+            continue
+        if dom and dom not in PUBLIC_EMAIL_DOMAINS and dedupe_store.is_domain_blocked_or_sent(dom):
             continue
         # Hard safety gate: never dispatch to US, Hong Kong (handled locally), or placeholder/tour/AV vendor domains
         country_low = (l.get("country") or "").strip().lower()
@@ -346,9 +356,13 @@ def run_dispatcher(
         product = lead.get("product_name", "")
         domain = lead.get("website_domain", "")
 
-        is_valid, reason, to_email = verify_email(raw_to_email)
-        if not is_valid:
-            print(f"[{i}/{min(len(valid_leads), max_emails)}] ⚠️ REJECTED {brand} ({raw_to_email}): {reason}. Skipping.")
+        syn_ok, syn_reason, to_email = validate_email_syntax_strict(raw_to_email)
+        if not syn_ok:
+            print(f"[{i}/{min(len(valid_leads), max_emails)}] ⚠️ REJECTED {brand} ({raw_to_email}): {syn_reason}. Skipping.")
+            continue
+        mx_ok, mx_info = check_domain_live_mx(to_email.split("@", 1)[1], store=dedupe_store)
+        if not mx_ok:
+            print(f"[{i}/{min(len(valid_leads), max_emails)}] ⚠️ REJECTED {brand} ({to_email}): Failed MX ({mx_info}). Skipping.")
             continue
 
         next_sender = email_sender.get_next_sender()
@@ -380,6 +394,7 @@ def run_dispatcher(
                 actual_sender = res.get("sender_email") or sender_email
                 msg_id = res.get("message_id") or ""
                 sent_emails.add(to_email.strip().lower())
+                dedupe_store.record_sent(to_email, domain, brand)
                 print(f"   ↳ ✅ Successfully dispatched from: {actual_sender}")
 
                 tracking_entry = {

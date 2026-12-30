@@ -129,6 +129,8 @@ def get_pending_counts() -> Dict[str, int]:
             em_dom = _norm_domain(email.split("@", 1)[1]) if "@" in email else ""
             if not email or "@" not in email:
                 continue
+            if not l.get("prefilter_verified") and not dom and em_dom in PUBLIC_EMAIL_DOMAINS:
+                continue
             if email in sent_emails or email in seen_e:
                 continue
             if dom and dom not in PUBLIC_EMAIL_DOMAINS and (dom in sent_domains or dom in seen_d):

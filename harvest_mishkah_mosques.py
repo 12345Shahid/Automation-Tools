@@ -41,6 +41,11 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.email_verifier import verify_email
+from src.lead_prefilter import (
+    LeadDedupeStore,
+    run_zero_cost_prefilter,
+    validate_email_syntax_strict,
+)
 from send_campaign_agent2 import load_sent_domains, load_sent_emails
 from mishkah_templates import build_localized_pitch
 from mishkah_ai_helper import (
@@ -106,7 +111,7 @@ PUBLIC_DOMAINS = {
     "live.com", "live.co.uk", "yahoo.com", "yahoo.co.uk", "yahoo.com.au",
     "yahoo.ca", "yahoo.com.my", "yahoo.com.sg", "yahoo.co.id", "ymail.com",
     "rocketmail.com", "hotmail.my", "hotmail.sg", "hotmail.es", "hotmail.fr",
-    "hotmail.de", "outlook.my", "outlook.sg", "outlook.co.th", "outlook.co",
+    "hotmail.de", "hotmail.co.th", "outlook.my", "outlook.sg", "outlook.co.th", "outlook.co",
     "singnet.com.sg", "icloud.com", "me.com", "aol.com", "proton.me", "protonmail.com",
     "btinternet.com", "sky.com", "gmx.de", "web.de", "t-online.de", "orange.fr",
     "free.fr", "wanadoo.fr", "laposte.net", "mail.com",
@@ -195,6 +200,7 @@ BAD_TITLE_WORDS = (
     "primary school", "secondary school", "high school", "kindergarten", "nursery school", "preschool",
     "grammar school", "preparatory school", "girls school", "boys school", "schools trust",
     "health service", "medical clinic", "hospital", "grabfeld", "friedhof", "burial",
+    "outletcity", "outlet city", "shopping mall", "shopping centre",
 )
 
 MOSQUE_TITLE_HINTS = (
@@ -1446,7 +1452,7 @@ BARE_GEO_NAMES: Set[str] = (
         "europe", "asia", "africa", "americas", "north america", "south america",
         "middle east", "united kingdom", "great britain", "england", "scotland",
         "wales", "northern ireland", "united arab emirates", "republic of indonesia",
-        "mosque", "masjid", "islamic center", "islamic centre",
+        "mosque", "masjid", "islamic center", "islamic centre", "prayer room", "musalla",
     }
 )
 
@@ -1497,8 +1503,29 @@ def clean_mosque_title(raw_title: str, domain: str) -> str:
     return t[:75]
 
 
+def _candidate_has_usable_website(cand: Dict[str, Any]) -> bool:
+    """Returns True ONLY if candidate has a real mosque website or a custom-domain email (never pure directory freemail)."""
+    w = (cand.get("raw_website") or "").strip()
+    if w:
+        d = norm_domain(w)
+        if d and not is_blocked_domain(d):
+            return True
+    for sem in cand.get("snippet_emails", []) or []:
+        if "@" in sem:
+            ed = norm_domain(sem.split("@", 1)[1])
+            if ed and ed not in PUBLIC_DOMAINS and not is_blocked_domain(ed):
+                return True
+    return False
+
+
 def enrich_single_candidate(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Resolves URL, checks direct OSM/Wikidata/snippet emails or fast-crawls site, runs live DNS MX verification."""
+    """
+    $0 Anti-Bounce Live Pre-Filter Pipeline (Steps 1–3):
+      1. Drops directory-only freemails with no mosque website at $0.
+      2. Fetches the mosque's actual live website & `/contact` page (`httpx` + `https://r.jina.ai/<url>` fallback)
+         to extract the email currently published on their live site. Dead/parked websites are dropped at $0.
+      3. Runs strict syntax check + SQLite deduplication (`data/mishkah_leads.db`) + `dnspython` live MX & A/AAAA check.
+    """
     raw_web = (cand.get("raw_website") or "").strip()
     resolved_url = resolve_website_url(raw_web) if raw_web else ""
     dom = norm_domain(resolved_url) if resolved_url else ""
@@ -1506,62 +1533,70 @@ def enrich_single_candidate(cand: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         dom = ""
         resolved_url = ""
 
+    # Derive live website URL from custom-domain official email if raw_website was omitted
+    dir_emails: List[str] = []
+    for sem in cand.get("snippet_emails", []) or []:
+        sem_low = urllib_unquote(sem).strip().lower() if "%" in sem else sem.strip().lower()
+        if not sem_low or "@" not in sem_low:
+            continue
+        if any(b in sem_low for b in JUNK_EMAIL_SUBSTRINGS) or is_hong_kong_target("", dom, sem_low):
+            continue
+        sed = norm_domain(sem_low.split("@", 1)[1])
+        if not sed or is_blocked_domain(sed):
+            continue
+        dir_emails.append(sem_low)
+        if not resolved_url and sed not in PUBLIC_DOMAINS:
+            resolved_url = f"https://{sed}"
+            dom = sed
+
+    # Drop directory-only freemails with no live mosque website at $0
+    if not resolved_url or not dom:
+        return None
+
     geo_blob = f"{cand.get('brand_name', '')} {cand.get('address', '')} {cand.get('city', '')} {cand.get('country', '')}"
     if is_excluded_geo(geo_blob, dom):
         return None
 
-    candidate_emails: List[str] = []
-    # Check pre-extracted direct/snippet emails first (e.g. OpenStreetMap email/contact:email or Wikidata P968)
-    for sem in cand.get("snippet_emails", []):
-        sem_low = urllib_unquote(sem).strip().lower() if "%" in sem else sem.strip().lower()
-        if any(b in sem_low for b in JUNK_EMAIL_SUBSTRINGS) or is_hong_kong_target("", dom, sem_low):
-            continue
-        sed = norm_domain(sem_low.split("@", 1)[1]) if "@" in sem_low else ""
-        if not sed or is_blocked_domain(sed):
-            continue
-        if not dom or sed == dom or sed.endswith("." + dom) or sed in PUBLIC_DOMAINS or not cand.get("from_organic"):
-            candidate_emails.append(sem_low)
+    pf = run_zero_cost_prefilter(
+        raw_website=resolved_url,
+        directory_emails=dir_emails,
+        mosque_name=cand.get("brand_name", ""),
+        use_jina_fallback=True,
+        allow_same_domain_official_fallback=not bool(cand.get("from_organic")),
+    )
+    if not pf.get("passed"):
+        dd = pf.get("dead_domain") or dom
+        return {"_dead_domain": dd} if dd else None
 
-    page_snippet = (cand.get("page_snippet") or "").strip()
-    if not candidate_emails and resolved_url and dom:
-        is_priority_country = (cand.get("country") or "").strip().lower() in PRIORITY_TOURIST_COUNTRIES
-        candidate_emails, crawled_snippet = crawl_mosque_website_emails(
-            resolved_url,
-            dom,
-            require_mosque_html=bool(cand.get("from_organic")),
-            mosque_name=cand.get("brand_name", ""),
-            allow_ai_extract=is_priority_country,
-        )
-        if crawled_snippet and not page_snippet:
-            page_snippet = crawled_snippet
-    if not candidate_emails and dom:
-        candidate_emails = _hunter_domain_lookup(dom)
-    if not candidate_emails:
-        return {"_dead_domain": dom} if dom else None
+    clean_em = pf["email"]
+    if any(w in clean_em.lower() for w in ("church", "bible", "temple", "synagogue", "baptist", "parish", "catholic", "anglican", "lutheran", "methodist")):
+        return None
+    em_dom = norm_domain(clean_em.split("@", 1)[1]) if "@" in clean_em else ""
+    if is_blocked_domain(em_dom) or is_hong_kong_target("", pf.get("website_domain", ""), clean_em):
+        return None
 
-    for raw_em in candidate_emails:
-        if any(w in raw_em.lower() for w in ("church", "bible", "temple", "synagogue", "baptist", "parish", "catholic", "anglican", "lutheran", "methodist")):
-            continue
-        em_dom_check = norm_domain(raw_em.split("@", 1)[1]) if "@" in raw_em else ""
-        if is_blocked_domain(em_dom_check):
-            continue
-        ok, mx_reason, clean_em = verify_email(raw_em)
-        if ok:
-            em_dom = norm_domain(clean_em.split("@", 1)[1]) if "@" in clean_em else ""
-            effective_dom = dom if (dom and dom not in PUBLIC_DOMAINS) else (em_dom if em_dom not in PUBLIC_DOMAINS else "")
-            cleaned_brand = clean_mosque_title(cand["brand_name"], effective_dom)
-            if not cleaned_brand or is_bare_geo_name(cleaned_brand):
-                return None
-            return {
-                **cand,
-                "brand_name": cleaned_brand,
-                "website_url": resolved_url,
-                "website_domain": effective_dom,
-                "best_contact_email": clean_em,
-                "mx_server": mx_reason,
-                "page_snippet": page_snippet,
-            }
-    return {"_dead_domain": dom} if dom else None
+    # For organic web search hits, also verify worship/mosque markers in the live page snippet
+    page_snippet = (pf.get("page_snippet") or cand.get("page_snippet") or "").strip()
+    if cand.get("from_organic") and not is_likely_mosque(f"{cand.get('brand_name', '')} {page_snippet}", ""):
+        return None
+
+    effective_dom = pf.get("website_domain") or (dom if dom not in PUBLIC_DOMAINS else "")
+    cleaned_brand = clean_mosque_title(cand["brand_name"], effective_dom)
+    if not cleaned_brand or is_bare_geo_name(cleaned_brand):
+        return None
+
+    return {
+        **cand,
+        "brand_name": cleaned_brand,
+        "website_url": pf.get("website_url") or resolved_url,
+        "website_domain": effective_dom,
+        "best_contact_email": clean_em,
+        "email_source": pf.get("email_source", "live_contact_page"),
+        "website_live_http": int(pf.get("http_status") or 200),
+        "prefilter_verified": True,
+        "mx_server": pf["mx_server"],
+        "page_snippet": page_snippet,
+    }
 
 
 # =============================================================================
@@ -2279,8 +2314,12 @@ def _build_prospect_entry(
     return {
         "brand_name": res["brand_name"],
         "best_contact_email": em,
+        "email_source": res.get("email_source", "live_contact_page"),
         "mx_server": res["mx_server"],
+        "website_url": res.get("website_url", ""),
         "website_domain": dom,
+        "website_live_http": int(res.get("website_live_http") or 200),
+        "prefilter_verified": True,
         "product_name": "Mishkah AI (Real-Time Khutbah Translation)",
         "product_price": "Free Friday Trial",
         "city": res.get("city", ""),
@@ -2334,6 +2373,9 @@ def harvest_non_us_mosques(
     serper_disabled_env = os.getenv("SERPER_DISABLED", "").strip().lower() in ("1", "true", "yes")
     api_key = "" if (not use_serper or serper_disabled_env) else os.getenv("SERPER_API_KEY", "").strip()
 
+    dedupe_store = LeadDedupeStore()
+    dedupe_store.sync_historical_records()
+
     sent_emails = load_sent_emails()
     sent_domains = load_sent_domains()
 
@@ -2345,10 +2387,13 @@ def harvest_non_us_mosques(
         try:
             prev = json.loads(OUTPUT_JSON.read_text(encoding="utf-8"))
             for item in prev:
+                # Drop any legacy directory-only unverified lead that has not passed the $0 live-website pre-filter
+                if not item.get("prefilter_verified"):
+                    continue
                 em = (item.get("best_contact_email") or "").strip().lower()
                 dom = norm_domain(item.get("website_domain") or "")
                 ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
-                if not em or em in seen_emails or any(b in em for b in JUNK_EMAIL_SUBSTRINGS):
+                if not em or em in seen_emails or dedupe_store.is_email_blocked_or_sent(em) or any(b in em for b in JUNK_EMAIL_SUBSTRINGS):
                     continue
                 if (dom and is_blocked_domain(dom)) or (ed and ed not in PUBLIC_DOMAINS and is_blocked_domain(ed)):
                     continue
@@ -2447,7 +2492,8 @@ def harvest_non_us_mosques(
         if idx < len(mv_cands):
             tier0_raw.append(mv_cands[idx])
 
-    print(f"   ↳ Discovered {len(tier0_raw)} unseen MY/TH/MV tourist candidates (MY={len(my_cands)}, TH={len(th_cands)}, MV={len(mv_cands)}). Enriching & MX-verifying...")
+    tier0_raw = [c for c in tier0_raw if _candidate_has_usable_website(c)]
+    print(f"   ↳ Discovered {len(tier0_raw)} live-website MY/TH/MV tourist candidates (dropped directory-only freemails at $0). Scraping live /contact pages & MX-verifying...")
     tier0_enriched: List[Dict[str, Any]] = []
     if tier0_raw:
         with concurrent.futures.ThreadPoolExecutor(max_workers=16) as ex:
@@ -2657,8 +2703,12 @@ def harvest_non_us_mosques(
                 prospect = {
                     "brand_name": res["brand_name"],
                     "best_contact_email": em,
+                    "email_source": res.get("email_source", "live_contact_page"),
                     "mx_server": res["mx_server"],
+                    "website_url": res.get("website_url", ""),
                     "website_domain": dom,
+                    "website_live_http": int(res.get("website_live_http") or 200),
+                    "prefilter_verified": True,
                     "product_name": "Mishkah AI (Real-Time Khutbah Translation)",
                     "product_price": "Free Friday Trial",
                     "city": res["city"],
@@ -2697,6 +2747,8 @@ def harvest_non_us_mosques(
         by_s: Dict[str, List[Dict[str, Any]]] = {"1": [], "2": [], "3": [], "4": []}
         seen_free_keys: Set[str] = set()
         for c in sg_cands + nz_cands + osm_cands + wd_cands + ca_cands + uk_cands:
+            if not _candidate_has_usable_website(c):
+                continue
             k = norm_domain(c.get("raw_website") or "")
             if not k or k in PUBLIC_DOMAINS:
                 k = (c.get("snippet_emails") or [""])[0]
@@ -2756,8 +2808,12 @@ def harvest_non_us_mosques(
                 newly_verified.append({
                     "brand_name": res["brand_name"],
                     "best_contact_email": em,
+                    "email_source": res.get("email_source", "live_contact_page"),
                     "mx_server": res["mx_server"],
+                    "website_url": res.get("website_url", ""),
                     "website_domain": dom,
+                    "website_live_http": int(res.get("website_live_http") or 200),
+                    "prefilter_verified": True,
                     "product_name": "Mishkah AI (Real-Time Khutbah Translation)",
                     "product_price": "Free Friday Trial",
                     "city": res["city"],
