@@ -46,6 +46,7 @@ from src.lead_prefilter import (
     run_zero_cost_prefilter,
     validate_email_syntax_strict,
 )
+from src.reoon_verifier import get_reoon_rotator
 from send_campaign_agent2 import load_sent_domains, load_sent_emails
 from mishkah_templates import build_localized_pitch
 from mishkah_ai_helper import (
@@ -2331,6 +2332,9 @@ def _build_prospect_entry(
         "tourist_hook": t_hook,
         "ai_verified": bool(res.get("ai_verified", False)),
         "ai_personalized": used_ai,
+        "reoon_verified": bool(res.get("reoon_verified", False)),
+        "reoon_status": res.get("reoon_status", "pending_reoon"),
+        "reoon_score": int(res.get("reoon_score") or 0),
         "schedule": {
             "region_slot": s_meta["region_slot"],
             "timezone": s_meta["timezone"],
@@ -2342,8 +2346,9 @@ def _build_prospect_entry(
     }
 
 
-def _priority_sort_key(item: Dict[str, Any]) -> Tuple[int, int, int]:
-    """Ranks Malaysia, Thailand, and Maldives high-tourist mosques FIRST in the outreach queue."""
+def _priority_sort_key(item: Dict[str, Any]) -> Tuple[int, int, int, int]:
+    """Ranks Reoon-verified Malaysia, Thailand, and Maldives high-tourist mosques FIRST in the outreach queue."""
+    reoon_rank = 0 if item.get("reoon_verified") else 1
     c_low = (item.get("country") or "").strip().lower()
     if c_low == "malaysia":
         c_rank = 0
@@ -2354,10 +2359,10 @@ def _priority_sort_key(item: Dict[str, Any]) -> Tuple[int, int, int]:
     else:
         c_rank = 5
     t_score = int(item.get("tourist_score") or 5)
-    # Within MY/TH/MV, sort strictly by tourist_score descending first, then interleave across MY/TH/MV
+    # Within MY/TH/MV, sort strictly by Reoon-verified + tourist_score descending first
     if c_rank <= 2:
-        return (0, -t_score, c_rank)
-    return (1, -t_score, c_rank)
+        return (reoon_rank, 0, -t_score, c_rank)
+    return (reoon_rank, 1, -t_score, c_rank)
 
 
 def harvest_non_us_mosques(
@@ -2375,6 +2380,40 @@ def harvest_non_us_mosques(
 
     dedupe_store = LeadDedupeStore()
     dedupe_store.sync_historical_records()
+    reoon = get_reoon_rotator()
+    reoon_pool = reoon.sync_balances() if not dry_run else reoon.get_pool_summary()
+    reoon_approved_new = 0
+    reoon_rejected_new = 0
+    reoon_quota_hit = False
+
+    def _gate_with_reoon(email_addr: str) -> Tuple[bool, Dict[str, Any]]:
+        """
+        Step 4 Gate: Calls 10-key Reoon Power Mode rotator on emails that passed Steps 1–3 ($0).
+        Returns (keep_lead: bool, reoon_meta: dict).
+        If today's 200 free daily credits run out mid-harvest, stages remaining $0-verified leads as
+        `pending_reoon` so the dispatcher verifies them automatically once daily credits renew.
+        """
+        nonlocal reoon_approved_new, reoon_rejected_new, reoon_quota_hit
+        cached = reoon.get_cached_verification(email_addr)
+        if cached is not None:
+            if not cached["approved"]:
+                reoon_rejected_new += 1
+                return False, cached
+            return True, cached
+        if dry_run or reoon_quota_hit or not reoon.keys:
+            return True, {"checked": False, "approved": False, "status": "pending_reoon", "overall_score": 0, "reason": "Pending Reoon check"}
+        rv = reoon.verify_email_power(email_addr)
+        if not rv["checked"]:
+            if rv.get("status") == "quota_exhausted":
+                reoon_quota_hit = True
+                logger.info("ℹ️ Reoon daily 200-credit free pool reached during harvest; staging extra $0-verified leads as pending_reoon for next daily reset.")
+            return True, {"checked": False, "approved": False, "status": "pending_reoon", "overall_score": 0, "reason": rv.get("reason", "")}
+        if not rv["approved"]:
+            reoon_rejected_new += 1
+            print(f"   🛡️ [Reoon Power Skip] Dropped {email_addr}: {rv['reason']}")
+            return False, rv
+        reoon_approved_new += 1
+        return True, rv
 
     sent_emails = load_sent_emails()
     sent_domains = load_sent_domains()
@@ -2463,7 +2502,11 @@ def harvest_non_us_mosques(
 
     print("=" * 80)
     print(f"🕌 MISHKAH AI: Priority Tourist Mosque Harvester (Malaysia, Thailand & Maldives FIRST | Target: {target_new} NEW)")
-    print(f"🛡️  Deduplication Guard: {len(sent_emails)} contacted emails & {len(sent_domains)} mosque domains loaded")
+    print(f"🛡️  SQLite Dedupe Guard: {len(sent_emails)} contacted emails & {len(sent_domains)} mosque domains loaded")
+    print(
+        f"🔐 Reoon Power Mode Pool: {reoon_pool.get('active_keys', 0)}/{reoon_pool.get('configured_keys', 0)} active keys | "
+        f"Free Daily Credits: {reoon_pool.get('remaining_daily_credits', 0)} | Bonus Reserve: {reoon_pool.get('remaining_instant_credits', 0)}"
+    )
     print(f"📦 Preserved Unsent Queue: {len(existing_pending)} mosques {existing_slot_counts} | Gemini AI: {'ACTIVE (Selective + Fallback)' if get_ai_status()['active'] else 'FALLBACK (Deterministic)'}")
     print("=" * 80)
 
@@ -2532,14 +2575,21 @@ def harvest_non_us_mosques(
         for res in tier0_scored:
             if len(newly_verified) >= target_new:
                 break
+            keep_r, r_meta = _gate_with_reoon(res["best_contact_email"])
+            if not keep_r:
+                continue
+            res["reoon_verified"] = bool(r_meta.get("checked") and r_meta.get("approved"))
+            res["reoon_status"] = r_meta.get("status", "pending_reoon")
+            res["reoon_score"] = int(r_meta.get("overall_score") or 0)
             prospect = _build_prospect_entry(res, use_ai_pitch=True)
             if prospect.get("ai_personalized"):
                 ai_personalized_count += 1
             newly_verified.append(prospect)
             new_slot_counts[res["slot_id"]] += 1
             ai_tag = "AI" if prospect.get("ai_personalized") else "TPL"
+            r_tag = f"Reoon:{res['reoon_status']}"
             print(
-                f"   🌴 [{len(newly_verified)}/{target_new}] PASSED [Score:{prospect['tourist_score']}/10 | {ai_tag}] "
+                f"   🌴 [{len(newly_verified)}/{target_new}] PASSED [Score:{prospect['tourist_score']}/10 | {ai_tag} | {r_tag}] "
                 f"({res['country']}/{res['city']}): {prospect['brand_name']} -> {prospect['best_contact_email']}"
             )
 
@@ -2689,7 +2739,10 @@ def harvest_non_us_mosques(
                 if ed and ed not in PUBLIC_DOMAINS and ed in seen_domains:
                     continue
 
+                keep_r, r_meta = _gate_with_reoon(em)
                 seen_emails.add(em)
+                if not keep_r:
+                    continue
                 if dom and dom not in PUBLIC_DOMAINS:
                     seen_domains.add(dom)
                 if ed and ed not in PUBLIC_DOMAINS:
@@ -2709,6 +2762,9 @@ def harvest_non_us_mosques(
                     "website_domain": dom,
                     "website_live_http": int(res.get("website_live_http") or 200),
                     "prefilter_verified": True,
+                    "reoon_verified": bool(r_meta.get("checked") and r_meta.get("approved")),
+                    "reoon_status": r_meta.get("status", "pending_reoon"),
+                    "reoon_score": int(r_meta.get("overall_score") or 0),
                     "product_name": "Mishkah AI (Real-Time Khutbah Translation)",
                     "product_price": "Free Friday Trial",
                     "city": res["city"],
@@ -2795,7 +2851,10 @@ def harvest_non_us_mosques(
                     continue
                 if ed and ed not in PUBLIC_DOMAINS and ed in seen_domains:
                     continue
+                keep_r, r_meta = _gate_with_reoon(em)
                 seen_emails.add(em)
+                if not keep_r:
+                    continue
                 if dom and dom not in PUBLIC_DOMAINS:
                     seen_domains.add(dom)
                 if ed and ed not in PUBLIC_DOMAINS:
@@ -2814,6 +2873,9 @@ def harvest_non_us_mosques(
                     "website_domain": dom,
                     "website_live_http": int(res.get("website_live_http") or 200),
                     "prefilter_verified": True,
+                    "reoon_verified": bool(r_meta.get("checked") and r_meta.get("approved")),
+                    "reoon_status": r_meta.get("status", "pending_reoon"),
+                    "reoon_score": int(r_meta.get("overall_score") or 0),
                     "product_name": "Mishkah AI (Real-Time Khutbah Translation)",
                     "product_price": "Free Friday Trial",
                     "city": res["city"],
@@ -2830,7 +2892,8 @@ def harvest_non_us_mosques(
                     "cold_email_body": body,
                 })
                 new_slot_counts[res["slot_id"]] += 1
-                print(f"   ✨ [{len(newly_verified)}/{target_new}] PASSED ({res['country']}/{res['language']}): {res['brand_name']} -> {em} (MX: {res['mx_server']})")
+                r_tag = r_meta.get("status", "pending_reoon")
+                print(f"   ✨ [{len(newly_verified)}/{target_new}] PASSED ({res['country']}/{res['language']} | Reoon:{r_tag}): {res['brand_name']} -> {em} (MX: {res['mx_server']})")
 
     combined = newly_verified + existing_pending
     # Always prioritize Malaysia, Thailand & Maldives high-tourist mosques at the VERY FRONT of the queue
@@ -2891,9 +2954,11 @@ def harvest_non_us_mosques(
             priority_counts["Other"] += 1
 
     ai_st = get_ai_status()
+    reoon_end = reoon.get_pool_summary()
     print("=" * 80)
     print(f"🎉 Harvest Complete! New Verified: {len(newly_verified)} | Preserved: {len(existing_pending)} | Total Queued: {len(combined)}")
     print(f"🌴 Priority Tourist Mix: Malaysia={priority_counts['Malaysia']} | Thailand={priority_counts['Thailand']} | Maldives={priority_counts['Maldives']} | Overflow={priority_counts['Other']}")
+    print(f"🔐 Reoon Power Mode: approved_new={reoon_approved_new} | rejected_risky={reoon_rejected_new} | remaining_daily_credits={reoon_end.get('remaining_daily_credits', 0)}")
     print(f"🤖 Gemini AI Usage: calls={ai_st['calls_made_this_run']}/{ai_st['max_calls_per_run']} | AI-personalized pitches={ai_personalized_count} | Fallback active={not ai_st['active']}")
     print(f"📊 Slot Breakdown: Slot 1={slot_totals['1']} | Slot 2={slot_totals['2']} | Slot 3={slot_totals['3']} | Slot 4={slot_totals['4']}")
     if not dry_run:

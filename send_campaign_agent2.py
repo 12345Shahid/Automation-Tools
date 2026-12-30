@@ -28,6 +28,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from src.email_sender import EmailSender
 from src.email_verifier import verify_email
 from src.lead_prefilter import LeadDedupeStore, check_domain_live_mx, validate_email_syntax_strict
+from src.reoon_verifier import get_reoon_rotator
 from mishkah_followup_engine import record_initial_send, STATE_FILE as FOLLOWUP_STATE_FILE
 from mishkah_templates import build_localized_pitch
 from mishkah_ai_helper import ai_personalize_tourist_pitch
@@ -248,6 +249,13 @@ def run_dispatcher(
 
     dedupe_store = LeadDedupeStore()
     dedupe_store.sync_historical_records()
+    reoon = get_reoon_rotator()
+    if not dry_run and reoon.keys:
+        r_sum = reoon.sync_balances()
+        print(
+            f"🔐 Reoon Power Mode Gate: {r_sum['active_keys']}/{r_sum['configured_keys']} active keys | "
+            f"Free Daily Credits Available: {r_sum['remaining_daily_credits']} (Send ONLY to safe/valid)"
+        )
     sent_emails = load_sent_emails()
     sent_domains = load_sent_domains()
     seen_in_batch = set()
@@ -313,31 +321,37 @@ def run_dispatcher(
             overflow_leads.append(l)
 
     def _dispatch_priority(item: Dict[str, Any]):
+        r_ready = 0 if item.get("reoon_verified") else 1
         co = (item.get("country") or "").strip().lower()
         is_target = 0 if co in PRIORITY_TOURIST_COUNTRIES else 1
         t_score = int(item.get("tourist_score") or 5)
-        return (is_target, -t_score)
+        return (r_ready, is_target, -t_score)
 
     valid_leads.sort(key=_dispatch_priority)
     overflow_leads.sort(key=_dispatch_priority)
 
-    if allow_overflow and len(valid_leads) < max_emails and overflow_leads:
-        needed_extra = max_emails - len(valid_leads)
-        print(f"🔄 [Overflow Fill] Slot {slot_filter} had {len(valid_leads)} leads; filling +{min(needed_extra, len(overflow_leads))} ready diversity leads to hit full batch target ({max_emails}).")
-        valid_leads.extend(overflow_leads[:needed_extra])
-        valid_leads.sort(key=_dispatch_priority)
+    if allow_overflow and overflow_leads:
+        if len(valid_leads) < max_emails:
+            needed_extra = max_emails - len(valid_leads)
+            print(f"🔄 [Overflow Fill] Slot {slot_filter} had {len(valid_leads)} leads; filling +{min(needed_extra, len(overflow_leads))} ready diversity leads (+ standby buffer) to hit full batch target ({max_emails}).")
+        # Append all overflow_leads behind valid_leads so if Reoon Power Mode skips risky leads on-the-fly, we still hit max_emails
+        valid_leads.extend(overflow_leads)
 
     filter_info = f" in Slot {slot_filter}" if slot_filter else ""
-    print(f"Total leads in file: {len(leads)} | Already contacted by Agent 2: {len(sent_emails)} | Qualified to send: {len(valid_leads)}\n")
+    print(f"Total leads in file: {len(leads)} | Already contacted by Agent 2: {len(sent_emails)} | Candidate pool: {len(valid_leads)}\n")
 
     if not valid_leads:
         print(f"ℹ️ No qualified leads found{filter_info} for Agent 2.")
         return
 
     sent_count = 0
+    reoon_skipped_count = 0
+    target_batch = min(len(valid_leads), max_emails)
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    for i, lead in enumerate(valid_leads[:max_emails], 1):
+    for lead in valid_leads:
+        if sent_count >= max_emails:
+            break
         raw_to_email = lead["best_contact_email"]
         brand = lead["brand_name"]
         subject = (lead.get("cold_email_subject") or "").strip()
@@ -358,12 +372,38 @@ def run_dispatcher(
 
         syn_ok, syn_reason, to_email = validate_email_syntax_strict(raw_to_email)
         if not syn_ok:
-            print(f"[{i}/{min(len(valid_leads), max_emails)}] ⚠️ REJECTED {brand} ({raw_to_email}): {syn_reason}. Skipping.")
+            print(f"   ⚠️ [PRE-FILTER SKIP] {brand} ({raw_to_email}): {syn_reason}.")
             continue
         mx_ok, mx_info = check_domain_live_mx(to_email.split("@", 1)[1], store=dedupe_store)
         if not mx_ok:
-            print(f"[{i}/{min(len(valid_leads), max_emails)}] ⚠️ REJECTED {brand} ({to_email}): Failed MX ({mx_info}). Skipping.")
+            print(f"   ⚠️ [PRE-FILTER SKIP] {brand} ({to_email}): Failed MX ({mx_info}).")
             continue
+
+        # Step 4 & 5: Reoon Power Mode Strict Gate (Send ONLY to safe / valid / deliverable non-catch-all mosque role inbox)
+        reoon_note = ""
+        if reoon.keys:
+            if dry_run:
+                rv = reoon.get_cached_verification(to_email) or {
+                    "checked": False,
+                    "approved": True,
+                    "status": "dry_run_unverified",
+                    "reason": "Dry-run preview (0 Reoon credits spent)",
+                }
+                if rv["checked"] and not rv["approved"]:
+                    reoon_skipped_count += 1
+                    print(f"   🛡️ [REOON POWER SKIP] {brand} ({to_email}): {rv['reason']}.")
+                    continue
+                reoon_note = rv["reason"]
+            else:
+                rv = reoon.verify_email_power(to_email)
+                if rv["checked"] and not rv["approved"]:
+                    reoon_skipped_count += 1
+                    print(f"   🛡️ [REOON POWER SKIP] {brand} ({to_email}): {rv['reason']}.")
+                    continue
+                if not rv["checked"]:
+                    print(f"⏸️ [REOON QUOTA GUARD] Pausing batch before sending unverified {to_email}: {rv['reason']}.")
+                    break
+                reoon_note = rv["reason"]
 
         next_sender = email_sender.get_next_sender()
         if not next_sender:
@@ -371,7 +411,10 @@ def run_dispatcher(
             break
         sender_email = next_sender["email"]
 
-        print(f"[{i}/{min(len(valid_leads), max_emails)}] 🎯 [Mishkah AI] Mosque: {brand} -> {to_email}")
+        idx_display = sent_count + 1
+        print(f"[{idx_display}/{target_batch}] 🎯 [Mishkah AI] Mosque: {brand} -> {to_email}")
+        if reoon_note:
+            print(f"   ↳ 🔐 Verification: {reoon_note}")
         print(f"   ↳ 📤 Sending From: {sender_email}")
         print(f"   ↳ 📝 Subject: \"{subject}\"")
 
@@ -426,7 +469,7 @@ def run_dispatcher(
                 )
                 print(f"   ↳ 📝 Logged to {TRACKING_SHEET_PATH.name} & {FOLLOWUP_STATE_FILE.name}")
 
-                if i < min(len(valid_leads), max_emails):
+                if sent_count < max_emails:
                     jitter = random.uniform(max(20, delay_seconds * 0.75), delay_seconds * 1.25)
                     print(f"   ⏳ Sleeping {jitter:.0f}s for human inbox jitter...")
                     time.sleep(jitter)
@@ -434,7 +477,7 @@ def run_dispatcher(
                 print(f"   ↳ ❌ Send failed: {res.get('error')}")
 
     print("\n" + "=" * 80)
-    print(f"🎉 Agent 2 Session Complete! Processed: {sent_count} emails across {len(active_senders)} inboxes.")
+    print(f"🎉 Agent 2 Session Complete! Sent: {sent_count} Reoon-verified emails | Skipped risky by Reoon: {reoon_skipped_count} | Inboxes: {len(active_senders)}.")
     print(f"📊 Agent 2 Tracking Sheet: file://{TRACKING_SHEET_PATH}")
     print("=" * 80)
 

@@ -51,12 +51,15 @@ content_engine/outputs/work_*
 !content_engine/outputs/.gitkeep
 
 data/email_sent_history.json
+data/email_sent_history*.json
 data/email_sent_history.json.*
 data/smtp_senders.json
 data/smtp_senders*.json
 data/dahl_credentials.json
 data/email_schedule.json
 data/email_schedule.json.*
+data/*.db
+data/*.db-*
 
 # WhatsApp Browser Profile & Dumps
 **/whatsapp_browser_profile/
