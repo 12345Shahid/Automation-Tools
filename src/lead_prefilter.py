@@ -67,8 +67,7 @@ PUBLIC_FREEMAIL_DOMAINS: Set[str] = {
 PARKED_REDIRECT_DOMAINS = (
     "expireddomains.com", "sedoparking.com", "sedo.com", "dan.com",
     "hugedomains.com", "afternic.com", "parkingcrew.net", "bodis.com",
-    "above.com", "godaddy.com", "namecheap.com", "squarespace.com",
-    "wix.com", "wordpress.com", "outlook.live.com", "login.live.com",
+    "above.com", "outlook.live.com", "login.live.com",
 )
 
 PARKED_HTML_MARKERS = (
