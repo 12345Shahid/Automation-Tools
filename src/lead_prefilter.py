@@ -146,6 +146,18 @@ _MX_MEM_CACHE: Dict[str, Tuple[bool, str]] = {}
 _MX_CACHE_LOCK = threading.Lock()
 
 
+def canonicalize_email(email: str) -> str:
+    """Canonicalizes email for strict dedupe (strips Gmail dots/+tags & maps googlemail.com -> gmail.com)."""
+    em = (email or "").strip().lower()
+    if "@" not in em:
+        return em
+    local, dom = em.split("@", 1)
+    if dom in ("gmail.com", "googlemail.com"):
+        local = local.split("+", 1)[0].replace(".", "")
+        dom = "gmail.com"
+    return f"{local}@{dom}"
+
+
 def norm_domain(url_or_dom: str) -> str:
     s = (url_or_dom or "").strip().lower()
     if not s:
@@ -304,39 +316,41 @@ class LeadDedupeStore:
         email_rows: Dict[str, Tuple[str, str, str, int]] = {}
         domain_rows: Set[str] = set()
 
-        # 1. email_sent_history_agent2.json
-        hist_file = data_dir / "email_sent_history_agent2.json"
-        if hist_file.exists():
-            try:
-                for h in json.loads(hist_file.read_text(encoding="utf-8")):
-                    if h.get("status") == "sent" and h.get("to"):
-                        em = h["to"].strip().lower()
-                        ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
-                        email_rows[em] = (ed, "", "sent", 0)
-                        if ed and ed not in PUBLIC_FREEMAIL_DOMAINS:
-                            domain_rows.add(ed)
-            except Exception as e:
-                logger.debug(f"SQLite backfill history read warning: {e}")
+        # 1. Agent 2 + Agent 1 sent history JSONs
+        for h_name in ("email_sent_history_agent2.json", "email_sent_history.json"):
+            hist_file = data_dir / h_name
+            if hist_file.exists():
+                try:
+                    for h in json.loads(hist_file.read_text(encoding="utf-8")):
+                        if h.get("status") == "sent" and h.get("to"):
+                            em = h["to"].strip().lower()
+                            ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
+                            email_rows[em] = (ed, "", "sent", 0)
+                            if ed and ed not in PUBLIC_FREEMAIL_DOMAINS:
+                                domain_rows.add(ed)
+                except Exception as e:
+                    logger.debug(f"SQLite backfill {h_name} read warning: {e}")
 
-        # 2. ugc_tracking_sheet_agent2.csv
-        csv_file = data_dir / "ugc_tracking_sheet_agent2.csv"
-        if csv_file.exists():
-            try:
-                with open(csv_file, "r", encoding="utf-8") as f:
-                    for row in csv.DictReader(f):
-                        if row.get("Outreach Sent") == "Yes":
-                            em = (row.get("Brand Email") or "").strip().lower()
-                            dom = norm_domain(row.get("Website Domain") or "")
-                            name = (row.get("Brand Name") or "").strip()
-                            if em:
-                                ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
-                                email_rows[em] = (dom or ed, name, "sent", 0)
-                                if ed and ed not in PUBLIC_FREEMAIL_DOMAINS:
-                                    domain_rows.add(ed)
-                            if dom and dom not in PUBLIC_FREEMAIL_DOMAINS:
-                                domain_rows.add(dom)
-            except Exception as e:
-                logger.debug(f"SQLite backfill CSV read warning: {e}")
+        # 2. Agent 2 + Agent 1 tracking CSVs
+        for c_name in ("ugc_tracking_sheet_agent2.csv", "ugc_tracking_sheet.csv"):
+            csv_file = data_dir / c_name
+            if csv_file.exists():
+                try:
+                    with open(csv_file, "r", encoding="utf-8") as f:
+                        for row in csv.DictReader(f):
+                            if row.get("Outreach Sent") == "Yes":
+                                em = (row.get("Brand Email") or "").strip().lower()
+                                dom = norm_domain(row.get("Website Domain") or "")
+                                name = (row.get("Brand Name") or "").strip()
+                                if em:
+                                    ed = norm_domain(em.split("@", 1)[1]) if "@" in em else ""
+                                    email_rows[em] = (dom or ed, name, "sent", 0)
+                                    if ed and ed not in PUBLIC_FREEMAIL_DOMAINS:
+                                        domain_rows.add(ed)
+                                if dom and dom not in PUBLIC_FREEMAIL_DOMAINS:
+                                    domain_rows.add(dom)
+                except Exception as e:
+                    logger.debug(f"SQLite backfill {c_name} read warning: {e}")
 
         # 3. mishkah_followup_state.json (includes bounce flags!)
         crm_file = data_dir / "mishkah_followup_state.json"
@@ -392,10 +406,11 @@ class LeadDedupeStore:
         em = (email or "").strip().lower()
         if not em:
             return True
+        canon = canonicalize_email(em)
         with self._connect() as conn:
             row = conn.execute(
-                "SELECT status, bounced FROM seen_emails WHERE email = ?",
-                (em,),
+                "SELECT status, bounced FROM seen_emails WHERE email = ? OR email = ?",
+                (em, canon),
             ).fetchone()
             if not row:
                 return False

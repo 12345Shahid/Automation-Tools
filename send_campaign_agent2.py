@@ -430,7 +430,7 @@ def run_dispatcher(
                 to_email=to_email,
                 subject=subject,
                 body_text=body,
-                force=True,
+                force=False,
                 preferred_sender=sender_email,
                 failover=True,
                 strict_sender=False,
