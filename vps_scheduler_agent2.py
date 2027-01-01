@@ -279,16 +279,17 @@ def run_agent2_daemon():
                 except Exception as e:
                     logger.error(f"❌ [Phase A: $0 Harvest] Error: {e}")
 
-            # Phase B: Verify 200 leads upfront across the 10 Reoon keys (20/day x 10 = 200) -> yields <200 verified safe emails
+            # Phase B: Verify leads upfront across ALL active Reoon keys (12 keys x 20/day = 240/day)
             try:
+                reoon_daily_cap = max(200, len(get_reoon_rotator().keys) * 20)
                 b_res = verify_batch_from_prospects_file(
                     prospects_path=TARGET_FILE,
                     sent_emails=load_sent_emails(),
-                    max_to_verify=200,
+                    max_to_verify=reoon_daily_cap,
                     workers=5,
                 )
                 logger.info(
-                    f"🔐 [Phase B: 200-Lead Reoon Batch Verify] Complete: {b_res} "
+                    f"🔐 [Phase B: {reoon_daily_cap}-Lead Reoon Batch Verify] Complete: {b_res} "
                     f"(Even target across 8 Gmail accounts: ~{b_res.get('total_verified_ready', 0) / 8:.1f}/account)"
                 )
             except Exception as e:

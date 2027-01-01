@@ -151,6 +151,7 @@ BLOCKED_SITE_DOMAINS = {
     "halalbiz.ca", "ontariobusinesslist.com", "nationaltrust.com.au", "themuslimvibe.com",
     "prayersconnect.com", "istanbulmosques.com", "advantour.com", "erbimelektronik.com",
     "exploregranada.org", "forevervacation.com", "holidaygogogo.com", "holidify.com",
+    "las2orillas.co", "icom.museum", "maxvanberchem.org", "islamic-invitation.com",
     "timeout.com", "onpenang.com", "visitselangor.com", "persee.fr", "goldenpages.co",
     "phuket.net", "ffthai.com", "lexissuitespenang.com", "halal-navi.com",
     "infaqpay.my", "masjidpro.my", "jejakmasjid.my", "wao.org.my", "contact.page",
@@ -2377,7 +2378,14 @@ def harvest_non_us_mosques(
     load_dotenv(override=True)
     reset_ai_run_budget()
     serper_disabled_env = os.getenv("SERPER_DISABLED", "").strip().lower() in ("1", "true", "yes")
-    api_key = "" if (not use_serper or serper_disabled_env) else os.getenv("SERPER_API_KEY", "").strip()
+    raw_serper_keys = os.getenv("SERPER_API_KEYS", "") or os.getenv("SERPER_API_KEY", "")
+    serper_keys: List[str] = []
+    if use_serper and not serper_disabled_env:
+        for part in raw_serper_keys.replace("\n", ",").split(","):
+            k = part.strip()
+            if k and k not in serper_keys:
+                serper_keys.append(k)
+    api_key = serper_keys[0] if serper_keys else ""
 
     dedupe_store = LeadDedupeStore()
     dedupe_store.sync_historical_records()
@@ -2594,12 +2602,21 @@ def harvest_non_us_mosques(
                 f"({res['country']}/{res['city']}): {prospect['brand_name']} -> {prospect['best_contact_email']}"
             )
 
-    known_exhausted_key = (h_state.get("exhausted_serper_key") or "").strip()
-    if api_key and api_key == known_exhausted_key:
-        print("ℹ️  Serper key is marked exhausted in state — skipping Serper in 0ms.")
-        serper_exhausted = True
+    exhausted_serper_set: Set[str] = set(h_state.get("exhausted_serper_keys", []))
+    legacy_exhausted = (h_state.get("exhausted_serper_key") or "").strip()
+    if legacy_exhausted:
+        exhausted_serper_set.add(legacy_exhausted)
+    active_serper_keys: List[str] = [k for k in serper_keys if k not in exhausted_serper_set]
+    serper_key_idx = 0
+    if active_serper_keys:
+        api_key = active_serper_keys[0]
+        serper_exhausted = False
+        print(f"🔑 Serper Key Pool: {len(active_serper_keys)}/{len(serper_keys)} active key(s) ready with automatic failover.")
     else:
-        serper_exhausted = not bool(api_key)
+        api_key = ""
+        serper_exhausted = True
+        if serper_keys:
+            print("ℹ️  All configured Serper keys are marked exhausted — skipping Serper in 0ms.")
     pages_checked = 0
 
     while not serper_exhausted and len(newly_verified) < target_new and queries_used < max_queries and pages_checked < 3:
@@ -2647,9 +2664,16 @@ def harvest_non_us_mosques(
                     organic = serper_search_web(web_q, gl=gl, page=current_page, api_key=api_key)
                 completed_set.add(q_key)
             except SerperCreditsExhausted as e:
-                logger.warning(f"⚠️ Serper unavailable ({e}). Caching exhausted key & switching immediately to free global mosque discovery!")
                 if api_key:
+                    exhausted_serper_set.add(api_key)
+                    h_state["exhausted_serper_keys"] = sorted(list(exhausted_serper_set))
                     h_state["exhausted_serper_key"] = api_key
+                serper_key_idx += 1
+                if serper_key_idx < len(active_serper_keys):
+                    api_key = active_serper_keys[serper_key_idx]
+                    logger.warning(f"⚠️ Serper key exhausted ({e}). Failing over immediately to next Serper key ({serper_key_idx + 1}/{len(active_serper_keys)})!")
+                    continue
+                logger.warning(f"⚠️ All {len(active_serper_keys)} Serper keys exhausted ({e}). Switching immediately to free global mosque discovery!")
                 serper_exhausted = True
                 break
 
